@@ -150,7 +150,7 @@ function matchesReviewIdentity(message) {
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
   return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("09342470620");
 }
-async function handleReviewConversation(env, sessionId, message, matchCandidate) {
+async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   // Chỉ tạo cảnh báo một lần cho mỗi phiên; không lặp lại cảnh báo ở mọi tin nhắn.
   const existing = await env.DB.prepare("SELECT status FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
   const normalized = normalizeReviewText(message);
@@ -220,7 +220,7 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate)
     // tránh lặp một câu trả lời mặc định cho mọi tin nhắn trong phiên rà soát.
     return null;
   }
-  return persistAndRespond(env.DB, sessionId, reply, "identity_review");
+  return requestId ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review") : persistAndRespond(env.DB, sessionId, reply, "identity_review");
 }
 
 async function completeAIRequest(db, requestId, sessionId, reply, route = null) {
@@ -252,7 +252,7 @@ async function persistAndRespond(db, sessionId, rawReply, route = null) {
   const beforeD1 = String(rawReply || "");
   const reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
   await db.batch([
-    db.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?, 'bot', ?)").bind(sessionId, reply),
+    db.prepare("INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=? AND created_at>=datetime('now','-15 seconds'))").bind(sessionId, reply, sessionId, reply),
     db.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId)
   ]);
   const payload = route ? { reply, route } : { reply };
@@ -460,7 +460,7 @@ async function handleAIChat(request, env, sessionId) {
     }
   }
 
-  const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message));
+  const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
   if (reviewReply) return reviewReply;
 
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI chưa được liên kết. Vui lòng cấu hình binding AI trong Cloudflare." }, 503);
