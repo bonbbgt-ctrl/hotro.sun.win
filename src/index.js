@@ -769,7 +769,7 @@ export default {
       const headers = new Headers(assetResponse.headers);
       headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
       headers.set("Pragma", "no-cache");
-      headers.set("X-SUNWIN-Chat-Build", "dedupe-20261219-2");
+      headers.set("X-SUNWIN-Chat-Build", "dedupe-20261220-1");
       return new Response(assetResponse.body, {status: assetResponse.status, statusText: assetResponse.statusText, headers});
     }
     return assetResponse;
