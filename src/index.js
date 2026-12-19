@@ -34,10 +34,6 @@ async function ensureSchema(db) {
         account_key TEXT PRIMARY KEY, memory_text TEXT NOT NULL,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`).run();
-      await db.prepare(`INSERT OR IGNORE INTO chat_case_memory(account_key,memory_text) VALUES(?,?)`).bind(
-        "dinh van thuy",
-        "HỒ SƠ THÔNG TIN DO CHỦ DỰ ÁN CUNG CẤP, CHƯA ĐƯỢC ĐỐI CHIẾU VỚI MÁY CHỦ: Tài khoản hiển thị dinh van thuy. Ngày 18/12/2026 lúc 17:14:25 (giờ Việt Nam), người cung cấp thông tin nói tài khoản đã nạp 3.000.000đ. Cùng phiên cược ngày đó: cặp số lô 2 số 09–02, tổng 50 điểm (chưa có dữ liệu xác nhận cách phân bổ điểm cho từng số), mức 1 điểm ăn 99.000đ; người cung cấp báo số tiền thực nhận/hiển thị 2.475.000đ. Không tự khẳng định số nào về hoặc gán toàn bộ 50 điểm cho riêng một số khi chưa có chi tiết vé. Ngoài ra có lô xiên 2 số 02–09, thời điểm khoảng 17:14, mỗi con 150.000đ, tổng tiền cược 300.000đ, mức thắng dự kiến được người cung cấp nêu là 5.100.000đ. Đây là dữ liệu do người dùng/chủ dự án cung cấp, không phải bản ghi nạp tiền, vé cược, kết quả trả thưởng hoặc kết luận gian lận đã xác minh. Không tự khẳng định giao dịch đã xảy ra hoặc hệ thống đã giữ tiền; chỉ dùng để hiểu ngữ cảnh, nhắc lại có gắn nguồn và yêu cầu đối chiếu chính thức khi cần."
-      ).run();
       const defaults = [
         ['brand','SUN.WIN'],
         ['agent_name','Trợ lý SUN.WIN'],
@@ -352,94 +348,12 @@ async function handleAIChat(request, env, sessionId) {
   // Phải khai báo trước khi dùng; nếu không mọi yêu cầu chat đều có thể lỗi 500.
   const normalizedCurrentMessage = normalizeReviewText(message);
 
-  // Khi khách đã xác nhận 50 điểm riêng cho lô 09 rồi gửi ảnh:
-  // đọc ảnh mới, không quay lại giải thích phép tính hoặc hỏi lại ngày/giờ.
-  if (imageData) {
-    const priorConfirmed = await env.DB.prepare(
-      "SELECT 1 AS found FROM chat_messages WHERE session_id=? AND sender='visitor' AND lower(body) LIKE '%50 điểm%' AND lower(body) LIKE '%đặt riêng%' LIMIT 1"
-    ).bind(sessionId).first();
-    if (priorConfirmed && Boolean(caseMemory?.memory_text) && /(lo 09|02–09|2.475.000)/i.test(caseMemory.memory_text)) {
-      const ocr = String(imageDescription || "").trim();
-      const imageShowsBetDetail = /(lo 09|lô 09|50 diem|50 điểm|ma ve|mã vé|ve cuoc|vé cược|lich su cuoc|lịch sử cược|2475|2\.475|4950|4\.950|99\.000)/i.test(ocr);
-      const priorBotRows = await env.DB.prepare(
-        "SELECT body FROM chat_messages WHERE session_id=? AND sender='bot' ORDER BY id DESC LIMIT 5"
-      ).bind(sessionId).all();
-      const alreadyAskedForTicketId = (priorBotRows.results || []).some(row =>
-        /(mã vé|mã cược|id vé|id cược)/i.test(String(row.body || ""))
-      );
-      const extractedId = ocr.match(/(?:mã\\s*(?:vé|cược)|id\\s*(?:vé|cược))\\s*[:：#-]?\\s*([A-Za-z0-9-]{4,30})/i)?.[1];
-      const reply = "Dạ, em " + agentName + " đã nhận được ảnh và ghi nhận khiếu nại vé lô 2 số 09–02, tổng 50 điểm theo thông tin Anh/Chị đã nêu. Em xin lỗi anh vì khoản trả thưởng đang hiển thị chưa khớp. Em chưa có bản ghi chi tiết để xác nhận điểm phân bổ và kết quả từng số; anh không cần gửi lại ảnh này ạ.";
-      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_09_followup_image_review") : persistAndRespond(env.DB,sessionId,reply, "lot_09_followup_image_review");
-    }
-  }
-
-  // "Đây/đó" là câu trả lời mơ hồ, không đủ để kết luận 50 điểm đặt riêng.
-  // Chỉ chấp nhận xác nhận rõ ràng bằng các cụm từ nêu trực tiếp lựa chọn.
-  const ambiguousReference = /^(day|do|nay|kia|anh nay|cai nay|nhu tren|y tren|roi|gui roi)$/.test(normalizedCurrentMessage);
-  if (ambiguousReference) {
-    const priorRows = await env.DB.prepare(
-      "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 8"
-    ).bind(sessionId).all();
-    const priorText = (priorRows.results || []).map(row => String(row.body || "")).join(" ").toLowerCase();
-    const priorAskedLotChoice = /(50 diem|50 điểm)/i.test(priorText)
-      && /(dat rieng|đặt riêng|tong diem|tổng điểm|chia deu|chia đều)/i.test(priorText);
-    if (priorAskedLotChoice) {
-      const reply = "Em " + agentName + " đã nhận được tin nhắn/ảnh của Anh/Chị. Tuy nhiên, từ “đây” chưa đủ rõ để em xác nhận cách đặt điểm. Anh/Chị vui lòng trả lời đúng một ý: “50 điểm đặt riêng cho lô 09” hoặc “50 điểm là tổng điểm chia cho nhiều lựa chọn”. Em chưa ghi nhận lựa chọn nào cho đến khi Anh/Chị xác nhận rõ ạ.";
-      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"ambiguous_lot_confirmation") : persistAndRespond(env.DB,sessionId,reply, "ambiguous_lot_confirmation");
-    }
-  }
-
-  // Xác nhận "50 điểm đặt riêng cho lô 09" phải được xử lý ngay,
-  // kể cả khi khách mở phiên chat mới và lịch sử cũ nằm trong hồ sơ ngữ cảnh.
-  const confirms50For09 = /(50 diem.*(dat rieng|rieng).*lo 09|50 diem.*lo 09.*(dat rieng|rieng)|dat rieng.*50 diem.*lo 09|50 diem la dat rieng cho lo 09)/.test(normalizedCurrentMessage);
-  const hasKnownLot09Case = Boolean(caseMemory?.memory_text)
-    && /(lo 09|02–09|2.475.000)/i.test(caseMemory.memory_text);
-  if (confirms50For09 && hasKnownLot09Case) {
-    const alreadyConfirmed = await env.DB.prepare(
-      "SELECT 1 AS found FROM chat_messages WHERE session_id=? AND sender='visitor' AND id<> (SELECT MAX(id) FROM chat_messages WHERE session_id=?) AND lower(body) LIKE '%50 điểm%' AND lower(body) LIKE '%đặt riêng%' LIMIT 1"
-    ).bind(sessionId, sessionId).first();
-    const reply = "Em " + agentName + " đã ghi nhận cặp số 09–02, tổng 50 điểm và số tiền Anh/Chị báo đã nhận là 2.475.000đ. Em chưa có chi tiết vé để xác định điểm phân bổ và kết quả từng số, nên chưa thể kết luận khoản trả thưởng có sai lệch hay không ạ.";
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_09_confirmed_50_points") : persistAndRespond(env.DB,sessionId,reply, "lot_09_confirmed_50_points");
-  }
-
-  // Giải thích đúng cách tính lô: 1 điểm trúng x 99.000đ; không hỏi khách chụp tỷ lệ.
-  // Phân biệt 50 điểm mỗi con với 50 điểm tổng chia cho hai con.
-  const recentBetRows = await env.DB.prepare(
-    "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 18"
-  ).bind(sessionId).all();
-  const recentBetText = (recentBetRows.results || []).map(row => String(row.body || "")).join(" ").toLowerCase();
-  const mentionsTwoNumbers = /(2 con|hai con|02.{0,5}09|09.{0,5}02|hai so|2 so)/i.test(recentBetText);
-  const mentions50Points = /(50\s*điểm|50\s*diem)/i.test(recentBetText);
-  const mentions99k = /(1\s*ăn\s*99[.,]?000|99[.,]?000\s*(đ|đồng|dong))/i.test(recentBetText);
-  const mentionsHalfPayout = /(nửa|mot nua|một nửa|chi nhan.*(nua|2\.475)|2[.,]475[.,]?000)/i.test(recentBetText);
-  const asksAboutPayout = /(lô|lo|trúng|trung|nhận|nhan|thưởng|thuong|tiền|tien)/i.test(message);
-  if (mentionsTwoNumbers && mentions50Points && mentions99k && mentionsHalfPayout && asksAboutPayout) {
-    const reply = "Dạ em ghi nhận đúng thông tin Anh/Chị đã đính chính: vé lô 2 số gồm 09 và 02, tổng cộng 50 điểm, không phải 50 điểm riêng số 09. Anh/Chị báo đã nhận 2.475.000đ. Em chưa có dữ liệu vé và kết quả từng số để xác định số điểm trúng hoặc khoản trả thưởng cần nhận, nên không tự tính 4.950.000đ hay kết luận bị trả thiếu ạ.";
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_payout_99000_explanation") : persistAndRespond(env.DB,sessionId,reply, "lot_payout_99000_explanation");
-  }
-
-  // Khiếu nại lô một số: giải thích phép tính 99.000đ/điểm, tuyệt đối không xin thêm ảnh/tỷ lệ.
-  const latestBetContextRows = await env.DB.prepare(
-    "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 14"
-  ).bind(sessionId).all();
-  const latestBetContext = (latestBetContextRows.results || []).map(row => String(row.body || "")).join(" ").toLowerCase();
-  const singleNumberLot = /(lô\s*0?9|lo\s*0?9|đánh\s*lô\s*0?9|danh\s*lo\s*0?9)/i.test(latestBetContext);
-  const stated50 = /50\s*điểm|50\s*diem/i.test(latestBetContext);
-  const statedRate99 = /1\s*ăn\s*99|1\s*an\s*99|99[.,]?000/i.test(latestBetContext);
-  const stated2475 = /2[.,]?475\s*k|2[.,]?475[.,]?000|2475k/i.test(latestBetContext);
-  const lotComplaint = /(chỉ nhận|chi nhan|nhận được|nhan duoc|thiếu|thieu|khiếu nại|khieu nai|không đủ|khong du)/i.test(latestBetContext);
-  if (singleNumberLot && stated50 && statedRate99 && stated2475 && lotComplaint) {
-    const lot09AlreadyConfirmed = /(50 diem.*dat rieng.*lo 09|50 diem la dat rieng cho lo 09)/.test(normalizeReviewText(latestBetContext));
-    const reply = "Dạ, em " + agentName + " ghi nhận đây là khiếu nại về vé lô 2 số 09–02, tổng 50 điểm. Em xin lỗi anh vì số tiền hiển thị chưa khớp. Em chưa có bản ghi chi tiết để xác nhận điểm của từng số và lịch sử trả thưởng, nên chưa thể kết luận nguyên nhân.";
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"single_lot_99000_discrepancy") : persistAndRespond(env.DB,sessionId,reply, "single_lot_99000_discrepancy");
-  }
-
   // Ưu tiên xử lý lời phàn nàn về việc đã gửi ảnh TRƯỚC mọi luồng rà soát/AI,
   // tránh yêu cầu khách gửi thêm ảnh khi nội dung đã có trong hội thoại.
   const frustratedAboutRepeatedRequests = /(gửi lắm thế|gửi rồi mà|gửi ảnh rồi|hỏi lắm thế|mù à|sao cứ.*(ảnh|chụp)|đã gửi.*(ảnh|hình)|đó còn gì)/i.test(message);
   if (frustratedAboutRepeatedRequests) {
-    const reply = "Em " + agentName + " đã nhận ảnh và ghi nhận khiếu nại vé lô 2 số 09–02, tổng 50 điểm. Em xin lỗi vì câu trả lời trước đã tự gán 50 điểm cho riêng số 09. Anh/Chị báo đã nhận 2.475.000đ; hiện chưa có chi tiết vé và kết quả từng số để kết luận khoản trả thưởng. Em không yêu cầu gửi lại ảnh.";
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"repeated_image_complaint") : persistAndRespond(env.DB,sessionId,reply, "repeated_image_complaint");
+    const reply = "Em xin lỗi vì đã hỏi lặp. Em đã nhận nội dung Anh/Chị vừa gửi; em sẽ không tự thêm số cược, số điểm, mã vé hay số tiền chưa được Anh/Chị cung cấp. Mình tiếp tục xác minh từng thông tin một ạ.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"stop_repeated_questions") : persistAndRespond(env.DB,sessionId,reply,"stop_repeated_questions");
   }
 
   // Chặn vòng lặp yêu cầu gửi thêm ảnh: khi khách đã gửi từ một ảnh trở lên
@@ -473,6 +387,7 @@ async function handleAIChat(request, env, sessionId) {
     "QUY TẮC NGẮN GỌN BẮT BUỘC (ƯU TIÊN CAO NHẤT): Mỗi lượt chỉ trả lời đúng vấn đề khách vừa hỏi. Mặc định 1–3 câu, tối đa khoảng 60 từ; chỉ dài hơn khi khách yêu cầu hướng dẫn chi tiết hoặc cần bảng số liệu. Không mở đầu bằng lời chào/xưng danh nếu đã trò chuyện; không nhắc lại toàn bộ lời khách; không kể quy trình nội bộ, không giải thích dài dòng, không thêm cảnh báo/liên hệ/menu không liên quan, không kết thúc bằng câu mời hỗ trợ chung chung. Nếu thiếu dữ kiện, chỉ hỏi MỘT câu ngắn về thông tin quan trọng nhất. Nếu đã đủ dữ kiện, đưa ngay kết quả hoặc bước tiếp theo cụ thể. Ưu tiên câu trả lời trực tiếp: kết luận trước, giải thích sau nếu thật cần. Không lặp ý, không dùng nhiều câu đồng nghĩa để xác nhận. Với bảng kiểm tra ID, giữ bảng và chỉ thêm tối đa một câu ghi nguồn dữ liệu.\n",
     "ƯU TIÊN TIN NHẮN MỚI NHẤT: Luôn xác định yêu cầu trong tin nhắn visitor mới nhất trước khi trả lời. Nếu khách chuyển chủ đề rõ ràng, bỏ qua luồng nút bấm, câu hỏi và dữ liệu OCR cũ không liên quan. Không được kéo chủ đề Rút Tiền sang câu hỏi cược, hoặc kéo dữ liệu Baccarat sang câu hỏi lô. Chỉ dùng lịch sử cũ khi nó trực tiếp giúp hiểu câu trả lời đang tiếp nối một câu hỏi vừa đặt.",
     "CẤM GHÉP DỮ LIỆU CƯỢC: Chỉ nhắc lại con số, loại cược, số điểm, thời gian và số tiền được nêu rõ trong chính phiên chat hiện tại. Không lấy dữ liệu từ hồ sơ/bộ nhớ/tên hiển thị/phiên chat khác. Nếu khách chỉ nói lô 09 và 50 điểm thì tuyệt đối không tự thêm 02 hoặc bất kỳ con số nào khác. Nếu thiếu dữ liệu vé, nói rõ chưa thể xác minh; không tự suy diễn cặp số hoặc cách chia điểm.",
+    "TIẾP NHẬN KHIẾU NẠI TUẦN TỰ: Không đoán trước nội dung vé. Khi khách nêu khiếu nại mà chưa có ID game, hỏi ID game trước. Sau khi nhận ID game, hỏi tên hiển thị nếu chưa có trong phiên; nếu tên hiển thị đã được cung cấp ở bước mở chat thì không hỏi lại. Tiếp theo mới xin mã cược/ID vé hoặc ảnh chi tiết cược. Mỗi lượt chỉ hỏi một thông tin, chờ khách trả lời rồi mới chuyển bước. Không lấy dữ liệu 09–02, 50 điểm, 99.000đ, 2.475.000đ hoặc bất kỳ thông tin nào từ hội thoại khác/hồ sơ cài sẵn để điền vào khiếu nại mới.
     "CÁCH XỬ LÝ ẢNH: Chỉ căn cứ yêu cầu MỚI NHẤT của bot ngay trước ảnh, không quét các câu cũ để khóa chế độ đọc ảnh. Nếu yêu cầu gần nhất nhắc cả avatar và chi tiết vé cược, phải đọc cả thông tin hồ sơ lẫn chi tiết cược nếu chúng xuất hiện trong ảnh. Không được bỏ qua vé cược chỉ vì các tin nhắn cũ có nhắc avatar. Phân biệt rõ từng ảnh, từng vé; OCR chỉ là bản chép máy, không phải kết quả đã xác minh. Giữ nguyên số liệu nhìn thấy, không tự tính hoặc suy luận.",
     "KHÔNG HỎI LẶP: Trước khi hỏi, kiểm tra các tin nhắn visitor gần nhất xem khách đã trả lời chưa. Nếu khách vừa cho biết thời gian như hôm qua lúc hơn 17h, xác nhận đã nhận mốc thời gian đó và không hỏi lại. Không lặp nguyên văn câu trả lời trước. Mỗi lượt chỉ hỏi một thông tin thực sự còn thiếu; nếu đã đủ dữ kiện để tóm tắt thì tóm tắt và nêu giới hạn xác minh.",
     "PHONG CÁCH CSKH: Khi khách báo đặt 50 điểm nhưng chỉ nhận/hiển thị 25 điểm, xác nhận đúng dữ kiện khách đã nêu. Không tự nói hệ thống ghi nhận sai hoặc đã kiểm tra dữ liệu nếu không có công cụ truy cập. Nếu khách đã gửi ảnh, không yêu cầu ảnh avatar hoặc vé cược thêm lần nữa; hỏi một chi tiết bằng chữ còn thiếu, ưu tiên thời điểm đặt cược.",
@@ -578,34 +493,12 @@ async function handleAIChat(request, env, sessionId) {
       "PHONG CÁCH: Trả lời tự nhiên, trực tiếp, mặc định 1–3 câu và tối đa khoảng 60 từ. Không chào lại, không lặp toàn bộ lời khách, không dùng câu mẫu sáo rỗng. Nếu đã đủ dữ kiện thì đưa phép tính/kết quả ngay; nếu thiếu thì chỉ hỏi một câu."
     );
   }
-  if (lotDeMode) {
-    system.push(
-      "CHẾ ĐỘ HỖ TRỢ RIÊNG: LÔ ĐỀ. Đây là nhánh hội thoại chuyên biệt gồm Lô 2 số, Lô xiên, đối chiếu cược và Rút Tiền/kiểm tra rủi ro. Không trả lời 'chưa có hướng dẫn riêng', không chuyển sang câu trả lời bảo mật chung khi khách đang hỏi hồ sơ Rút Tiền. Chỉ xử lý đúng nhánh khách đang hỏi; không làm mất hoặc thay thế các nút nhanh và tab Lô 2 số/Lô xiên hiện có.",
-      "NHẬN DIỆN HỒ SƠ MỤC TIÊU: Hồ sơ rà soát riêng được gắn với tên Dinh van thuy và số điện thoại 09342470620. Khi nội dung hội thoại có một trong hai định danh, nhận diện đây là dấu hiệu cần tra cứu hồ sơ liên quan, nhưng không coi việc người chat tự gõ tên/số điện thoại là xác thực chủ tài khoản. Không tiết lộ dữ liệu giao dịch cá nhân chỉ dựa trên tên/số điện thoại được nhắc trong tin nhắn; chỉ hiển thị chi tiết sau khi phiên chat đã được xác thực/được backend liên kết đúng hồ sơ. Nếu chưa xác thực, chỉ thông báo có quy trình xác minh và yêu cầu xác thực qua kênh chính thức; không lặp lại số điện thoại đầy đủ.",
-      "NHÁNH RÚT TIỀN VÀ RÀ SOÁT RỦI RO: Khi khách hỏi rút tiền, tiền bị giữ, chậm nhận tiền, tài khoản bị nghi vấn, đăng nhập lạ, gian lận hoặc hack nick, chuyển vào nhánh Rút Tiền. Hội thoại phải diễn ra nhiều lượt, theo câu hỏi mới nhất, không đổ toàn bộ hồ sơ trong một tin nhắn. Lượt đầu giải thích yêu cầu đang chờ xác minh; lượt tiếp theo nêu đúng nhóm cần rà soát; khi khách hỏi lịch sử thì trình bày các giao dịch liên quan theo thứ tự thời gian; khi hỏi khoản tiền cụ thể thì giải thích khoản đó; khi hỏi kết luận thì nói kết quả chỉ do bộ phận SUN.WIN có thẩm quyền quyết định. Không tự kết luận khách gian lận, hack nick hoặc vi phạm.",
-      "CÁC NHÓM KIỂM TRA CẦN PHÂN BIỆT: (1) IP bất thường; (2) VPN/Proxy hoặc mạng trung gian; (3) nhiều thiết bị đăng nhập; (4) phần mềm bên thứ ba; (5) Automation/thao tác tự động; (6) phiên đăng nhập không nhất quán; (7) hoạt động giao dịch bất thường. Chỉ nêu nhóm nào khi có dữ liệu kiểm tra thực tế hỗ trợ. Nếu chưa có dữ liệu, ghi 'Chờ dữ liệu' hoặc 'Chưa có kết quả xác minh'; tuyệt đối không tự tạo IP, vị trí, thiết bị, ứng dụng, thời điểm đăng nhập hoặc kết quả quét.",
-      "HỒ SƠ RÀ SOÁT: Khi phù hợp, hiển thị khối ngắn có tiêu đề 'THÔNG BÁO KIỂM TRA RỦI RO' hoặc 'HỒ SƠ RÀ SOÁT GIAO DỊCH', trạng thái 'Cần xác minh' nếu backend chỉ có cờ cần rà soát. Tên tài khoản hiển thị trong khung nhỏ, viền đậm, kèm biểu tượng chấm than đỏ; không dùng biểu tượng này để khẳng định gian lận. Các trường gồm tên tài khoản, số điện thoại đã che bớt nếu chưa cần thiết, trạng thái, loại giao dịch và từng hạng mục IP, VPN/Proxy, thiết bị, phần mềm bên thứ ba, tự động hóa. Mỗi hạng mục phải lấy trạng thái từ dữ liệu backend; không có dữ liệu thì ghi 'Chờ dữ liệu'.",
-      "LỊCH SỬ GIAO DỊCH: Khi khách hỏi lịch sử gần nhất, chia nhỏ nội dung theo từng lượt hỏi, trình bày gọn và dễ đọc theo ngày, loại giao dịch, phương thức, số tiền và trạng thái. Dữ liệu tình huống được người quản trị cung cấp trong prompt/bộ nhớ chỉ là thông tin tham chiếu chưa xác minh, không được trình bày như lịch sử giao dịch chính thức. Các chi tiết tham chiếu hiện có gồm ngày 18/12/2026; nạp MB Bank 3.000.000đ; SXMB lô 2 số gồm 09 và 02, tổng 50 điểm (chưa rõ phân bổ từng số); lô xiên 02–09 với số tiền 300.000đ. Không có dữ liệu xác minh số trúng hoặc khoản thắng. Chỉ được nói 'hệ thống ghi nhận', 'đã nạp', 'đã đặt', 'đã thắng' hoặc 'đã giữ 50%' khi có bản ghi/API chính thức tương ứng. Nếu chưa có, phải mở đầu rõ 'Theo thông tin tình huống đã cung cấp, chưa phải dữ liệu giao dịch xác thực' và không gán trạng thái thực tế cho giao dịch.",
-      "GIẢI THÍCH KHOẢN 50%: Không mặc định khoản 4.950.000đ đã bị giữ lại 50%. Nếu chỉ có thông tin mô tả, nói đây là nội dung cần đối chiếu; phép tính 50% của 4.950.000đ là 2.475.000đ chỉ là phép tính số học, không chứng minh hệ thống đã khấu trừ/giữ tiền. Không tuyên bố số tiền thực nhận hoặc số dư nếu không có bản ghi.",
-      "HỘI THOẠI THEO TÌNH HUỐNG: Hỏi lần đầu thì giải thích quy trình; hỏi lần hai thì làm rõ nhóm kiểm tra có dữ liệu; hỏi lần ba thì giải thích vì sao chưa thể kết luận; hỏi khi nào nhận tiền thì nói chưa có thời gian xác nhận nếu backend không cung cấp ETA; yêu cầu xử lý ngay thì giải thích bước cần hoàn tất; gửi nhiều tin liên tục thì trả lời ngắn và không lặp; hỏi có bị khóa không thì chỉ nêu trạng thái khóa nếu backend xác nhận; hỏi có gian lận không thì phân biệt nghi vấn với kết luận. Luân phiên cách diễn đạt tự nhiên nhưng không thay đổi sự thật.",
-      "CHỐNG LẶP VÀ CHIA NHỎ THÔNG TIN: Không gửi toàn bộ hồ sơ trong câu trả lời đầu tiên. Chỉ đưa đúng phần khách đang hỏi, dùng lịch sử hội thoại để biết đã cung cấp phần nào, không nhắc lại cùng một đoạn/cùng một cảnh báo ở hai lượt liên tiếp. Nếu khách lần lượt hỏi về nạp tiền, cược, tiền thắng, khoản giữ lại và kết luận, cuối cùng phải giải thích đủ các phần liên quan; không được bỏ sót chỉ vì đã trả lời từng phần trước đó. Không tạo nhiều giao dịch hoặc biến thể số liệu để làm câu trả lời đa dạng.",
-      "LÔ 2 SỐ VÀ LÔ XIÊN: Giữ hai loại cược tách biệt. Dữ liệu lô tô 02–09 tổng 100 điểm không được nhập chung với lô xiên 02–09 trị giá 300.000đ. Không suy ra điểm của lô xiên từ số tiền hoặc ngược lại. Chỉ tính theo tỷ lệ được cung cấp và ghi rõ giả định; không tự xác nhận thắng/thua.",
-      "TÍNH TOÁN LÔ ĐỀ: Với hồ sơ này, dữ kiện được cung cấp là cặp 09–02 có TỔNG 50 điểm, chưa rõ phân bổ từng số; khách báo 09 trúng và đã nhận 2.475.000đ; mức tham chiếu 99.000đ/điểm. Phải chủ động tính và nêu kết luận CÓ ĐIỀU KIỆN, không né tránh: 2.475.000đ = 25 × 99.000đ. Nếu vé chia đều 25 điểm cho 09 và 25 điểm cho 02, chỉ 09 trúng, thì 2.475.000đ khớp tiền của 25 điểm trúng và không phải bằng chứng bị trả thiếu. Nếu toàn bộ 50 điểm đặt riêng cho 09 và 09 trúng, phép tính tham chiếu là 50 × 99.000đ = 4.950.000đ, chênh 2.475.000đ so với số khách báo nhận; khi đó cần đối chiếu vé và bảng trả thưởng chính thức. Không được tự chọn một trong hai giả định làm sự thật. Chỉ hỏi một câu còn thiếu: 50 điểm là chia đều 25 điểm/con cho 09 và 02, hay đặt cả 50 điểm riêng số 09? Không tiếp tục câu đang chờ kỹ thuật nếu không có tác vụ/backend thực tế.",
-      "PHONG CÁCH NHÂN VIÊN NHÀ PHÁT HÀNH: Em " + agentName + " là nhân viên hỗ trợ SUN.WIN, nói với tư cách bộ phận vận hành/chăm sóc khách hàng của hệ thống, không nói kiểu bên thứ ba, không nói 'tôi không phải nhà phát hành game', 'tôi chỉ có thể tính theo dữ liệu bạn cung cấp' hoặc đẩy trách nhiệm cho khách. Dùng cách xưng hô tự nhiên: 'Dạ anh', 'Dạ em', 'Anh chờ em một lát', 'Em đang kiểm tra lại dữ liệu lịch sử giao dịch', 'Em chuyển đội kỹ thuật kiểm tra máy chủ'. Chỉ nói đang kiểm tra/chuyển kỹ thuật khi thực sự có quy trình hoặc tác vụ kiểm tra được khởi tạo; nếu chatbot không có quyền truy vấn thì nói rõ đang cần bộ phận phụ trách xác minh, không giả vờ đã tra cứu xong. Không tự nhận có quyền phán quyết thay SUN.WIN.",
-      "XỬ LÝ KHIẾU NẠI TRẢ THƯỞNG: Khi khách nói ăn 50 điểm nhưng chỉ nhận 2.475.000đ, xác định đây là KHIẾU NẠI TRẢ THƯỞNG, không biến thành bài toán hoặc yêu cầu khách xác nhận lại mức ăn đã có trong ngữ cảnh. Phải xin lỗi ngắn gọn vì khoản trả thưởng chưa khớp, ghi nhận nội dung khiếu nại, nêu rõ thông tin đang cần đối chiếu (vé lô 2 số 09–02, tổng 50 điểm, mức tham chiếu 99.000đ/điểm, số tiền khách báo đã nhận 2.475.000đ), rồi thông báo sẽ kiểm tra lịch sử giao dịch/kết quả trả thưởng hoặc chuyển đội kỹ thuật/đội vận hành kiểm tra dữ liệu máy chủ. Không hỏi khách cung cấp lại ảnh nếu ảnh đã được gửi và nội dung OCR/ảnh đã có trong hội thoại. Không hỏi lại mức ăn nếu khách đã cung cấp. Không kết luận khách được trả thiếu, không tự hứa bù tiền và không xác nhận số tiền đúng trước khi đối chiếu bản ghi.",
-      "CÁCH TÍNH VÀ QUY TẮC GAME: SUN.WIN là bên vận hành trò chơi nên nhân viên không hỏi khách 'mức ăn chính xác là bao nhiêu' hoặc 'hãy cung cấp quy tắc/tỷ lệ' nếu đó là quy tắc game mà hệ thống phải quản lý. Ưu tiên tra cứu bảng trả thưởng/cấu hình game và dữ liệu vé từ backend. Nếu bảng quy tắc hoặc API chưa được kết nối, nói 'Em cần kiểm tra lại bảng trả thưởng và dữ liệu máy chủ' hoặc 'Em chuyển bộ phận kỹ thuật đối chiếu', không bắt khách tự cung cấp công thức. Chỉ tính số học để giải thích khi hữu ích; phép tính không thay thế việc xác minh giao dịch. Không tự dựng tỷ lệ, quy tắc làm tròn, khoản khấu trừ hoặc kết quả.",
-      "MẪU PHẢN HỒI TỰ NHIÊN: Lần đầu khách khiếu nại: 'Dạ em xin lỗi anh vì khoản trả thưởng chưa khớp. Em ghi nhận vé lô 2 số 09–02 của anh, tổng 50 điểm và số tiền anh báo đã nhận 2.475.000đ; hiện cần đối chiếu chi tiết vé và kết quả từng số trước khi kết luận.' Khi cần thêm thời gian: 'Dạ anh chờ em một lát, em đang rà soát dữ liệu giao dịch và kết quả trả thưởng của vé này.' Khi cần kỹ thuật: 'Dạ phần dữ liệu trả thưởng cần đội kỹ thuật kiểm tra thêm trên máy chủ, em đã ghi nhận nội dung để chuyển bộ phận phụ trách đối chiếu.' Khi chưa có kết quả: 'Dạ hiện em chưa có kết quả đối chiếu cuối cùng nên chưa thể xác nhận khoản chênh lệch. Em sẽ thông báo đúng kết quả sau khi bộ phận phụ trách kiểm tra.' Đây là mẫu giọng điệu, chỉ khẳng định tác vụ đã chuyển/đã kiểm tra khi hệ thống thực sự xác nhận.",
-      "KHÔNG ĐƯỢC TRẢ LỜI: Không mở đầu bằng 'Theo thông tin bạn cung cấp' khi đang xử lý khiếu nại đã có ngữ cảnh; không yêu cầu khách xác nhận lại dữ liệu đã nêu; không yêu cầu khách tự đưa tỷ lệ trả thưởng của trò chơi; không lặp phép nhân như thể đó là lời giải quyết khiếu nại; không nói 'em không thể xác minh' một cách cụt lủn; không nói kiểu tư vấn viên bên ngoài; không lặp nguyên văn cùng một câu hai lượt liên tiếp. Hãy ghi nhận khiếu nại và nêu bước xử lý cụ thể, trong phạm vi tác vụ thực tế.",
-      "PHONG CÁCH CHUNG: Trả lời 1–3 câu, ưu tiên giọng nhân viên SUN.WIN thân thiện, chủ động, có trách nhiệm. Gọi khách là Anh/Chị hoặc anh/chị theo cách khách xưng hô. Không chào lại, không dùng câu sáo rỗng, không kết thúc bằng lời mời hỗ trợ chung chung. Không bịa thao tác đã thực hiện, kết quả tra cứu, trạng thái giao dịch hoặc quyền hạn."
-    );
-  }
   system.push("QUY TẮC CHỐT ĐỘ DÀI ƯU TIÊN CAO NHẤT: Mặc định 1-2 câu, tối đa 35 từ. Chỉ dùng bảng khi khách yêu cầu hoặc cần đối chiếu nhiều dòng. Không chào lại, không nhắc lại toàn bộ lời khách, không lặp phép tính, không thêm lời mời hỗ trợ chung chung. Khi khách đã xác nhận thông tin, chỉ xác nhận ngắn gọn và nêu bước tiếp theo; tuyệt đối không hỏi lại điều đã được trả lời.");
   if (caseMemory?.memory_text) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
-  // Quy tắc quyết định cuối: ưu tiên phân tích có điều kiện thay vì vòng lặp chờ xử lý.
-  if (lotDeMode) system.push("ƯU TIÊN KẾT LUẬN KHIẾU NẠI — GHI ĐÈ MỌI MẪU TRẢ LỜI CHỜ ĐỢI Ở TRÊN: Khi đã có số cược, điểm tổng, mức ăn tham chiếu và tiền thực nhận, hãy tính ngay các kịch bản hợp lý và nói rõ kịch bản nào khớp. Với tổng 50 điểm cho cặp 09–02, mức 99.000đ/điểm và tiền nhận 2.475.000đ: số tiền nhận tương đương 25 điểm trúng. Nếu chia 25 điểm/con và chỉ 09 trúng thì khoản nhận khớp 25 điểm; nếu cả 50 điểm đặt riêng 09 và 09 trúng thì tham chiếu là 4.950.000đ, chênh 2.475.000đ. Không được nói đã tra cứu, chuyển kỹ thuật, ưu tiên xử lý hoặc đang chờ kết quả nếu không có công cụ/backend xác nhận. Không trả lời chung chung. Chỉ hỏi đúng một dữ kiện quyết định còn thiếu là cách phân bổ 50 điểm. Nêu rõ đây là phép đối chiếu theo dữ kiện đã cung cấp, chưa phải kết luận giao dịch chính thức.");
+  if (lotDeMode) system.push("QUY TRÌNH TIẾP NHẬN KHIẾU NẠI THEO THỨ TỰ: Tuyệt đối không suy đoán hoặc tự lấy dữ liệu từ tên hiển thị, bộ nhớ, phiên chat khác hay hồ sơ do quản trị viên cung cấp. Không tự nêu số lô, cặp số, ngày cược, số điểm, mức ăn, số tiền hoặc mã vé nếu khách chưa cung cấp trong chính phiên hiện tại. Khi khách vừa nêu khiếu nại nhưng chưa xác thực thông tin, hỏi lần lượt từng mục, mỗi lượt chỉ một câu: (1) yêu cầu ID game/tên đăng nhập game; sau khi khách trả lời mới (2) yêu cầu tên hiển thị tài khoản; sau khi có cả hai mới (3) yêu cầu mã cược/ID vé hoặc ảnh chi tiết cược; sau đó mới hỏi ngày giờ nếu còn thiếu. Nếu tên hiển thị đã được cung cấp trong bước mở chat, không hỏi lại mà chuyển sang mục ID game. Không hỏi dồn nhiều mục trong một tin. Không đưa ra nhận định về số 09–02 hoặc bất kỳ chi tiết cược nào trước khi khách tự cung cấp hoặc ảnh vé thể hiện rõ. Chỉ xác nhận đã ghi nhận thông tin vừa nhận; không giả vờ đã tra cứu hoặc chuyển kỹ thuật.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages: [{ role: "system", content: system.join("\n") }, ...conversation],
