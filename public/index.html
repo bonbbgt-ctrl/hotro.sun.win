@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f7"><meta name="application-name" content="SUN.WIN"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SUN.WIN"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" type="image/webp" href="https://sunwin.vin/images/sun88.webp"><link rel="shortcut icon" href="https://sunwin.vin/images/sun88.webp"><link rel="apple-touch-icon" href="https://sunwin.vin/images/sun88.webp"><link rel="manifest" href="/manifest.json"><title>Hỗ trợ SUN.WIN</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#252525;background:#f5f5f5;font-synthesis:none}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;width:100%;max-width:100%;overflow-x:hidden}body{min-height:100dvh;display:flex;justify-content:center;align-items:center;padding:18px;background:#f4f5f7}
+.widget{width:min(100%,390px);max-width:100%;min-width:0;height:min(720px,calc(100dvh - 36px));min-height:560px;display:flex;flex-direction:column;overflow:hidden;background:#fafafa;border:1px solid #e5e5e5;border-radius:20px;box-shadow:0 12px 42px #18223016;position:relative}
+.topbar{height:66px;flex:none;display:grid;grid-template-columns:38px 38px 1fr 38px;align-items:center;gap:5px;padding:0 12px;background:#fafafa}
+.round{width:32px;height:32px;border:0;border-radius:50%;background:#e9e9e9;color:#303030;font-size:19px;display:grid;place-items:center;cursor:pointer}
+.agent{justify-self:center;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ececec;border-radius:30px;padding:5px 14px 5px 6px;box-shadow:0 3px 12px #00000012;min-width:112px;max-width:185px}
+.agent img{width:30px;height:30px;object-fit:cover;border-radius:50%;background:#25170c}.agent strong{font-size:12px;white-space:nowrap}.agent-dot{width:7px;height:7px;background:#13a66a;border-radius:50%;display:inline-block;margin-left:2px}.agent-identity{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.agent-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:999px;background:#e8f2ff;color:#2563eb;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap}.agent-presence.away{color:#b7791f!important}.message-receipt{display:block;text-align:right;font-size:9px;color:#8a8a8a;margin-top:5px;line-height:1}.message-receipt.read{color:#3982c8}
+.close{font-size:17px;grid-column:4}
+.content{flex:1;min-height:0;min-width:0;width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto;padding:8px 14px 14px;background:#fafafa}
+.welcome-card{width:100%;max-width:340px;margin:0 auto;background:#fff;border:1px solid #e2e2e2;border-radius:18px;padding:19px 17px 18px;box-shadow:0 3px 12px #00000006}
+.intro-copy{font-size:13.5px;line-height:1.42;color:#262626}.intro-copy p{margin:0 0 3px}.intro-copy strong{text-decoration:underline;font-weight:750}.intro-copy .line{margin-bottom:1px}
+.brand-warning{margin:15px auto 0;max-width:100%;padding:10px 9px 9px;border:1px solid #e9d7a6;border-radius:9px;background:#fff7df;text-align:center;color:#333}
+.brand-warning .caption{font-size:9px;font-weight:800;color:#69845c;letter-spacing:.02em}
+.brand-warning .arrow{font-size:20px;line-height:1.1;color:#617d4c}
+.brand-warning .powered{display:flex;align-items:center;justify-content:center;gap:8px;color:#666;font-size:20px;margin:3px 0 6px}
+.brand-warning .brand-icon{width:25px;height:25px;border-radius:3px;background:#df171b;color:white;font-weight:900;display:grid;place-items:center;font-size:20px}
+.brand-warning .alert{background:#fff1c9;border:1px solid #e7d18c;border-radius:6px;padding:8px 7px;font-size:9px;line-height:1.35;text-align:left}
+.name-area{margin-top:17px}.name-area label{display:block;font-size:12.5px;margin-bottom:7px}.name-area input{height:42px;width:100%;border:1px solid #aaa;border-radius:7px;background:#f0f0f0;padding:0 11px;font-family:inherit;font-size:13px;outline:none}.name-area input:focus{border-color:#e97917;background:#fff;box-shadow:0 0 0 3px #ed851d20}
+.start{width:100%;height:44px;margin-top:26px;border:0;border-radius:12px;background:#ed7612;color:#fff;font-weight:800;font-size:13px;cursor:pointer}.start:disabled{opacity:.6}
+.chat{display:none;flex-direction:column;gap:12px;padding:3px 1px 12px}.chat.show{display:flex}
+.warning-top{max-width:330px;margin:0 auto 4px;padding:10px 12px;border:1px solid #f0dfb8;background:#fff8e8;border-radius:10px;color:#6c5629;font-size:10px;line-height:1.45}
+.chat-brand{display:flex;align-items:center;gap:8px;color:#7a9a7d;font-size:9px;font-weight:800;text-transform:uppercase;margin:0 3px 2px}
+.chat-brand img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.visitor-card{width:calc(100% - 25px);max-width:calc(100% - 25px);min-width:0;align-self:flex-start;background:#fff;border:1px solid #ededed;border-radius:14px;padding:12px 14px;margin:0 0 10px 25px;color:#777;font-size:12px;line-height:1.5}
+.visitor-card strong{display:block;color:#292929;font-weight:500;margin-top:3px}
+.chat-banner{align-self:flex-start;width:min(calc(100% - 25px),300px);max-width:calc(100% - 25px);min-width:0;margin:1px 0 5px 25px;padding:9px 8px;background:#fff;border-radius:8px;box-shadow:0 2px 8px #0000000a}
+.chat-banner .caption{font-size:9px;font-weight:800;color:#69845c;text-align:center}
+.chat-banner .arrow{font-size:19px;color:#617d4c;text-align:center;line-height:1.15}
+.chat-banner .powered{display:flex;justify-content:center;align-items:center;gap:8px;color:#666;font-size:20px;margin:3px 0 6px}
+.chat-banner .brand-icon{width:25px;height:25px;border-radius:3px;background:#df171b;color:#fff;font-weight:900;display:grid;place-items:center;font-size:20px}
+.chat-banner .alert{background:#fff1c9;border:1px solid #e7d18c;border-radius:6px;padding:8px 7px;font-size:8px;line-height:1.35}
+.message-row{display:flex;align-items:flex-end;gap:8px;width:100%;max-width:100%;min-width:0}.message-row.bot{align-self:flex-start}.message-row.user{align-self:flex-end;justify-content:flex-end}
+.message-avatar{width:22px;height:22px;flex:none;border-radius:50%;object-fit:cover;background:#ddd}
+.message{display:block;flex:0 1 auto;width:fit-content;min-width:0;max-width:100%;padding:12px 13px;border-radius:13px;background:#fff;border:1px solid #ededed;font-size:13.5px;line-height:1.45;color:#292929;box-shadow:0 2px 6px #00000005;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
+.message.bot{align-self:flex-start;border-top-left-radius:5px}
+.typing-bubble{display:flex;align-items:center;gap:4px;min-height:37px;padding:9px 12px;background:#fff;border:1px solid #ededed;border-radius:5px 13px 13px 13px;box-shadow:0 2px 6px #00000005}
+.typing-bubble span{width:6px;height:6px;border-radius:50%;background:#9a9a9a;animation:typingPulse 1.15s infinite ease-in-out}
+.typing-bubble span:nth-child(2){animation-delay:.16s}.typing-bubble span:nth-child(3){animation-delay:.32s}
+.typing-bubble small{font-size:10px;color:#888;margin-left:5px}
+@keyframes typingPulse{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.message.user{align-self:flex-end;background:#fff0e2;border-color:#ffdfc1;border-top-right-radius:5px}
+.queue{align-self:flex-start;max-width:96%;padding:10px 12px;border:1px solid #f0d9b9;border-radius:11px;background:#fff9f0;color:#745322;font-size:11px;line-height:1.5}
+.quick-title{font-size:10px;color:#9a9a9a;font-weight:800;letter-spacing:.07em;margin:3px 4px 0}
+.quick{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:2px 4px 8px;width:100%;max-width:100%;min-width:0;overflow:hidden}
+.quick button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:flex-start;width:auto;max-width:100%;min-width:0;min-height:40px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;color:#30343b;padding:9px 13px;text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:650;cursor:pointer;white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.35;box-shadow:0 2px 7px #17203308;transition:background .15s,border-color .15s,transform .15s}
+.quick button:active{transform:scale(.99)}
+.quick button:hover{background:#fff6ed;border-color:#f2c69e;color:#a94d00}
+.thread{display:flex;flex-direction:column;gap:9px}
+.new-chat-action{align-self:center;margin:12px auto 8px;padding:12px 18px;border:0;border-radius:12px;background:#ed7612;color:#fff;font:700 13px Arial,Helvetica,sans-serif;box-shadow:0 3px 10px #ed761233;cursor:pointer}.new-chat-action:disabled{opacity:.6;cursor:wait}
+.composer{display:none;position:relative;z-index:20;flex:none;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fafafa;pointer-events:auto;isolation:isolate}
+.composer.show{display:flex;pointer-events:auto}.composer textarea{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;cursor:text}.composer button{position:relative;z-index:21;pointer-events:auto}.plus{width:34px;height:34px;border:0;border-radius:50%;background:#eee;font-size:23px;color:#333;flex:none}
+.composer textarea{height:45px!important;min-height:45px;max-height:45px;min-width:0;flex:1;box-sizing:border-box;resize:none;overflow-y:auto;border:1px solid #e0a36d;border-radius:25px;background:#fff;padding:12px 13px;font-family:inherit;font-size:16px;line-height:20px;outline:none}
+.send{width:34px;height:34px;border:0;border-radius:50%;background:#ed7914;color:white;font-size:17px;flex:none;cursor:pointer}
+.footer{text-align:center;flex:none;font-size:9px;color:#999;padding:7px 0 calc(7px + env(safe-area-inset-bottom));background:#fafafa}.powered-by-text{display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none;font:inherit}.powered-by-logo{display:inline-flex;align-items:center;height:14px;width:14px}.powered-by-logo svg{display:block;width:14px;height:14px}
+.hidden{display:none!important}
+@media(max-width:480px){body{width:100%;max-width:100%;padding:0;background:#fafafa}.widget{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}.topbar{height:62px;padding:0 9px}.content{padding:8px 12px 12px}.welcome-card{max-width:100%;padding:18px 17px}.footer{padding-bottom:calc(7px + env(safe-area-inset-bottom))}}
+
+/* Mobile readability: comfortable text sizes and touch targets */
+@media(max-width:480px){
+ .topbar{height:68px;padding:0 12px;gap:7px}
+ .round{width:38px;height:38px;font-size:22px}
+ .agent{gap:9px;padding:6px 12px 6px 7px;max-width:220px}
+ .agent img{width:34px;height:34px}
+ .agent strong{font-size:15px}
+ .agent-badge{font-size:11px;padding:4px 8px}
+ .content{padding:12px 14px 16px}
+ .welcome-card{padding:21px 18px}
+ .intro-copy{font-size:15.5px;line-height:1.55}
+ .intro-copy p{margin-bottom:7px}
+ .name-area{margin-top:20px}
+ .name-area label{font-size:15px;line-height:1.45;margin-bottom:9px}
+ .name-area input{height:48px;font-size:16px;padding:0 13px}
+ .start{height:50px;margin-top:22px;font-size:16px}
+ .warning-top{font-size:13px;line-height:1.55;padding:12px 13px}
+ .chat-brand{font-size:11px;gap:9px}
+ .chat-brand img{width:26px;height:26px}
+ .visitor-card{font-size:14px;line-height:1.55;padding:13px 15px}
+ .visitor-card strong{font-size:15px}
+ .message{font-size:15.5px;line-height:1.55;padding:13px 14px}
+ .message-avatar{width:28px;height:28px}
+ .typing-bubble{min-height:42px;padding:11px 13px}
+ .typing-bubble small{font-size:12px}
+ .queue{font-size:13px;line-height:1.55;padding:12px 13px}
+ .quick-title{font-size:12px;letter-spacing:.04em;margin:7px 4px 2px}
+ .quick{gap:9px;padding:4px 4px 10px}
+ .quick button{min-height:44px;padding:10px 14px;font-size:14.5px;line-height:1.4;border-radius:13px}
+ .composer{gap:9px;padding:11px 13px calc(11px + env(safe-area-inset-bottom))}
+ .plus{width:42px;height:42px;font-size:27px}
+ .composer textarea{height:45px!important;min-height:45px;max-height:45px;font-size:16px;padding:12px 15px}
+ .send{width:42px;height:42px;font-size:19px}
+ .footer{font-size:12px;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+ .message-receipt{font-size:11px}
+}
+
+
+/* Excel-like financial tables rendered inside customer chat; responsive on phones */
+.message.bot.has-chat-table{width:min(100%,340px);max-width:100%;padding:10px 9px;white-space:normal;overflow:hidden}
+.chat-table-wrap{display:block;width:100%;max-width:100%;overflow:hidden;border:1px solid #d5deea;border-radius:8px;background:#fff}
+.chat-data-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin:0;font-size:11.5px;line-height:1.35;color:#263445;white-space:normal}
+.chat-data-table th{padding:9px 6px;background:#dce8f5;color:#244568;font-size:10px;font-weight:800;text-align:left;border:1px solid #c5d3e3;overflow-wrap:anywhere}
+.chat-data-table td{padding:9px 6px;border:1px solid #dce3eb;vertical-align:middle;overflow-wrap:anywhere;word-break:normal}
+.chat-data-table tbody tr:nth-child(even){background:#f3f6fa}
+.chat-data-table .col-stt{width:15%;text-align:center;font-variant-numeric:tabular-nums}
+.chat-data-table .col-value{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.message.bot.has-chat-table{width:calc(100% - 34px);padding:9px 8px}.chat-data-table{font-size:11.5px}.chat-data-table th{font-size:10px;padding:9px 5px}.chat-data-table td{padding:9px 5px}.chat-data-table .col-stt{width:14%}.chat-data-table .col-value{width:42%}}
+
+/* Header avatar online indicator */
+.agent-avatar-wrap{position:relative;display:inline-flex;flex:none;width:34px;height:34px}
+.agent-avatar-wrap img{width:34px;height:34px;object-fit:cover;border-radius:50%;display:block}
+.online-dot{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#16c784;border:2px solid #fff;box-shadow:0 1px 4px #0002}
+@media(max-width:480px){
+ .agent-avatar-wrap,.agent-avatar-wrap img{width:38px;height:38px}
+ .online-dot{width:12px;height:12px;top:-2px;right:-2px;border-width:2px}
+}
+
+/* Shrink the agent name capsule as the conversation is scrolled */
+.topbar .agent{transition:padding .2s ease,gap .2s ease,max-width .2s ease,box-shadow .2s ease}
+.topbar .agent-avatar-wrap,.topbar .agent-avatar-wrap img{transition:width .2s ease,height .2s ease}
+.topbar .agent strong{transition:font-size .2s ease}
+.topbar.compact{height:54px}
+.topbar.compact .agent{padding:3px 10px 3px 5px;gap:6px;max-width:170px;box-shadow:0 2px 7px #00000010}
+.topbar.compact .agent-avatar-wrap,.topbar.compact .agent-avatar-wrap img{width:27px;height:27px}
+.topbar.compact .online-dot{width:10px;height:10px;top:-2px;right:-2px}
+.topbar.compact .agent strong{font-size:12px}
+@media(max-width:480px){
+ .topbar.compact{height:54px}
+ .topbar.compact .agent{padding:3px 10px 3px 5px;gap:6px;max-width:170px}
+ .topbar.compact .agent-avatar-wrap,.topbar.compact .agent-avatar-wrap img{width:28px;height:28px}
+ .topbar.compact .agent strong{font-size:13px}
+}
+
+/* Bet history: responsive tabs and readable data table */
+.bet-history{width:100%;max-width:100%;min-width:0;overflow:hidden;background:#fff;border:1px solid #e6eaf0;border-radius:14px;padding:12px;color:#172033;white-space:normal}
+.bet-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.bet-history-title{font-size:13px;font-weight:800;letter-spacing:.02em;color:#172033}
+.bet-history-tag{font-size:9px;font-weight:750;color:#1769c2;background:#edf5ff;border-radius:99px;padding:5px 8px;white-space:nowrap}
+.bet-tabs{display:flex;align-items:stretch;gap:18px;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:0 2px;margin:0 0 11px;border-bottom:1px solid #e7ebf0;scrollbar-width:none}
+.bet-tabs::-webkit-scrollbar{display:none}
+.bet-tab{position:relative;flex:0 0 auto;min-height:40px;padding:10px 2px 11px;border:0;border-radius:0;background:transparent;color:#7b8492;font:700 11px Arial;white-space:nowrap;cursor:pointer;transition:color .18s ease}
+.bet-tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:#ed7612;transform:scaleX(0);transform-origin:center;transition:transform .18s ease}
+.bet-tab:hover{color:#a94d00}
+.bet-tab.active{color:#172033;background:transparent;box-shadow:none}
+.bet-tab.active::after{transform:scaleX(1)}
+.bet-tab:focus-visible{outline:2px solid #ed9a4d;outline-offset:2px;border-radius:4px}
+.bet-table-wrap{width:100%;overflow-x:auto;border:1px solid #e8edf3;border-radius:10px;overscroll-behavior-x:contain}
+.bet-table{width:100%;min-width:540px;border-collapse:collapse;font-size:10px;text-align:left;white-space:normal}
+.bet-table th{background:#f3f6fa;color:#526174;font-size:9px;font-weight:800;padding:10px 8px;border-bottom:1px solid #e5eaf0;white-space:nowrap}
+.bet-table td{padding:11px 8px;border-bottom:1px solid #edf0f4;color:#344054;vertical-align:top}
+.bet-table tr:last-child td{border-bottom:0}.bet-table .bet-type{font-weight:750;color:#175cd3}.bet-table .bet-number{font-weight:800;color:#172033;letter-spacing:.04em}.bet-table .bet-money{font-weight:750;color:#16804a;white-space:nowrap}.bet-table .bet-muted{color:#667085;white-space:nowrap}
+.bet-history-note{font-size:9px;line-height:1.45;color:#778397;margin-top:9px}
+@media(max-width:480px){.bet-history{padding:10px;border-radius:12px}.bet-history-head{margin-bottom:8px}.bet-history-title{font-size:13px}.bet-tabs{gap:20px;margin-bottom:10px}.bet-tab{font-size:12px;padding:11px 2px 12px;min-height:42px}.bet-table{min-width:510px;font-size:10px}.bet-table th{padding:10px 7px}.bet-table td{padding:11px 7px}.bet-history-note{font-size:10px}}
+/* Shared underline tabs for every support sub-category */
+.quick.flow-tabs{display:flex;flex-wrap:nowrap;align-items:stretch;gap:18px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;padding:0 4px 2px;margin:2px 0 8px;border-bottom:1px solid #e7ebf0;scrollbar-width:none}
+.quick.flow-tabs::-webkit-scrollbar{display:none}
+.quick.flow-tabs button{position:relative;flex:0 0 auto;min-height:42px;padding:10px 3px 12px;border:0;border-radius:0;background:transparent;color:#7b8492;font-size:12px;font-weight:750;box-shadow:none;white-space:nowrap}
+.quick.flow-tabs button::after{content:"";position:absolute;left:3px;right:3px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:#ed7612;transform:scaleX(0);transform-origin:center;transition:transform .18s ease}
+.quick.flow-tabs button.active{color:#172033;background:transparent}
+.quick.flow-tabs button.active::after{transform:scaleX(1)}
+.quick.flow-tabs button:hover{background:transparent;border-color:transparent;color:#a94d00}
+.quick.flow-tabs button:focus-visible{outline:2px solid #ed9a4d;outline-offset:2px}
+.quick.flow-tabs button:active{transform:none}
+@media(max-width:480px){.quick.flow-tabs{gap:20px;padding-left:3px;padding-right:3px}.quick.flow-tabs button{min-height:46px;padding:12px 3px 13px;font-size:13px}}
+\n/* Automatic ID-check detail tab shown with financial summary tables */\n.id-detail-card{width:100%;max-width:100%;min-width:0;border:1px solid #d5deea;border-radius:10px;background:#fff;padding:9px;overflow:hidden}.id-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}.id-detail-head strong{font-size:10px;letter-spacing:.04em;color:#34445a}.id-detail-head span{font-size:8px;font-weight:800;color:#16704a;background:#eaf7ef;border-radius:20px;padding:4px 7px}.id-detail-tabs{display:flex;gap:14px;border-bottom:1px solid #e5eaf0;margin-bottom:8px}.id-detail-tabs button{position:relative;border:0;background:transparent;padding:8px 3px 9px;color:#172033;font:700 11px Arial;cursor:default}.id-detail-tabs button::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:#ed7612}\n</style></head>
+<body><main class="widget">
+<header class="topbar">
+<button class="round" id="back" aria-label="Quay lại">‹</button>
+<button class="round" id="more" aria-label="Tùy chọn">•••</button>
+<div class="agent"><span class="agent-avatar-wrap"><img src="https://cdn.livechat-files.com/api/file/lc/img/14834214/d707be9b583c3ef817aad738cc65eb87.jpeg" alt="SUN BB"><i class="online-dot" aria-label="Đang trực tuyến"></i></span><div class="agent-identity"><strong id="agentName">SUN.WIN</strong></div></div>
+<button class="round close" id="close" aria-label="Đóng">×</button>
+</header>
+<section class="content" id="content">
+<div class="welcome-card" id="welcome">
+<div class="intro-copy">
+<p>🌟 <strong>SUN.WIN</strong> – Game bài chính hãng, an toàn &amp; bảo mật ✅</p>
+<p>📱 Cài đặt ứng dụng <strong>1.1.1.1</strong> để truy cập SUN.WIN và nhận link chính thức mới nhất:</p>
+<p><strong>SUNWIN.ACCOUNTANT</strong></p>
+<p>➡️ Chỉ <strong>SUNWIN.ACCOUNTANT</strong> có hỗ trợ LiveChat 24/7</p>
+<p>🚨 Website giả mạo/phishing sẽ KHÔNG có hệ thống LiveChat chính hãng</p>
+<p>🔥 Game mới SUN LÂN: Dễ chơi – dễ trúng, giao diện đẹp mắt, nổ hũ cực đã!</p>
+</div>
+<div class="name-area"><label for="visitor">Vui lòng cung cấp tên hiển thị tài khoản cần hỗ trợ:</label><input id="visitor" maxlength="40" placeholder="Nhập tên hiển thị..." autocomplete="name"></div>
+<button class="start" id="start">Bắt đầu chat</button>
+</div>
+<div class="chat" id="chat">
+<div class="chat-brand"><img src="https://cdn.livechat-files.com/api/file/lc/img/14834214/d707be9b583c3ef817aad738cc65eb87.jpeg" alt=""> HỖ TRỢ SUN.WIN</div>
+<div class="warning-top" id="notice">🔒 SUN.WIN lưu ý: Không chia sẻ mật khẩu, mã OTP hoặc thông tin bảo mật trong cuộc trò chuyện.</div>
+<div class="queue" id="queue"></div>
+<div class="thread" id="thread"></div>
+<div class="quick-title">CHỌN CHỦ ĐỀ BẠN CẦN HỖ TRỢ</div>
+<div class="quick" id="quick"></div>
+</div>
+</section>
+<input id="imageUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden><form class="composer" id="composer"><button class="plus" id="attachImage" type="button" aria-label="Đính kèm ảnh chứng từ">＋</button><textarea id="message" aria-label="Truy cập: SUNWIN.SUPPLIES" data-enable-grammarly="false" enterkeyhint="send" dir="ltr" class="lc-1tu9ahz eixqeap0" maxlength="1000" rows="1" placeholder="Truy cập: SUNWIN.SUPPLIES"></textarea><button class="send" aria-label="Gửi">➤</button></form>
+<footer class="footer"><a href="https://www.livechat.com/powered-by-livechat/?utm_campaign=lc14834214&amp;utm_medium=referral&amp;partner=lc14834214&amp;utm_source=chat_window" rel="noreferrer" target="_blank" draggable="false" class="powered-by-text"><span>Powered by </span><span class="powered-by-logo" aria-hidden="true"><svg height="14" viewBox="0 0 2554 2566" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 169.481C0 75.8794 75.8794 0 169.481 0H2384.39C2477.99 0 2553.87 75.8794 2553.87 169.481V2396.5C2553.87 2490.1 2477.99 2565.98 2384.39 2565.98H169.481C75.8792 2565.98 0 2490.1 0 2396.5V169.481Z" fill="#FF0000"></path><path d="M314 314H629.387C629.387 679.504 924.671 974.53 1290.35 974.53H2239.81V1350.05H605.922C639.471 1702.11 934.755 1977.05 1297.07 1977.05C1605.74 1977.05 1860.75 1789.26 1961.39 1487.51H2239.87V2251.98H314V314Z" fill="#FCFCF7"></path></svg></span><span>Text</span></a></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const contentScroller=$('#content');
+const topHeader=document.querySelector('.topbar');
+contentScroller.addEventListener('scroll',()=>{
+ topHeader.classList.toggle('compact',contentScroller.scrollTop>12);
+},{passive:true});
+let sessionId=null,config={};
+const agentProfiles=[
+ {name:'Ngọc',avatar:'https://tse1.explicit.bing.net/th/id/OIP.k7lNFG4cdHoqKEfYMqj3ggHaFj?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'},
+ {name:'Minh Anh',avatar:'https://photo-baomoi.bmcdn.me/w700_r1/2024_05_08_180_49042189/b1b750ec9ba072fe2bb1.jpg'},
+ {name:'Hoàng',avatar:'https://tse2.mm.bing.net/th/id/OIP.sBDad-k6sBU82O85arVURwHaJQ?r=0&w=1080&h=1350&rs=1&pid=ImgDetMain&o=7&rm=3'},
+ {name:'Lan',avatar:'https://static.thairath.co.th/media/Dtbezn3nNUxytg04ayx5qwUilW78QRgvq6rD5RCItYET4C.jpg'}
+];
+let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
+function applyAgent(){
+ $('#agentName').textContent=currentAgent.name;
+ document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
+ if(presence){const online=Math.random()<0.68;presence.classList.toggle('away',!online);presence.textContent=online?'Trạng thái mô phỏng · Hỗ trợ tự động đang hoạt động':'Trạng thái mô phỏng · Nhân viên trực tiếp hiện vắng; trợ lý AI vẫn hoạt động';}
+}
+async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d}catch(error){if(error.name==='AbortError')throw Error('Yêu cầu xử lý quá thời gian. Anh/Chị không cần gửi lại ảnh; vui lòng nhắn tiếp nội dung cần hỗ trợ.');throw error}finally{clearTimeout(timeout)}}
+function renderBetHistory(body,container){
+ const lines=String(body||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const dataLines=lines.filter(x=>x.includes('║')).map(x=>x.split('║').map(v=>v.trim()).filter((v,i,a)=>i>0&&i<a.length-1));
+ const rows=[];
+ for(const cells of dataLines){if(cells.length<6)continue;const joined=cells.join(' ');if(/NGÀY XỔ|LOẠI ĐỀ|SỐ GHI|CƯỢC\/1|TỔNG CƯỢC|TIỀN THẮNG/i.test(joined))continue;if(!/\d{1,2}\/\d{1,2}\/\d{4}/.test(cells[0]))continue;rows.push(cells.slice(0,6))}
+ if(!rows.length)return false;
+ const root=document.createElement('section');root.className='bet-history';
+ const head=document.createElement('div');head.className='bet-history-head';
+ const title=document.createElement('div');title.className='bet-history-title';title.textContent='LỊCH SỬ CƯỢC';
+ const tag=document.createElement('span');tag.className='bet-history-tag';tag.textContent=rows.length+' lượt cược';
+ head.append(title,tag);root.append(head);
+ const tabs=document.createElement('div');tabs.className='bet-tabs';root.append(tabs);
+ const wrap=document.createElement('div');wrap.className='bet-table-wrap';root.append(wrap);
+ const note=document.createElement('div');note.className='bet-history-note';note.textContent='Thông tin hiển thị theo nội dung được cung cấp trong cuộc trò chuyện; chưa phải dữ liệu giao dịch xác thực từ máy chủ.';root.append(note);
+ const categories=[{id:'all',label:'Tất cả'},{id:'lot',label:'Lô 2 số'},{id:'cross',label:'Lô xiên'}];
+ let active='all';
+ function paint(){
+  tabs.innerHTML='';categories.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='bet-tab'+(active===t.id?' active':'');b.textContent=t.label;b.setAttribute('aria-pressed',active===t.id?'true':'false');b.onclick=()=>{active=t.id;paint()};tabs.append(b)});
+  const shown=rows.filter(c=>active==='all'||(active==='lot'?/lô 2 số|lo 2 so/i.test(c[1]):/lô xiên|lo xien/i.test(c[1])));
+  wrap.innerHTML='';const table=document.createElement('table');table.className='bet-table';
+  const thead=document.createElement('thead'),trh=document.createElement('tr');
+  ['Ngày xổ','Loại đề','Số ghi','Cược / 1','Tổng cược','Tiền thắng'].forEach(v=>{const th=document.createElement('th');th.textContent=v;trh.append(th)});thead.append(trh);table.append(thead);
+  const tb=document.createElement('tbody');
+  shown.forEach(c=>{const tr=document.createElement('tr');c.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1)td.className='bet-type';if(i===2)td.className='bet-number';if(i===5)td.className='bet-money';if(i===0)td.classList.add('bet-muted');tr.append(td)});tb.append(tr)});
+  table.append(tb);wrap.append(table);
+  if(!shown.length){const empty=document.createElement('div');empty.style.cssText='padding:16px;text-align:center;color:#7b8794;font-size:11px';empty.textContent='Không có dữ liệu ở tab này.';wrap.append(empty)}
+ }
+ paint();container.append(root);return true;
+}
+function appendSafeChatText(target,text){const linkPattern=/(https:\/\/sun\.win\/?)/gi;let last=0,match;while((match=linkPattern.exec(text))){target.append(document.createTextNode(text.slice(last,match.index)));const link=document.createElement('a');link.href='https://sun.win/';link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.className='chat-link';target.append(link);last=linkPattern.lastIndex}target.append(document.createTextNode(text.slice(last)))}
+function splitMarkdownCells(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim())}
+function renderChatFinancialTable(body,container){
+ const lines=String(body||'').split(/\r?\n/);let rendered=false;
+ for(let i=0;i<lines.length;){
+  if(i+1<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])&&/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1])){
+   const headers=splitMarkdownCells(lines[i]);const rows=[];i+=2;
+   while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])){rows.push(splitMarkdownCells(lines[i]));i++}
+   const detailCard=document.createElement('section');detailCard.className='id-detail-card';
+   const detailHead=document.createElement('div');detailHead.className='id-detail-head';
+   const detailTitle=document.createElement('strong');detailTitle.textContent='CHI TIẾT GIAO DỊCH';
+   const detailTag=document.createElement('span');detailTag.textContent=rows.length+' mục';
+   detailHead.append(detailTitle,detailTag);detailCard.append(detailHead);
+   const groups=[{id:'all',label:'Tất cả',test:()=>true},{id:'deposit',label:'Nạp tiền',test:t=>/nạp|nap|deposit|nicepay|usdt/i.test(t)},{id:'withdraw',label:'Rút tiền',test:t=>/rút|rut|withdraw/i.test(t)},{id:'lot',label:'Lô 2 số',test:t=>/lô 2 số|lô 2 so|lo 2 so|lô 09|lô 02/i.test(t)},{id:'cross',label:'Lô xiên',test:t=>/lô xiên|lo xien|xiên/i.test(t)},{id:'other',label:'Khác',test:t=>true}];
+   const classify=row=>{const value=String(row[1]||row.join(' '));for(const g of groups.slice(1,-1))if(g.test(value))return g.id;return 'other'};
+   const used=groups.filter(g=>g.id==='all'||rows.some(r=>classify(r)===g.id));
+   const tabs=document.createElement('div');tabs.className='id-detail-tabs';detailCard.append(tabs);
+   const wrap=document.createElement('div');wrap.className='chat-table-wrap';detailCard.append(wrap);
+   let active='all';
+   function paint(){
+    tabs.innerHTML='';
+    used.forEach(g=>{const b=document.createElement('button');b.type='button';b.className=active===g.id?'active':'';b.textContent=g.label;b.setAttribute('aria-selected',active===g.id?'true':'false');b.onclick=()=>{active=g.id;paint()};tabs.append(b)});
+    const shown=active==='all'?rows:rows.filter(r=>classify(r)===active);
+    wrap.innerHTML='';const table=document.createElement('table');table.className='chat-data-table';
+    const thead=document.createElement('thead');const hr=document.createElement('tr');
+    headers.forEach((value,index)=>{const th=document.createElement('th');th.textContent=value;if(index===0)th.className='col-stt';else if(index===headers.length-1)th.className='col-value';hr.append(th)});thead.append(hr);table.append(thead);
+    const tbody=document.createElement('tbody');
+    shown.forEach(values=>{const tr=document.createElement('tr');headers.forEach((_,index)=>{const td=document.createElement('td');td.textContent=values[index]||'';if(index===0)td.className='col-stt';else if(index===headers.length-1)td.className='col-value';tr.append(td)});tbody.append(tr)});
+    table.append(tbody);wrap.append(table);
+    if(!shown.length){const empty=document.createElement('div');empty.style.cssText='padding:16px;text-align:center;color:#7b8794;font-size:11px';empty.textContent='Không có dữ liệu trong mục này.';wrap.append(empty)}
+   }
+   paint();container.append(detailCard);container.classList.add('has-chat-table');rendered=true;
+   if(i<lines.length&&lines[i].trim())container.append(document.createTextNode('\n'));continue;
+  }
+  const lineStart=i;while(i<lines.length&&!(i+1<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])&&/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1])))i++;
+  appendSafeChatText(container,lines.slice(lineStart,i).join('\n'));if(i<lines.length)container.append(document.createTextNode('\n'));
+ }
+ return rendered;
+}
+function normalizeRepeatedMessage(value){
+ // Chỉ loại bỏ ký tự vô hình và nội dung lặp; không xóa chữ/số thông thường.
+ const source=String(value??'').normalize('NFKC')
+  .replace(/[\u200B-\u200D\uFEFF\u2060]/g,'')
+  .replace(/\r\n?/g,'\n')
+  .trim();
+ if(!source)return '';
+ const key=text=>String(text||'').normalize('NFKC')
+  .replace(/[\u200B-\u200D\uFEFF\u2060]/g,'')
+  .replace(/\s+/g,'').toLocaleLowerCase('vi');
+ // Bắt hai bản sao liền nhau kể cả khi giữa chúng có xuống dòng/khoảng trắng.
+ const cleanUnit=input=>{
+  let text=String(input||'').trim();
+  // Fast path for the common failure: an exact reply appended to itself with no separator.
+  for(let pass=0;pass<8;pass++){
+   const compactExact=text.replace(/[\s\u00a0]+/g,'');
+   if(compactExact.length>=24&&compactExact.length%2===0&&compactExact.slice(0,compactExact.length/2)===compactExact.slice(compactExact.length/2)){
+    const target=compactExact.length/2;let seen=0,cut=0;
+    for(const ch of text){if(!/[\s\u00a0]/u.test(ch))seen+=ch.length;if(seen>=target){cut+=ch.length;break;}cut+=ch.length;}
+    if(cut>0){text=text.slice(0,cut).trim();continue;}
+   }
+   const compact=text.replace(/[\s\u00a0]+/g,' ').trim();
+   let repeated='';
+   const mid=Math.floor(compact.length/2);
+   for(let split=Math.max(8,mid-400);split<=Math.min(compact.length-8,mid+400);split++){
+    const left=compact.slice(0,split).trim();
+    const right=compact.slice(split).trim();
+    if(left.length>=12&&key(left)===key(right)){repeated=left;break;}
+   }
+   if(repeated){text=repeated;continue;}
+   break;
+  }
+  return text;
+ };
+ const collapseSentences=input=>{
+  let parts=(String(input||'').split(/(?<=[.!?。！？])\s+/))
+   .map(part=>part.trim()).filter(Boolean);
+  parts=parts.filter((part,index)=>index===0||key(part)!==key(parts[index-1]));
+  for(let pass=0;pass<4&&parts.length>=2;pass++){
+   const half=parts.length/2;
+   if(Number.isInteger(half)&&parts.slice(0,half).map(key).join('|')===parts.slice(half).map(key).join('|'))parts=parts.slice(0,half);
+   else break;
+  }
+  return parts.join(' ').trim();
+ };
+ let lines=source.split('\n').map(line=>collapseSentences(cleanUnit(line)));
+ lines=lines.filter((line,index)=>!line||index===0||key(line)!==key(lines[index-1]));
+ for(let pass=0;pass<4&&lines.length>=2;pass++){
+  const half=lines.length/2;
+  if(Number.isInteger(half)&&lines.slice(0,half).map(key).join('|')===lines.slice(half).map(key).join('|'))lines=lines.slice(0,half);
+  else break;
+ }
+ return lines.join('\n').trim();
+}
+function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else appendSafeChatText(el,body);if(m.sender==='visitor'){const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
+function renderMessages(list){
+ $('#thread').innerHTML='';
+ // Normalize and collapse identical adjacent bot records before creating DOM nodes.
+ const safeList=[];
+ for(const item of (Array.isArray(list)?list:[])){
+  const body=normalizeRepeatedMessage(item?.body);
+  const previous=safeList[safeList.length-1];
+  if(previous&&previous.sender===(item?.sender||'bot')&&normalizeRepeatedMessage(previous.body)===body)continue;
+  safeList.push({...item,body});
+ }
+ safeList.forEach(item=>addMessage(item));
+ $('#content').scrollTop=$('#content').scrollHeight;
+}
+function renderButtons(buttons){$('#quick').innerHTML='';buttons.forEach(([icon,label])=>addQuickButton(icon+' '+label,()=>handleQuick(label)))}
+function addQuickButton(label,action){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{restartQuickIdle();action()};$('#quick').append(b)}
+function localMessage(body,sender='bot'){addMessage({body,sender});$('#content').scrollTop=$('#content').scrollHeight;if(sender==='visitor'){restartQuickIdle();restartChatInactivity();}if(sessionId){const eventId=crypto.randomUUID();fetch('/api/session/'+sessionId+'/events',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({eventId,sender,body:String(body).slice(0,2000)})}).catch(()=>{})}}
+let quickIdleTimer=null;
+let chatInactivityTimer=null;
+let chatCloseGraceTimer=null;
+let chatEnded=false;
+function clearChatInactivity(){
+ clearTimeout(chatInactivityTimer);
+ clearTimeout(chatCloseGraceTimer);
+}
+function restartChatInactivity(){
+ clearChatInactivity();
+ if(!sessionId||chatEnded||!$('#chat').classList.contains('show'))return;
+ chatInactivityTimer=setTimeout(async()=>{
+  if(!sessionId||chatEnded)return;
+  // Không nhắc/đóng phiên khi khách đang gửi ảnh hoặc hệ thống còn xử lý hàng đợi.
+  if(aiReplyBusy||aiReplyQueue.length||withdrawalReplyBusy||withdrawalReplyQueue.length){
+   restartChatInactivity();
+   return;
+  }
+  const timerSession=sessionId;
+  await typeBotMessage('Anh/Chị còn ở đó không ạ? Nếu Anh/Chị vẫn cần hỗ trợ, vui lòng nhắn lại để em tiếp tục cuộc trò chuyện nhé.');
+  if(sessionId!==timerSession||chatEnded)return;
+  chatCloseGraceTimer=setTimeout(()=>{
+   if(!sessionId||sessionId!==timerSession||chatEnded||aiReplyBusy||aiReplyQueue.length||withdrawalReplyBusy||withdrawalReplyQueue.length)return;
+   chatEnded=true;
+   localMessage('Do chưa nhận được phản hồi, cuộc trò chuyện đã được kết thúc tự động. Khi cần hỗ trợ, Anh/Chị có thể bắt đầu cuộc trò chuyện mới ạ.');
+   $('#composer').classList.remove('show');
+   $('#message').disabled=true;
+   $('#attachImage').disabled=true;
+   $('#quick').innerHTML='';
+   $('#quickTitle')?.classList.add('hidden');
+   const restart=document.createElement('button');
+   restart.type='button';
+   restart.className='new-chat-action';
+   restart.textContent='Bắt đầu cuộc trò chuyện mới';
+   restart.onclick=startNewChat;
+   $('#thread').append(restart);
+   $('#content').scrollTop=$('#content').scrollHeight;
+  },60000);
+ },240000);
+}
+function showMainQuick(){
+ const buttons=[
+  ['💰','Nạp Tiền'],['💲','Rút Tiền'],['💳','Thẻ Cào'],['📃','Hướng Dẫn Nạp Rút'],
+  ['👦','Tài Khoản'],['🎁','Code Tân Thủ'],['📥','Tải Game'],['⭐','Giới Thiệu'],
+  ['📛','Cảnh Báo'],['🎟️','Lô Đề'],['💭','Xem Thêm']
+ ];
+ showQuick(buttons.map(([icon,label])=>[icon,label,()=>handleQuick(label)]));
+ // Menu chủ đề chính dùng lưới nút nhiều hàng như giao diện ban đầu.
+ // Chỉ các menu con mới dùng tab gạch chân cuộn ngang.
+ $('#quick').classList.remove('flow-tabs');
+}
+function restartQuickIdle(){
+ clearTimeout(quickIdleTimer);
+ if(withdrawalConversationActive)return;
+ if(!sessionId||!$('#chat').classList.contains('show'))return;
+ quickIdleTimer=setTimeout(()=>{
+  showMainQuick();
+ },10000);
+}
+function showQuick(items){
+ const quick=$('#quick');
+ quick.classList.add('flow-tabs');
+ quick.innerHTML='';
+ items.forEach(([icon,label,action])=>{
+  addQuickButton(icon+' '+label,()=>{
+   quick.querySelectorAll('button').forEach(button=>button.classList.remove('active'));
+   const selected=quick.querySelector('button:last-child');
+   if(selected)selected.classList.add('active');
+   restartQuickIdle();
+   action();
+  });
+  const button=quick.querySelector('button:last-child');
+  if(button)button.classList.add('quick-tab');
+ });
+ restartQuickIdle();
+}
+function keyOf(value){return String(value).normalize('NFD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()}
+function flowChoices(items){showQuick(items.map(item=>[item[0],item[1],async()=>{localMessage(item[1],'visitor');await typeBotMessage(item[2]);if(item[3])flowChoices(item[3]);else showQuick([['🏠','Về danh sách chủ đề',()=>showMainQuick()],['💬','Đặt câu hỏi khác',async()=>{await typeBotMessage('Dạ Anh/Chị vui lòng nhập câu hỏi mới hoặc chọn một chủ đề bên dưới ạ.');showMainQuick()}]])}]))}
+
+
+let withdrawalConversationActive=false;
+let lotDeModeActive=false;
+let withdrawalTypingTimer=null;
+let withdrawalReplyBusy=false;
+let withdrawalReplyQueue=[];
+let withdrawalReplyIndex=0;
+function typingStatusFor(message){
+ const q=keyOf(message||'');
+ if(withdrawalConversationActive&&/(lo |diem|c uoc|cuoc|tra thuong|nhan duoc|2475|4950|99 000|ve cuoc)/.test(q))return 'Đang kiểm tra thông tin ID tài khoản';
+ if(withdrawalConversationActive&&/(rut tien|rut|ngan hang|vi|giao dich|chuyen khoan)/.test(q))return 'Đang kiểm tra yêu cầu rút tiền';
+ if(withdrawalConversationActive)return 'Đang xem nội dung Anh/Chị cung cấp';
+ return currentAgent.name+' đang nhập';
+}
+function showTyping(status){
+ removeTyping();
+ const row=document.createElement('div');row.className='message-row bot typing-row';row.id='withdrawal-typing';
+ const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;
+ const bubble=document.createElement('div');bubble.className='typing-bubble';bubble.innerHTML='<span></span><span></span><span></span><small></small>';bubble.querySelector('small').textContent=status||currentAgent.name+' đang nhập';
+ row.append(avatar,bubble);$('#thread').append(row);$('#content').scrollTop=$('#content').scrollHeight;
+}
+function removeTyping(){const el=document.getElementById('withdrawal-typing');if(el)el.remove()}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+function humanTypingDelay(message){const words=String(message||'').trim().split(/\s+/).filter(Boolean).length;return Math.min(12000,Math.max(900,words*230))}
+async function typeBotMessage(message,delay){showTyping();await wait(delay||humanTypingDelay(message));removeTyping();if(sessionId)localMessage(message)}
+async function botTypes(message,delay){if(!withdrawalConversationActive)return;await typeBotMessage(message,delay||humanTypingDelay(message))}
+async function withdrawalStart(){
+ withdrawalConversationActive=true;clearTimeout(quickIdleTimer);
+ withdrawalReplyQueue=[];withdrawalReplyBusy=false;withdrawalReplyIndex=0;
+ clearTimeout(withdrawalTypingTimer);$('#quick').innerHTML='';
+ await botTypes('Em '+currentAgent.name+' đang tiếp nhận yêu cầu rút tiền của Anh/Chị. Mình đang vướng ở bước nào hoặc màn hình đang báo nội dung gì ạ?',850);
+}
+function withdrawalBuildReply(userText){
+ const q=String(userText||'').toLowerCase();
+ let replies;
+ if(/ip|địa chỉ mạng|đổi mạng/.test(q))replies=[
+ 'Dạ, IP có thể thay đổi khi chuyển Wi-Fi/4G hoặc do nhà mạng cấp lại. Chỉ riêng việc đổi IP không đủ để kết luận gian lận. Anh/Chị có nhận ra lần đăng nhập hoặc thời điểm thay đổi mạng đó không ạ?',
+ 'Em hiểu nội dung về IP. Muốn đánh giá bất thường cần đối chiếu nhật ký đăng nhập, thời điểm và thiết bị; hiện trợ lý không có quyền xem các nhật ký này. Anh/Chị đang hỏi về IP lạ hay chỉ thường xuyên đổi mạng ạ?'
+ ];
+ else if(/vpn|proxy|mạng trung gian/.test(q))replies=[
+ 'Dạ, VPN/Proxy có thể làm vị trí mạng hiển thị khác đi, nhưng không tự động chứng minh hành vi gian lận. Anh/Chị có đang bật VPN/Proxy khi đăng nhập hoặc gửi yêu cầu rút tiền không ạ?',
+ 'Em ghi nhận câu hỏi về VPN. Cần xem xét cùng lịch sử đăng nhập và quy định dịch vụ; chỉ việc sử dụng VPN chưa đủ để kết luận vi phạm. Anh/Chị có thể cho biết cảnh báo nào xuất hiện không ạ?'
+ ];
+ else if(/phần mềm|app|ứng dụng|bot|tool|bên thứ ba/.test(q))replies=[
+ 'Dạ, ứng dụng không rõ nguồn gốc hoặc công cụ tự động có thể tạo rủi ro bảo mật. Anh/Chị nên gỡ ứng dụng không tin cậy và kiểm tra quyền truy cập thiết bị. Anh/Chị đang hỏi về một ứng dụng cụ thể hay thấy thông báo cảnh báo ạ?',
+ 'Em đã ghi nhận nội dung về phần mềm bên thứ ba. Muốn xác minh phải có nhật ký kỹ thuật thực tế; trợ lý không thể quét thiết bị hoặc khẳng định tài khoản đã dùng công cụ đó. Anh/Chị có biết tên ứng dụng hoặc nội dung cảnh báo không ạ?'
+ ];
+ else if(/thiết bị|điện thoại|máy tính|đăng nhập/.test(q))replies=[
+ 'Dạ, đăng nhập từ thiết bị mới có thể yêu cầu xác minh bổ sung. Nếu thấy phiên đăng nhập lạ, Anh/Chị nên đổi mật khẩu từ thiết bị an toàn và đăng xuất phiên không nhận ra. Anh/Chị có nhận ra thiết bị đang được nhắc đến không ạ?',
+ 'Thông tin thiết bị cần được đối chiếu với lịch sử đăng nhập và thời điểm phát sinh. Hiện trợ lý không xem được danh sách thiết bị của tài khoản. Anh/Chị đang dùng thiết bị mới hay nghi có người khác đăng nhập ạ?'
+ ];
+ else if(/bao lâu|khi nào|tiền đâu|chưa nhận|rút tiền|trạng thái/.test(q))replies=[
+ 'Dạ, em hiểu Anh/Chị đang muốn biết trạng thái nhận tiền. Trợ lý không truy cập được dữ liệu giao dịch nên chưa thể xác nhận lệnh đang ở bước nào. Anh/Chị có thấy mã tham chiếu hoặc thông báo trạng thái trong lịch sử giao dịch không ạ?',
+ 'Em chưa có dữ liệu để xác nhận thời điểm hoàn tất. Anh/Chị vui lòng kiểm tra lịch sử giao dịch trong tài khoản chính thức và tránh tạo lệnh trùng khi chưa rõ trạng thái. Màn hình hiện đang ghi trạng thái gì ạ?'
+ ];
+ else if(/dinh van thuy|0934270620/.test(q))replies=[
+ 'Dạ, tên hiển thị hoặc số điện thoại được nhập trong tin nhắn không đủ để xác định một người có hành vi gian lận. Việc đưa tài khoản vào diện hạn chế cần dựa trên dữ liệu xác minh được, lý do cụ thể và quy trình rà soát. Anh/Chị đang cung cấp thông tin để yêu cầu kiểm tra hay đang gặp cảnh báo liên quan ạ?'
+ ];
+ else replies=[
+ 'Dạ, em đã đọc nội dung Anh/Chị vừa gửi. Để tránh kết luận sai, em cần biết thông báo cụ thể hoặc thao tác xảy ra ngay trước khi yêu cầu rút tiền bị gián đoạn. Anh/Chị có thể mô tả thêm không ạ?',
+ 'Em đã ghi nhận thông tin. Trợ lý chỉ hướng dẫn dựa trên nội dung Anh/Chị cung cấp, không tự xem được tài khoản, IP hay lịch sử thiết bị. Anh/Chị đang gặp lỗi trên màn hình hay muốn hỏi về quy trình xác minh ạ?'
+ ];
+ const answer=replies[withdrawalReplyIndex%replies.length];
+ withdrawalReplyIndex++;
+ return answer;
+}
+async function processWithdrawalQueue(){
+ if(withdrawalReplyBusy||!withdrawalConversationActive)return;
+ withdrawalReplyBusy=true;
+ try{
+  while(withdrawalReplyQueue.length&&withdrawalConversationActive){
+   const userText=withdrawalReplyQueue.shift();
+   await botTypes(withdrawalBuildReply(userText),1050+Math.floor(Math.random()*500));
+  }
+ }finally{withdrawalReplyBusy=false}
+}
+function withdrawalAutoReply(userText){
+ queueAIReply(userText);
+}
+
+function showInfoCategory(title,description,choices){
+ localMessage(description);
+ flowChoices(choices.map(([icon,label,reply])=>[icon,label,reply]));
+}
+function handleQuick(label,skipEcho=false){
+ const key=keyOf(label);
+ if(key==='lo de'||key.startsWith('lo de ')||key.includes('lo de')){
+  lotDeModeActive=true;withdrawalConversationActive=false;
+  if(!skipEcho)localMessage(label,'visitor');
+  localMessage('Em '+currentAgent.name+' đang tiếp nhận hỗ trợ mục Lô Đề. Anh/Chị có thể chọn lô 2 số, lô xiên hoặc đối chiếu vé cược. Với khiếu nại trả thưởng, em sẽ ghi nhận nội dung và phân biệt rõ thông tin đã nhận với kết quả cần xác minh; không yêu cầu Anh/Chị tự cung cấp quy tắc trả thưởng.');
+  showQuick([['🎯','Lô 2 số',()=>queueAIReply('Tôi cần hỗ trợ về lô 2 số.')],['🔗','Lô xiên',()=>queueAIReply('Tôi cần hỗ trợ về lô xiên.')],['🧾','Đối chiếu vé cược',()=>queueAIReply('Tôi cần đối chiếu chi tiết vé cược và số tiền hiển thị.')],['🧮','Tính điểm và tiền',()=>queueAIReply('Tôi cần tính điểm và tiền theo dữ liệu tôi cung cấp.')],['🏠','Về danh sách chủ đề',()=>{lotDeModeActive=false;showMainQuick()}]]);
+  return;
+ }
+ lotDeModeActive=false;
+ if(!skipEcho)localMessage(label,'visitor');
+ if(key==='game bai'){
+  showInfoCategory('Game bài','Game bài gồm Tiến Lên Miền Nam, Xì Dách, Mậu Binh, Poker, Catte và Liêng. Anh/Chị có thể chọn tên trò chơi để xem thông tin giới thiệu hoặc hỏi cách tìm trò chơi trong sảnh. Kết quả và luật áp dụng cần xem trong game thực tế; không có bảo đảm thắng.',[
+   ['🃏','Tiến Lên Miền Nam','Tiến Lên Miền Nam là trò chơi bài theo lượt. Anh/Chị muốn xem luật cơ bản hay cách tìm bàn chơi trong sảnh?'],
+   ['♠️','Xì Dách / Mậu Binh','Xì Dách và Mậu Binh có cách tính điểm, xếp bài khác nhau. Hãy đọc luật và mức cược hiển thị trước khi tham gia.'],
+   ['🎴','Poker / Catte / Liêng','Poker, Catte và Liêng là các trò chơi có luật riêng. Anh/Chị nên xem hướng dẫn trong từng phòng để hiểu cách chơi và điều kiện bàn.'],
+   ['📋','Luật chơi & bàn chơi','Mở sảnh game tương ứng và đọc mục Luật chơi, mức cược, phí (nếu có) trước khi tham gia. Trợ lý không thể xác nhận kết quả hoặc tỷ lệ thắng.']
+  ]);return;
+ }
+ if(key==='tai xiu'){
+  showInfoCategory('Tài xỉu','Danh mục Tài Xỉu có thể gồm Tài Xỉu MD5, Sicbo Tài Phú và Tài Xỉu Livestream. Tên sảnh, luật, cách tính kết quả và điều kiện tham gia cần kiểm tra trực tiếp trong giao diện chính thức; không có cách nào bảo đảm thắng.',[
+   ['🎲','Tài Xỉu MD5','Tài Xỉu MD5 là trò chơi dựa trên kết quả được hệ thống công bố. Hãy đọc cách tạo/đối chiếu mã kết quả và quy tắc trả thưởng hiển thị; trợ lý không thể xác minh tính công bằng độc lập.'],
+   ['🎯','Sicbo Tài Phú','Sicbo thường sử dụng kết quả xúc xắc. Kiểm tra luật tính tổng, bộ ba, cửa cược và giới hạn bàn trước khi tham gia.'],
+   ['📺','Tài Xỉu Livestream','Với sảnh livestream, kiểm tra tên bàn, lịch sử kết quả và quy tắc cược được công bố. Không dựa vào lời hứa chắc thắng hoặc dự đoán của người khác.'],
+   ['📖','Cách xem luật','Mở sảnh Tài Xỉu tương ứng và chọn Hướng dẫn/Luật chơi. Đọc kỹ cách tính kết quả, giới hạn và điều kiện trước khi quyết định.']
+  ]);return;
+ }
+ if(key==='mini game'){
+  showInfoCategory('Mini game','Mini game là nhóm trò chơi ngắn, thao tác nhanh. Tên trò chơi, thời lượng mỗi lượt, cách tính điểm và điều kiện nhận thưởng có thể khác nhau; hãy đọc luật hiển thị trước khi chơi.',[
+   ['⚡','Cách tìm Mini game','Vào danh mục Mini game trong sảnh trò chơi, chọn trò muốn xem và đọc hướng dẫn, thời lượng lượt chơi cùng điều kiện kết thúc.'],
+   ['🏆','Jackpot là gì?','Jackpot là giải thưởng đặc biệt theo quy tắc của từng trò chơi. Không phải lượt chơi nào cũng có Jackpot và không có bảo đảm trúng thưởng.'],
+   ['❓','Báo lỗi Mini game','Gửi tên game, thời điểm xảy ra và ảnh thông báo lỗi đã che thông tin tài khoản. Không gửi mật khẩu hoặc OTP.']
+  ]);return;
+ }
+ if(key==='game no hu'){
+  showInfoCategory('Game nổ hũ','Danh mục Nổ Hũ có thể gồm Avengers, Pirate King, Thủy Cung, Thần Tài và Ông Đồ. Mỗi trò có biểu tượng, cách kích hoạt tính năng và bảng trả thưởng riêng; giá trị Jackpot và điều kiện nhận thưởng phải xem trực tiếp trong game, không bảo đảm trúng.',[
+   ['🎰','Avengers / Pirate King','Mở trò chơi tương ứng và xem mục Paytable/Trả thưởng để hiểu biểu tượng, tổ hợp và tính năng đặc biệt.'],
+   ['🐠','Thủy Cung / Thần Tài','Kiểm tra bảng trả thưởng, mức cược và điều kiện kích hoạt tính năng trong từng game trước khi tham gia.'],
+   ['🏮','Ông Đồ','Tên và phiên bản trò chơi có thể thay đổi theo sảnh. Hãy xác nhận đúng tên game và đọc hướng dẫn trong game.'],
+   ['💰','Jackpot & trả thưởng','Jackpot phụ thuộc quy tắc từng trò, không phải khoản thưởng chắc chắn. Trợ lý không thể xác nhận số tiền hoặc kết quả thực tế của một lượt chơi.']
+  ]);return;
+ }
+ if(key==='game xoc dia'){
+  showInfoCategory('Game Xóc Đĩa','Danh mục Xóc Đĩa có thể gồm Xóc Đĩa Tứ Linh và Xóc Đĩa Livestream. Anh/Chị cần kiểm tra luật, cách xác định kết quả, giới hạn bàn và lịch sử phiên được công bố; không thể cam kết kết quả công bằng nếu chưa có kiểm định độc lập.',[
+   ['🐉','Xóc Đĩa Tứ Linh','Mở trò chơi và đọc hướng dẫn về các cửa, cách tính kết quả và giới hạn cược trước khi tham gia.'],
+   ['📺','Xóc Đĩa Livestream','Kiểm tra thông tin bàn, phiên hiện tại, lịch sử kết quả và quy tắc công bố kết quả. Không đặt cược theo lời hứa chắc thắng.'],
+   ['📖','Luật & cách tính kết quả','Chọn mục Luật chơi/Hướng dẫn trong sảnh Xóc Đĩa. Nếu nội dung không rõ, gửi ảnh phần luật đã che thông tin cá nhân để được giải thích.']
+  ]);return;
+ }
+ if(key==='bao mat otp'){
+  showInfoCategory('Bảo mật & OTP','Không chia sẻ OTP, mật khẩu, mã PIN, mã khôi phục hoặc cấp quyền điều khiển thiết bị cho bất kỳ ai. Chỉ nhập mã xác minh trong ứng dụng/trang mà Anh/Chị đã tự xác minh là chính thức.',[
+   ['🔐','Bảo vệ tài khoản','Dùng mật khẩu riêng, bật xác minh hai bước nếu có và đăng xuất khỏi thiết bị lạ. Nếu nghi bị chiếm quyền, đổi mật khẩu qua kênh chính thức.'],
+   ['📩','Không nhận được OTP','Kiểm tra số điện thoại/email đăng ký, sóng mạng và thư mục tin nhắn rác. Không yêu cầu người khác nhận hoặc đọc OTP hộ.'],
+   ['⚠️','Nghi bị giả mạo','Dừng thao tác, không chuyển tiền và không cài ứng dụng/hồ sơ lạ. Lưu bằng chứng, sau đó liên hệ nhà cung cấp dịch vụ qua địa chỉ tự xác minh.']
+  ]);return;
+ }
+ if(key==='nap rut va cskh'){
+  showInfoCategory('Nạp rút & chăm sóc khách hàng','Với giao dịch nạp/rút, hãy lưu mã tham chiếu, thời gian và biên lai. Trợ lý AI không truy cập số dư hoặc trạng thái giao dịch; chỉ bộ phận có quyền trên hệ thống chính thức mới có thể tra soát.',[
+   ['💰','Nạp tiền', 'Anh/Chị chọn mục Nạp Tiền để xem các hình thức và hướng dẫn an toàn.'],
+   ['💸','Rút tiền','Anh/Chị chọn mục Rút Tiền để xem hướng dẫn và thông tin cần chuẩn bị; không gửi mật khẩu hoặc OTP.'],
+   ['🧾','Tra soát giao dịch','Chuẩn bị mã tham chiếu, thời gian và biên lai đã che dữ liệu nhạy cảm. Không thanh toán lặp lại khi giao dịch trước chưa rõ trạng thái.'],
+   ['💬','Liên hệ hỗ trợ','Chỉ dùng thông tin liên hệ hiển thị trên trang chính thức mà Anh/Chị tự xác minh; cảnh giác với tài khoản cá nhân yêu cầu chuyển phí.']
+  ]);return;
+ }
+ if(key==='nap tien'){
+  localMessage('Dạ Anh/Chị nạp bằng hình thức nào ạ?');
+  showQuick([['💳','NicePay',()=>{localMessage('NicePay','visitor');localMessage('Dạ đối với tất cả các giao dịch nạp NicePay, Anh/Chị vui lòng kiểm tra đúng mã giao dịch và chỉ thực hiện thanh toán một lần. Không chia sẻ mã OTP, mật khẩu hoặc thông tin đăng nhập cho bất kỳ ai.');localMessage('Lệnh NicePay hiện tại của Anh/Chị gặp vấn đề gì ạ?');flowChoices([['⏳','Code nạp lâu','Dạ Anh/Chị kiểm tra trạng thái giao dịch trong ứng dụng ngân hàng/ví và đối chiếu mã giao dịch, số tiền, thời gian. Trợ lý không thể tra soát hoặc xác nhận đã nhận tiền. Nếu giao dịch đã trừ tiền nhưng chưa được ghi nhận, hãy liên hệ kênh hỗ trợ chính thức và cung cấp mã giao dịch đã che thông tin nhạy cảm.'],['✍️','Nhập sai code','Dạ Anh/Chị vui lòng kiểm tra lại mã đã nhập và thông tin giao dịch. Không gửi mã OTP, mật khẩu hay toàn bộ thông tin thẻ tại cửa sổ chat. Trợ lý không thể sửa hoặc hoàn tất giao dịch thay hệ thống.'],['❓','Quên ghi code','Dạ Anh/Chị giữ lại biên lai và mã tham chiếu giao dịch. Hãy liên hệ bộ phận hỗ trợ qua kênh chính thức để được hướng dẫn đối chiếu; không gửi thông tin đăng nhập hoặc OTP.']])}],['🪙','Tiền điện tử',()=>{localMessage('Tiền điện tử','visitor');localMessage('Dạ Anh/Chị chỉ kiểm tra hướng dẫn và địa chỉ ví hiển thị trực tiếp trong kênh chính thức đã tự xác minh. Địa chỉ ví có thể thay đổi; không sử dụng địa chỉ từ tin nhắn riêng hoặc người lạ. Trước khi chuyển, hãy tự kiểm tra mạng lưới, địa chỉ và phí. Giao dịch blockchain thường khó hoặc không thể đảo ngược. Trợ lý không cung cấp địa chỉ ví và không thể xác nhận giao dịch.');flowChoices([['⌛','Chuyển rồi chưa ghi nhận','Dạ Anh/Chị lưu mã giao dịch TXID, mạng lưới, thời gian và biên lai. Kiểm tra trạng thái trên trình khám phá blockchain phù hợp. Chỉ gửi TXID công khai cho kênh hỗ trợ đã xác minh; tuyệt đối không cung cấp seed phrase hoặc private key.'],['⚠️','Chọn sai mạng lưới','Dạ giao dịch sai mạng lưới có thể không khôi phục được. Không chuyển thêm tiền để “mở khóa” hay “xác minh”. Hãy liên hệ nhà cung cấp ví và kênh hỗ trợ chính thức, cung cấp TXID công khai.'],['📋','Cách kiểm tra giao dịch','Dạ kiểm tra TXID trên trình khám phá của đúng mạng lưới, đối chiếu trạng thái xác nhận và địa chỉ nhận. Không chia sẻ cụm từ khôi phục, private key hoặc mã OTP.']])}],['🎫','Thẻ cào',()=>{localMessage('Thẻ cào','visitor');localMessage('Dạ Anh/Chị lưu ý chỉ sử dụng hướng dẫn từ kênh chính thức đã xác minh. Kiểm tra đúng nhà mạng, mệnh giá và thông tin trước khi xác nhận. Không gửi công khai mã thẻ hoặc số serial đầy đủ trong chat.');flowChoices([['⏳','Thẻ chưa được cộng','Dạ Anh/Chị giữ lại thẻ và biên lai, kiểm tra trạng thái nạp với nhà mạng. Nếu đã bị trừ/đã sử dụng nhưng chưa ghi nhận, liên hệ kênh hỗ trợ chính thức bằng mã tham chiếu; không đăng mã thẻ đầy đủ lên chat.'],['✍️','Nhập sai thông tin thẻ','Dạ vui lòng kiểm tra lại nhà mạng, mệnh giá và thao tác đã thực hiện. Không thử gửi đi gửi lại nhiều lần nếu hệ thống báo lỗi; giữ lại thông báo lỗi để đối chiếu.'],['🚫','Thẻ báo đã sử dụng','Dạ Anh/Chị kiểm tra lịch sử sử dụng với nhà mạng hoặc nơi mua thẻ. Trợ lý không thể kiểm tra số dư hay xác minh mã thẻ. Không gửi mã thẻ/serial đầy đủ cho người lạ.']])}],['👛','Ví điện tử',()=>{localMessage('Ví điện tử','visitor');localMessage('Dạ Anh/Chị kiểm tra tên đơn vị nhận, số tiền và trạng thái giao dịch ngay trong ứng dụng ví trước khi xác nhận. Không cung cấp OTP, mật khẩu hoặc cấp quyền điều khiển thiết bị cho bất kỳ ai. Trợ lý không thể thực hiện hoặc tra soát thanh toán.');flowChoices([['⌛','Ví đã trừ tiền','Dạ kiểm tra lịch sử giao dịch và lưu mã tham chiếu/biên lai. Nếu ví đã trừ tiền nhưng dịch vụ chưa ghi nhận, liên hệ nhà cung cấp ví và kênh hỗ trợ chính thức; không thanh toán lặp lại khi chưa rõ trạng thái.'],['❌','Giao dịch thất bại','Dạ kiểm tra thông báo lỗi và lịch sử ví xem tiền đã bị trừ hay chưa. Nếu chưa rõ trạng thái, liên hệ nhà cung cấp ví trước khi thử lại. Không chia sẻ OTP hoặc mật khẩu.'],['🔎','Cách kiểm tra biên lai','Dạ mở lịch sử giao dịch trong ứng dụng ví, chọn đúng giao dịch và lưu mã tham chiếu, thời gian, số tiền. Che số điện thoại và thông tin cá nhân trước khi gửi ảnh biên lai.']])}]]);return;
+ }
+ if(key==='rut tien'){withdrawalStart();return}
+ if(key==='the cao'){localMessage('Dạ Anh/Chị cần hỗ trợ vấn đề nào về thẻ cào ạ?');flowChoices([['📘','Cách nạp thẻ','Dạ kiểm tra kỹ nhà mạng, mệnh giá và điều khoản hiển thị trong kênh chính thức trước khi thao tác. Không gửi mã thẻ hoặc serial đầy đủ trong chat.'],['⏳','Thẻ chưa được cộng','Dạ giữ lại biên lai và kiểm tra trạng thái với nhà mạng. Nếu thẻ đã sử dụng nhưng chưa được ghi nhận, liên hệ kênh hỗ trợ đã xác minh; không gửi mã thẻ đầy đủ.'],['⚠️','Thẻ báo lỗi','Dạ chụp lại nội dung lỗi sau khi che thông tin nhạy cảm, kiểm tra nhà mạng và mệnh giá. Trợ lý không thể xác minh mã thẻ.']]);return}
+ if(key==='huong dan nap rut'){localMessage('Dạ Anh/Chị muốn xem hướng dẫn nội dung nào ạ?');flowChoices([['💰','Hướng dẫn nạp tiền','Dạ chỉ thao tác trong tài khoản và kênh thanh toán đã tự xác minh. Kiểm tra kỹ người nhận, số tiền, phí và điều khoản trước khi xác nhận. Không cung cấp OTP/mật khẩu.'],['💸','Hướng dẫn rút tiền','Dạ hiện tại hệ thống đang bận, Anh/Chị vui lòng chờ trong giây lát ạ. Trợ lý không thể tiếp nhận hoặc xử lý lệnh rút tiền.'],['🔐','An toàn giao dịch','Dạ không chia sẻ OTP, mật khẩu, mã khôi phục, thông tin thẻ hoặc quyền truy cập thiết bị. Không chuyển tiền vào tài khoản cá nhân do người lạ cung cấp.']]);return}
+ if(key==='tai khoan'){localMessage('Dạ Anh/Chị cần hỗ trợ tài khoản ở nội dung nào ạ?');flowChoices([['🔑','Không đăng nhập được','Dạ kiểm tra tên đăng nhập, kết nối mạng và trạng thái bàn phím; thử chức năng khôi phục chính thức nếu có. Không gửi mật khẩu hoặc OTP trong chat.'],['🔒','Quên mật khẩu','Dạ sử dụng chức năng quên mật khẩu trên trang đã xác minh. Chỉ nhập mã xác minh trong ứng dụng/trang chính thức, không đọc mã cho bất kỳ ai.'],['🛡️','Nghi ngờ mất tài khoản','Dạ đổi mật khẩu từ thiết bị an toàn, đăng xuất các phiên lạ nếu có và liên hệ kênh hỗ trợ chính thức. Nếu có giao dịch trái phép, liên hệ ngay ngân hàng/ví liên quan.'],['📝','Cập nhật thông tin','Dạ chỉ cập nhật thông tin trong phần cài đặt tài khoản chính thức. Không gửi giấy tờ tùy thân hoặc dữ liệu cá nhân nhạy cảm qua chat không xác minh.']]);return}
+ if(key==='code tan thu'){localMessage('Dạ Anh/Chị cần hỗ trợ mã tân thủ ở trường hợp nào ạ?');flowChoices([['🎁','Cách nhận mã','Dạ kiểm tra thông báo và điều kiện chương trình được công bố trên kênh chính thức. Điều kiện, thời hạn và phạm vi áp dụng có thể thay đổi; trợ lý không tự xác nhận quyền nhận thưởng.'],['📭','Không nhận được mã','Dạ kiểm tra mục tin nhắn/thông báo, thư rác (nếu có) và điều kiện chương trình. Không mua mã từ người lạ hoặc cung cấp OTP để nhận mã.'],['⌛','Mã hết hạn/không hợp lệ','Dạ kiểm tra thời hạn, ký tự nhập và điều khoản áp dụng. Trợ lý không thể gia hạn hoặc cấp mã thay hệ thống.']]);return}
+ if(key==='tai game'){(async()=>{await typeBotMessage('Dạ Anh/Chị muốn tải game cho Android hay iPhone/iPad ạ?');flowChoices([['🤖','Điện thoại Android','Dạ Anh/Chị mở trình duyệt và truy cập https://sun.win/ . Tại trang này, chọn mục tải dành cho Android nếu có hiển thị. Trước khi cài, hãy kiểm tra tên ứng dụng, đơn vị phát hành và quyền truy cập; không cài file APK từ người lạ hoặc tắt bảo vệ điện thoại. Nếu không thấy mục tải Android, vui lòng chưa cài file khác và báo lại em.'],['🍎','iPhone/iPad (iOS)','Dạ Anh/Chị mở Safari và truy cập https://sun.win/ để kiểm tra hướng dẫn dành cho iOS. Chỉ cài nếu có đường dẫn App Store hoặc nguồn phát hành được xác minh rõ ràng. Nếu trang yêu cầu cài hồ sơ quản lý thiết bị, chứng chỉ lạ hoặc bấm “Tin cậy nhà phát triển” thì Anh/Chị dừng lại, không tiếp tục cài đặt ạ.'],['🛠️','Không cài được','Dạ Anh/Chị gửi tên thiết bị, phiên bản iOS/Android và ảnh thông báo lỗi (che thông tin cá nhân). Em sẽ hướng dẫn kiểm tra từng bước; không cần gửi mật khẩu hay OTP.']]);})();return}
+ if(key==='gioi thieu'){localMessage('Chào mừng Anh/Chị đến với SUN.WIN! Đây là nền tảng giải trí trực tuyến với nhiều danh mục trò chơi và các tiện ích hỗ trợ người dùng. SUN.WIN công bố các thông tin giới thiệu, chính sách bảo mật, Cookies và chơi có trách nhiệm để Anh/Chị thuận tiện tìm hiểu. Anh/Chị có thể chọn một mục bên dưới để khám phá thêm về nền tảng, trò chơi và các chính sách hỗ trợ nhé.');flowChoices([['ℹ️','Thông tin nền tảng','Dạ SUN.WIN là nền tảng giải trí trực tuyến với nhiều danh mục trò chơi và các nội dung hỗ trợ người dùng. Anh/Chị có thể tìm hiểu thông tin đơn vị được công bố, các tính năng, chính sách và kênh hỗ trợ ngay trong những mục bên dưới. Nếu Anh/Chị muốn kiểm tra giấy phép hoặc thông tin pháp nhân, em sẽ hướng dẫn xem đúng tài liệu cần đối chiếu ạ.'],['🔎','Kiểm tra website/kênh hỗ trợ','Dạ hãy tự kiểm tra chính xác tên miền, thông tin đơn vị vận hành, chính sách quyền riêng tư và điều khoản. Không dựa riêng vào logo, dấu xác minh hình ảnh hoặc biểu tượng HTTPS để kết luận website là chính hãng.'],['⚖️','Lưu ý pháp lý và độ tuổi','Dạ chỉ sử dụng dịch vụ nếu hoạt động đó được pháp luật nơi Anh/Chị cư trú cho phép và Anh/Chị đáp ứng yêu cầu độ tuổi. Nếu chưa chắc chắn, không nạp tiền hoặc cung cấp dữ liệu cá nhân.']]);return}
+ if(key==='canh bao'){localMessage('Dạ đây là một số lưu ý bảo mật quan trọng:');flowChoices([['🔗','Kiểm tra đường dẫn','Dạ kiểm tra chính xác tên miền và chứng chỉ HTTPS; không bấm link rút gọn hoặc link từ tài khoản lạ. Biểu tượng ổ khóa không tự chứng minh website là chính hãng.'],['🔐','Bảo vệ OTP/mật khẩu','Không cung cấp OTP, mật khẩu, mã khôi phục, seed phrase hoặc private key cho bất kỳ ai, kể cả người tự xưng là nhân viên hỗ trợ.'],['💸','Yêu cầu chuyển tiền lạ','Không chuyển tiền vào tài khoản cá nhân để xác minh, mở khóa, nhận thưởng hoặc xử lý rút tiền. Hãy xác minh độc lập qua kênh chính thức.'],['🚨','Nghi bị lừa đảo','Dừng giao dịch, lưu bằng chứng, liên hệ ngân hàng/ví để yêu cầu hỗ trợ khẩn cấp và trình báo cơ quan chức năng khi cần.']]);return}
+ if(key==='xem them'){localMessage('Dạ Anh/Chị có thể chọn thêm nội dung hỗ trợ dưới đây:');flowChoices([['📞','Kênh hỗ trợ','Mình đang cần liên hệ về vấn đề gì ạ — nạp/rút, tài khoản hay lỗi trò chơi? Em sẽ hướng dẫn đúng phần mình cần ngay tại đây. Nếu muốn liên hệ qua kênh khác, thông tin được công bố gồm email hotro247@sun.win, Telegram @sunwingameonline và Fanpage SUN.WIN; Anh/Chị nhớ kiểm tra đúng tài khoản trước khi gửi thông tin nhé.'],['🔏','Chính sách riêng tư','Dạ không gửi dữ liệu cá nhân, giấy tờ tùy thân, thông tin ngân hàng hoặc thông tin đăng nhập vào cuộc trò chuyện. Đọc chính sách quyền riêng tư trước khi cung cấp dữ liệu cho bất kỳ dịch vụ nào.'],['📜','Điều khoản sử dụng','Dạ đọc đầy đủ điều khoản, điều kiện khuyến mãi, phí, giới hạn và quy trình khiếu nại trước khi quyết định sử dụng dịch vụ.'],['🤖','Gặp trợ lý tự động','Dạ tôi là trợ lý tự động, không phải nhân viên trực tiếp. Tôi có thể cung cấp hướng dẫn chung nhưng không truy cập tài khoản hoặc xử lý giao dịch.']]);return}
+ localMessage('Em '+currentAgent.name+' chưa có hướng dẫn riêng cho nội dung này. Anh/Chị mô tả thêm tình huống, em sẽ hướng dẫn đúng phần mình cần ạ.');showQuick([]);
+}
+async function boot(){applyAgent();try{config=await api('/api/config');$('#notice').textContent='SUN.WIN · Kênh hỗ trợ khách hàng trực tuyến · Không chia sẻ mật khẩu hoặc OTP.';renderButtons(config.buttons||[])}catch(e){$('#notice').textContent='SUN.WIN · Kênh hỗ trợ khách hàng trực tuyến';}}
+async function addWelcomeImageMessage(url,caption){
+ const row=document.createElement('div');row.className='message-row bot';
+ const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;
+ const bubble=document.createElement('div');bubble.className='message bot';
+ const img=document.createElement('img');img.src=url;img.alt='Hình giới thiệu SUN.WIN';img.loading='eager';img.style.cssText='display:block;width:100%;max-width:270px;height:auto;border-radius:9px;margin:0 0 8px';
+ bubble.append(img,document.createTextNode(normalizeRepeatedMessage(caption)));row.append(avatar,bubble);$('#thread').append(row);$('#content').scrollTop=$('#content').scrollHeight;
+}
+async function startNewChat(){
+ if(!chatEnded||!$('#chat').classList.contains('show'))return;
+ const name=$('#visitor').value.trim();
+ const button=$('#thread').querySelector('.new-chat-action');
+ if(button){button.disabled=true;button.textContent='Đang tạo cuộc trò chuyện...'}
+ try{
+  const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
+  clearChatInactivity();
+  sessionId=d.sessionId;
+  chatEnded=false;
+  aiReplyQueue=[];
+  aiReplyBusy=false;
+  lotDeModeActive=false;
+  // Phiên mới bắt đầu với khung hội thoại sạch; không phát lại câu trả lời của phiên trước.
+  $('#thread').innerHTML='';
+  withdrawalConversationActive=false;
+  withdrawalReplyQueue=[];
+  withdrawalReplyBusy=false;
+  withdrawalReplyIndex=0;
+  clearTimeout(quickIdleTimer);
+  clearTimeout(withdrawalTypingTimer);
+  removeTyping();
+  button?.remove();
+  const divider=document.createElement('div');
+  divider.style.cssText='margin:18px 0 8px;padding:9px 10px;border-top:1px solid #e7e7e7;border-bottom:1px solid #e7e7e7;text-align:center;color:#888;font-size:11px;font-weight:700';
+  divider.textContent='BẮT ĐẦU CUỘC TRÒ CHUYỆN MỚI';
+  $('#thread').append(divider);
+  const visitorCard=document.createElement('div');
+  visitorCard.className='visitor-card';
+  visitorCard.textContent='Tên hiển thị tài khoản cần hỗ trợ: ';
+  const visitorName=document.createElement('strong');
+  visitorName.textContent=name;
+  visitorCard.append(visitorName);
+  $('#thread').append(visitorCard);
+  $('#composer').classList.add('show');
+  $('#message').disabled=false;
+  $('#attachImage').disabled=false;
+  $('#quickTitle')?.classList.remove('hidden');
+  $('#content').scrollTop=$('#content').scrollHeight;
+  await typeBotMessage('Em chào Anh/Chị '+name+'. Cuộc trò chuyện mới đã được bắt đầu. Anh/Chị cần em hỗ trợ nội dung gì ạ?');
+  showMainQuick();
+  restartChatInactivity();
+ }catch(error){
+  if(button){button.disabled=false;button.textContent='Bắt đầu cuộc trò chuyện mới'}
+  alert('Không thể bắt đầu cuộc trò chuyện mới: '+error.message);
+ }
+}
+$('#start').onclick=async()=>{
+ const name=$('#visitor').value.trim();if(!name){$('#visitor').focus();return}
+ $('#start').disabled=true;
+ try{
+  const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
+  sessionId=d.sessionId;chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.add('hidden');
+  const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Vui lòng cung cấp tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);
+  const existingMessages=d.messages||[];renderMessages(existingMessages);$('#thread').prepend(visitorCard);$('#content').scrollTop=$('#content').scrollHeight;
+  // Backend là nguồn duy nhất tạo/lưu lời chào mở đầu trong D1.
+  // Frontend chỉ render d.messages, tuyệt đối không gửi lại cùng lời chào qua /events.
+  if(existingMessages.length){
+   await addWelcomeImageMessage('https://cdn.files-text.com/us-south1/api/lc/att/14834214/9d7a3d7a08e6d7085badb0c9b36c688b/T5qie4MQj4mE0QwL.png?impolicy=thumbnail','💥 SUN.WIN - Cổng game giải trí Hot nhất hiện nay.');
+  }
+  showMainQuick();
+  restartChatInactivity();
+ }catch(e){alert('Không thể bắt đầu chat: '+e.message)}
+ finally{$('#start').disabled=false}
+};
+function detectTopic(value){
+ const k=keyOf(value);
+ const rules=[
+  [['lo de'],'Lô Đề'],
+  [['nap tien','nap the','nap vao','gui tien','thanh toan','nicepay','nap coin'],'Nạp Tiền'],
+  [['rut tien','rut ve','nhan tien','khong rut','rut bi loi'],'Rút Tiền'],
+  [['the cao','ma the','serial','card'],'Thẻ Cào'],
+  [['huong dan nap rut','cach nap','cach rut'],'Hướng Dẫn Nạp Rút'],
+  [['tai khoan','dang nhap','quen mat khau','mat khau','khoa tai khoan'],'Tài Khoản'],
+  [['code tan thu','ma tan thu','ma thuong','khuyen mai'],'Code Tân Thủ'],
+  [['tai game','cai game','ung dung','android','iphone','ios'],'Tải Game'],
+  [['game bai','tien len','xi dach','xi dzach','mau binh','poker','catte','lieng'],'Game bài'],
+  [['tai xiu','sicbo','sic bo'],'Tài xỉu'],
+  [['mini game','minigame','jackpot mini'],'Mini game'],
+  [['no hu','avengers','pirate king','thuy cung','than tai','ong do'],'Game nổ hũ'],
+  [['xoc dia','xoc dia tu linh'],'Game xóc đĩa'],
+  [['bao mat otp','bao mat','otp','ma xac minh'],'Bảo mật OTP'],
+  [['cskh','cham soc khach hang','tra soat giao dich'],'Nạp rút & CSKH'],
+  [['gioi thieu','sunwin la gi'],'Giới Thiệu'],
+  [['lua dao','gia mao','phishing','bao mat','otp','bi lua'],'Cảnh Báo'],
+  [['lien he','chinh sach','dieu khoan'],'Xem Thêm']
+ ];
+ for(const [words,label] of rules) if(words.some(w=>k.includes(keyOf(w)))) return label;
+ return null;
+}
+let aiReplyQueue=[],aiReplyBusy=false;
+async function processAIQueue(){
+ if(aiReplyBusy||!sessionId)return;
+ aiReplyBusy=true;
+ const processingSessionId=sessionId;
+ try{
+  while(aiReplyQueue.length&&sessionId===processingSessionId){
+   const queued=aiReplyQueue.shift();
+   const value=queued.text;
+   const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
+   $('#content').scrollTop=$('#content').scrollHeight;
+   // Đợi ngẫu nhiên trước khi đánh dấu đã đọc; sau khi hiện Đã đọc, chờ đủ 4 giây mới phản hồi.
+   await wait(1800+Math.floor(Math.random()*4201));
+   if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}
+   $('#content').scrollTop=$('#content').scrollHeight;
+   await wait(4000);
+   if(sessionId!==processingSessionId)break;
+   showTyping(typingStatusFor(value));
+   try{
+    const d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});
+    if(sessionId!==processingSessionId)break;
+    const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
+    const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
+    if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
+    await wait(humanTypingDelay(answer));
+    removeTyping();
+    if(sessionId!==processingSessionId)break;
+    addMessage({sender:'bot',body:answer});
+   }catch(error){
+    removeTyping();
+    if(sessionId!==processingSessionId)break;
+    addMessage({sender:'bot',body:(error.message||'Trợ lý AI đang bận. Anh/Chị vui lòng thử lại sau ạ.')+' Em vẫn giữ nội dung Anh/Chị đã gửi trong cuộc trò chuyện; không cần tải lại ảnh ngay.'});
+   }
+   $('#content').scrollTop=$('#content').scrollHeight;
+  }
+ }finally{
+  removeTyping();
+  aiReplyBusy=false;
+  if(aiReplyQueue.length&&sessionId)processAIQueue();
+  else restartChatInactivity();
+ }
+}
+let lastQueuedSignature='',lastQueuedAt=0;
+function queueAIReply(value,image=null,topicMode=lotDeModeActive?'lot_de':'general'){const text=String(value||'');const signature=(sessionId||'')+'|'+text.toLocaleLowerCase()+'|'+(topicMode||'general')+'|'+(image?'image':'text');const now=Date.now();if(signature===lastQueuedSignature&&now-lastQueuedAt<5000)return;lastQueuedSignature=signature;lastQueuedAt=now;restartChatInactivity();aiReplyQueue.push({requestId:crypto.randomUUID(),text,image,topicMode});processAIQueue()}
+let lastSubmitSignature='';let lastSubmitAt=0;
+async function send(message){
+ if(!sessionId||chatEnded)return;
+ const value=String(message||$('#message').value).trim();
+ if(!value)return;
+ const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
+ $('#message').value='';
+ restartChatInactivity();
+ const topic=detectTopic(value);
+ if(topic){localMessage(value,'visitor');if(topic!=='Rút Tiền')withdrawalConversationActive=false;handleQuick(topic,true);return}
+ if(withdrawalConversationActive){withdrawalAutoReply(value);return}
+ queueAIReply(value);
+}
+$('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
+$('#attachImage').onclick=()=>$('#imageUpload').click();
+$('#imageUpload').addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];e.target.value='';
+ if(!file)return;
+ if(!/^image\/(png|jpeg|webp)$/i.test(file.type)){alert('Chỉ hỗ trợ ảnh PNG, JPEG hoặc WebP.');return}
+ if(file.size>3*1024*1024){alert('Ảnh tối đa 3 MB. Vui lòng chọn ảnh nhỏ hơn.');return}
+ if(!sessionId||chatEnded)return;
+ restartChatInactivity();
+ const reader=new FileReader();
+ reader.onload=()=>{const dataUrl=String(reader.result||'');const caption=$('#message').value.trim();$('#message').value='';queueAIReply((caption?caption+' · ':'')+'📎 Đã gửi ảnh chứng từ: '+file.name,dataUrl)};
+ reader.onerror=()=>alert('Không đọc được tệp ảnh. Vui lòng thử lại.');
+ reader.readAsDataURL(file);
+});
+$('#message').addEventListener('click',()=>{if(sessionId&&!chatEnded){$('#message').disabled=false;$('#message').focus({preventScroll:true})}});
+$('#message').addEventListener('input',restartQuickIdle);
+$('#message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#composer').requestSubmit()}});
+$('#message').addEventListener('keydown',restartQuickIdle);
+$('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];aiReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');sessionId=null}else history.back()};
+$('#more').onclick=()=>alert(currentAgent.name+' · Trợ lý AI SUN.WIN. Cuộc trò chuyện được hỗ trợ tự động, không phải nhân viên trực tiếp.');
+$('#close').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');sessionId=null}else{$('#welcome').classList.remove('hidden')}};
+boot();
+</script></body></html>
