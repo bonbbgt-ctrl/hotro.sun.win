@@ -248,7 +248,7 @@ function renderBetHistory(body,container){
  }
  paint();container.append(root);return true;
 }
-function appendSafeChatText(target,text){const linkPattern=/(https:\/\/sun\.win\/?)/gi;let last=0,match;while((match=linkPattern.exec(text))){target.append(document.createTextNode(text.slice(last,match.index)));const link=document.createElement('a');link.href='https://sun.win/';link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.className='chat-link';target.append(link);last=linkPattern.lastIndex}target.append(document.createTextNode(text.slice(last)))}
+function appendSafeChatText(target,text){text=normalizeRepeatedMessage(text);const linkPattern=/(https:\/\/sun\.win\/?)/gi;let last=0,match;while((match=linkPattern.exec(text))){target.append(document.createTextNode(text.slice(last,match.index)));const link=document.createElement('a');link.href='https://sun.win/';link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.className='chat-link';target.append(link);last=linkPattern.lastIndex}target.append(document.createTextNode(text.slice(last)))}
 function splitMarkdownCells(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim())}
 function renderChatFinancialTable(body,container){
  const lines=String(body||'').split(/\r?\n/);let rendered=false;
