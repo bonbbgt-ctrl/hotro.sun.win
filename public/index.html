@@ -285,6 +285,9 @@ function renderChatFinancialTable(body,container){
   const lineStart=i;while(i<lines.length&&!(i+1<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])&&/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1])))i++;
   appendSafeChatText(container,lines.slice(lineStart,i).join('\n'));if(i<lines.length)container.append(document.createTextNode('\n'));
  }
+ // Khi không có bảng Markdown, caller sẽ render toàn bộ nội dung bằng appendSafeChatText.
+ // Xóa phần text tạm đã append ở trên để tránh cùng một tin nhắn xuất hiện hai lần.
+ if(!rendered)container.textContent='';
  return rendered;
 }
 function normalizeRepeatedMessage(value){
