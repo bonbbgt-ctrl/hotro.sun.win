@@ -43,7 +43,7 @@ jobs:
             ['session-scoped generic ticket capture', backend.includes('ticketReferenceMatches = [...visitorCaseText.matchAll') && backend.includes('strictTicketMatches')],
             ['two-digit lotto selection regex', /selectedTwoDigitLotto = \/\^\(\?:lô\\s\*/.test(backend)],
             ['no hardcoded historical draw prompt', !backend.includes('KẾT QUẢ XSMB NGÀY 18/12/2026')],
-            ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 100')],
+            ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 200')],
             ['short what-is-needed route', backend.includes('lot_de_what_is_needed_with_ticket')],
             ['half-payout complaint remains active across messages in the same session', backend.includes('payoutComplaintInSession')],
             ['latest explicitly labelled ticket code replaces an earlier false match', backend.includes('ticketReferenceMatches.length - 1')],
