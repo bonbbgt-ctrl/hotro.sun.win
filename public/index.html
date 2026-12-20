@@ -249,7 +249,7 @@ function applyAgent(){
  document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
  const presence=document.querySelector('#presence');if(presence){presence.classList.remove('away');presence.textContent='Trợ lý tự động đang hoạt động · Hàng chờ nhân viên cập nhật theo phiên thực tế';}
 }
-async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d}catch(error){throw error}finally{clearTimeout(timeout)}}
+async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error([d.error,d.code,d.stage,d.diagnostic].filter(Boolean).join(' | ')||'Có lỗi xảy ra');return d}catch(error){throw error}finally{clearTimeout(timeout)}}
 function renderBetHistory(body,container){
  const lines=String(body||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const dataLines=lines.filter(x=>x.includes('║')).map(x=>x.split('║').map(v=>v.trim()).filter((v,i,a)=>i>0&&i<a.length-1));
