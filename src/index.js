@@ -379,21 +379,21 @@ async function handleAIChat(request, env, sessionId) {
 
   // Chốt khiếu nại đủ trường bằng logic xác định; không để AI hỏi lại menu hoặc dữ kiện đã có.
   // Chỉ ghi nhận nội dung khách nhập, không giả lập tra cứu vé/kết quả/trả thưởng.
-  const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\\n");
-  const caseTicket = visitorCaseText.match(/mã\\s*vé\\s*[:：]?\\s*([a-z0-9-]{5,24})/i)?.[1] || "";
-  const caseDate = visitorCaseText.match(/ngày\\s*cược\\s*[:：]?\\s*(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4})/i)?.[1] || "";
-  const caseTime = visitorCaseText.match(/giờ\\s*cược\\s*[:：]?\\s*(\\d{1,2}:\\d{2})/i)?.[1] || "";
-  const caseNumber = visitorCaseText.match(/(?:lô|số\\s*cược)\\s*[:：]?\\s*(\\d{2})/i)?.[1] || "";
-  const casePoints = visitorCaseText.match(/(?:số\\s*điểm|điểm\\s*cược)\\s*[:：]?\\s*(\\d+(?:[.,]\\d+)?)/i)?.[1] || "";
-  const caseAccount = visitorCaseText.match(/(?:tài\\s*khoản|id\\s*game)\\s*[:：]?\\s*([a-z0-9_. -]{3,40})/i)?.[1]?.trim() || knownGameId || session.display_name;
+  const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
+  const caseTicket = visitorCaseText.match(/mã\s*vé\s*[:：]?\s*([a-z0-9-]{5,24})/i)?.[1] || "";
+  const caseDate = visitorCaseText.match(/ngày\s*cược\s*[:：]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i)?.[1] || "";
+  const caseTime = visitorCaseText.match(/giờ\s*cược\s*[:：]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
+  const caseNumber = visitorCaseText.match(/(?:lô|số\s*cược)\s*[:：]?\s*(\d{2})/i)?.[1] || "";
+  const casePoints = visitorCaseText.match(/(?:số\s*điểm|điểm\s*cược)\s*[:：]?\s*(\d+(?:[.,]\d+)?)/i)?.[1] || "";
+  const caseAccount = visitorCaseText.match(/(?:tài\s*khoản|id\s*game)\s*[:：]?\s*([a-z0-9_. -]{3,40})/i)?.[1]?.trim() || knownGameId || session.display_name;
   const isCompleteBetComplaint = Boolean(caseTicket && caseDate && caseTime && caseNumber && casePoints &&
     /(?:trúng|trung|trả|tra|thanh toán|thanh toan|thiếu|thieu|khiếu nại|khieu nai)/i.test(visitorCaseText));
   if (!imageData && lotDeMode && isCompleteBetComplaint &&
-      /(?:mã\\s*vé|ngày\\s*cược|giờ\\s*cược|số\\s*điểm|lô)\\s*[:：]/i.test(message)) {
-    const reply = "Dạ, em đã tiếp nhận đầy đủ khiếu nại mã vé **"+caseTicket+"**.\\n\\n"+
-      "• Tài khoản: **"+caseAccount+"**\\n"+
-      "• Ngày cược: **"+caseDate+"** · Giờ cược: **"+caseTime+"**\\n"+
-      "• Lô: **"+caseNumber+"** · Số điểm: **"+casePoints+"**\\n\\n"+
+      /(?:mã\s*vé|ngày\s*cược|giờ\s*cược|số\s*điểm|lô)\s*[:：]/i.test(message)) {
+    const reply = "Dạ, em đã tiếp nhận đầy đủ khiếu nại mã vé **"+caseTicket+"**.\n\n"+
+      "• Tài khoản: **"+caseAccount+"**\n"+
+      "• Ngày cược: **"+caseDate+"** · Giờ cược: **"+caseTime+"**\n"+
+      "• Lô: **"+caseNumber+"** · Số điểm: **"+casePoints+"**\n\n"+
       "**Trạng thái tiếp nhận: ĐANG CHỜ ĐỐI CHIẾU.** Hiện cuộc trò chuyện chưa kết nối dữ liệu vé và trả thưởng của SUN.WIN, nên chưa thể xác nhận kết quả hoặc nguyên nhân khoản thanh toán. Đây chưa phải kết luận thắng/thua hay gian lận.";
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_complete_complaint_capture")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_complete_complaint_capture");
