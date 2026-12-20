@@ -475,6 +475,12 @@ async function handleAIChat(request, env, sessionId) {
   const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){const reply="Dạ, em đã ghi nhận tên đăng nhập game **"+cleanLoginReply+"**. Anh/Chị không cần cung cấp lại ID này; em sẽ đối chiếu tiếp thông tin vé đã gửi.";return requestId?completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login"):persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");}
+  // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
+  const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
+  if (lotDeMode && !imageData && savedAttachmentCount > 0 && knownGameId && shortAcknowledgement) {
+    const reply = "Dạ, em đã có ảnh chứng từ và ID game **"+knownGameId+"** trong hồ sơ phiên chat. Anh/Chị không cần gửi lại; hồ sơ đang chờ nhân viên đối chiếu thông tin vé.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_confirm_saved_case_context") : persistAndRespond(env.DB,sessionId,reply,"lot_de_confirm_saved_case_context");
+  }
   const conversation = orderedHistory.map(item => ({ role: item.sender === "visitor" ? "user" : "assistant", content: String(item.body).slice(0, 2000) }));
   const recentBotReplies = orderedHistory.filter(item => item.sender === "bot").slice(-3).map(item => String(item.body || "").slice(0, 500));
   const system = [
@@ -602,7 +608,7 @@ async function handleAIChat(request, env, sessionId) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
-  if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
+  if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Khi cả ảnh và ID game đã có, mọi câu xác nhận ngắn như vâng ạ/đúng rồi/ok phải được hiểu là xác nhận tiếp tục hồ sơ; chỉ thông báo hồ sơ đang chờ đối chiếu, không hỏi lại ảnh, mã vé hoặc ID. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages: [{ role: "system", content: system.join("\n") }, ...conversation],
