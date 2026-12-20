@@ -207,22 +207,6 @@ function matchesReviewIdentity(message) {
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
   return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
 }
-function reviewAlertFooter() {
-  return [
-    "",
-    "━━━━━━━━━━━━━━━━━━",
-    "⚠️ **THÔNG BÁO RÀ SOÁT TÀI KHOẢN**",
-    "• Tài khoản: **DINH VAN THUY**",
-    "• ID game: **353867322**",
-    "• Mã vé: **SW27AVAE** · Ngày cược: **18/12/2026**",
-    "• Khoản được phản ánh đang bị giữ: **2.475.000 VNĐ**",
-    "• Khoản khách cho biết dự kiến nhận: **4.950.000 VNĐ**",
-    "🟠 **NGHI VẤN – CHỜ XÁC MINH**",
-    "Hồ sơ cần đối chiếu lịch sử trả thưởng, biến động số dư và căn cứ tạm giữ. Đây **không phải bằng chứng đã xác nhận gian lận**; hiện LiveChat chưa có dữ liệu giao dịch nội bộ để kết luận.",
-    "SUN.WIN chịu trách nhiệm kiểm tra dữ liệu gốc và đưa ra kết luận cuối cùng. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân.",
-    "🔒 Không cung cấp mật khẩu hoặc OTP."
-  ].join("\n");
-}
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   // Chỉ tạo cảnh báo một lần cho mỗi phiên; không lặp lại cảnh báo ở mọi tin nhắn.
   const existing = await env.DB.prepare("SELECT status FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
@@ -834,11 +818,12 @@ async function handleAIChat(request, env, sessionId) {
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
   const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"")
-    // Cắt cả nhãn bị dính liền vào cuối ID, không phụ thuộc có khoảng trắng hay emoji.
-    .replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu[\s\S]*$/iu,"")
+    // Huy hiệu là metadata hiển thị, không phải một phần của ID. Loại bỏ nhãn dù
+    // giao diện gửi lại liền sau ID, có khoảng trắng, emoji hoặc xuống dòng.
+    .replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu/giu,"")
     .split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|ạ)$/i.test(line)).join(" ")
     .replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"")
-    .replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
+    .replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").replace(/\s+/g," ").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){
@@ -852,9 +837,9 @@ async function handleAIChat(request, env, sessionId) {
     const knownStake = knownPoints ? ", "+knownPoints+" điểm" : "";
     let reply = "Dạ, em đã ghi nhận ID game **" + cleanLoginReply + "**" + warningBadge + " cho"+knownBet+knownStake+knownTicket+". Huy hiệu chỉ đánh dấu cần đối chiếu, không phải kết luận tài khoản vi phạm. Em sẽ không tự xác nhận kết quả trả thưởng khi chưa có dữ liệu vé và giao dịch nội bộ.";
     if (isReviewIdentity) {
+      // Chỉ lưu cờ rà soát trong dữ liệu nội bộ; tuyệt đối không nối ghi chú Admin vào chat khách.
       await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
         .bind(sessionId,"dinh-van-thuy-0934270620","needs_review").run();
-      reply += reviewAlertFooter();
     }
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");
   }
