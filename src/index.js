@@ -327,7 +327,7 @@ async function handleAIChat(request, env, sessionId) {
   const agentName = String(body.agentName || "Trợ lý").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 30) || "Trợ lý";
   // Tự nhận diện hội thoại Lô Đề từ nội dung khách gửi, không phụ thuộc frontend
   // có giữ trạng thái menu topicMode hay không (mỗi tin nhắn có thể là một request riêng).
-  const lotDeMode = body.topicMode === "lot_de" || /(?:mã\\s*(?:vé|cược|tham chiếu)|\\bXSMB\\b|\\blô\\s*\\d{1,2}\\b|\\bđánh\\s*lô\\b|vé\\s*cược\\s*ngày)/i.test(message.normalize("NFKC"));
+  const lotDeMode = body.topicMode === "lot_de" || /(?:mã\s*(?:vé|cược|tham chiếu)|\bXSMB\b|\blô\s*\d{1,2}\b|\bđánh\s*lô\b|vé\s*cược\s*ngày)/i.test(message.normalize("NFKC"));
   if (!message && !imageData) return json({ error: "Tin nhắn đang trống." }, 400);
   const session = await env.DB.prepare("SELECT id,display_name FROM chat_sessions WHERE id=?").bind(sessionId).first();
   if (!session) return json({ error: "Không tìm thấy cuộc trò chuyện." }, 404);
