@@ -431,12 +431,12 @@ async function handleAIChat(request, env, sessionId) {
     const matches = [...visitorCaseText.matchAll(regex)];
     return matches.length ? transform(matches[matches.length - 1][group]) : "";
   };
-  const foundTicket = extractLatest(/mã\\s*(?:vé|cược|tham chiếu|giao dịch)\\s*(?:(?:là|đây là|đây|:|：)\\s*)?([A-Z0-9_-]{5,32})/giu);
-  const foundFullDate = extractLatest(/(?:ngày\\s*(?:cược\\s*)?)?(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4})/giu);
-  const foundShortDate = extractLatest(/(?:ngày\\s*(?:cược\\s*)?)?(\\d{1,2}[\\/.-]\\d{1,2})(?![\\/.-]\\d)/giu);
-  const foundTime = extractLatest(/(?:giờ\\s*(?:đặt\\s*)?cược\\s*[:：]?\\s*)?(\\d{1,2}\\s*(?:h|:)\\s*\\d{2})/giu,1,value=>value.replace(/\\s+/g,"").replace("h",":"));
-  const foundLotto = extractLatest(/(?:lô(?:\\s*tô|\\s*con)?|số\\s*cược)\\s*[:：-]?\\s*(\\d{1,2})\\b/giu,1,value=>value.padStart(2,"0"));
-  const foundPoints = extractLatest(/(?:(?:số\\s*điểm|điểm\\s*(?:cược|đặt)?|đặt)\\s*[:：]?\\s*)?(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/giu);
+  const foundTicket = extractLatest(/mã\s*(?:vé|cược|tham chiếu|giao dịch)\s*(?:(?:là|đây là|đây|:|：)\s*)?([A-Z0-9_-]{5,32})/giu);
+  const foundFullDate = extractLatest(/(?:ngày\s*(?:cược\s*)?)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/giu);
+  const foundShortDate = extractLatest(/(?:ngày\s*(?:cược\s*)?)?(\d{1,2}[\/.-]\d{1,2})(?![\/.-]\d)/giu);
+  const foundTime = extractLatest(/(?:giờ\s*(?:đặt\s*)?cược\s*[:：]?\s*)?(\d{1,2}\s*(?:h|:)\s*\d{2})/giu,1,value=>value.replace(/\s+/g,"").replace("h",":"));
+  const foundLotto = extractLatest(/(?:lô(?:\s*tô|\s*con)?|số\s*cược)\s*[:：-]?\s*(\d{1,2})\b/giu,1,value=>value.padStart(2,"0"));
+  const foundPoints = extractLatest(/(?:(?:số\s*điểm|điểm\s*(?:cược|đặt)?|đặt)\s*[:：]?\s*)?(\d+(?:[.,]\d+)?)\s*điểm\b/giu);
   const mergedCaseMemory = {
     ticketCode: foundTicket || savedCaseMemory.ticketCode || "",
     betDate: foundFullDate || savedCaseMemory.betDate || (foundShortDate && savedCaseMemory.betDate ? savedCaseMemory.betDate : ""),
@@ -457,7 +457,7 @@ async function handleAIChat(request, env, sessionId) {
     mergedCaseMemory.lottoNumber ? "Lô: "+mergedCaseMemory.lottoNumber : "",
     mergedCaseMemory.points ? "Số điểm: "+mergedCaseMemory.points+" điểm" : ""
   ].filter(Boolean).join("; ");
-  if (memoryFacts) visitorCaseText += "\\n[HỒ SƠ ĐÃ GHI NHỚ RIÊNG PHIÊN NÀY — dữ liệu khách đã cung cấp, không hỏi lại: "+memoryFacts+"]";
+  if (memoryFacts) visitorCaseText += "\n[HỒ SƠ ĐÃ GHI NHỚ RIÊNG PHIÊN NÀY — dữ liệu khách đã cung cấp, không hỏi lại: "+memoryFacts+"]";
 
   // Chỉ hiển thị bảng XSMB một lần trong phiên, kể cả khi khách bổ sung mã vé.
   const hasSentXSMBDrawTable = caseRows.some(row => row.sender === "bot" && /Kết quả XSMB ngày\s*\d{4}-\d{2}-\d{2}/i.test(String(row.body || "")));
