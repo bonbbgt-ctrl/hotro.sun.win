@@ -417,6 +417,15 @@ async function handleAIChat(request, env, sessionId) {
   }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
+  // Phân biệt câu hỏi "mã vé nào?" với việc khách xác nhận đã quên mã vé.
+  // Không tự gán trạng thái quên mã chỉ vì khách hỏi mã vé là gì.
+  const asksWhichTicketCode = /(?:mã vé nào|mã cược nào|mã nào|mã vé là gì|mã cược là gì|lấy mã vé ở đâu|mã vé tìm ở đâu|mã giao dịch nào)/i.test(message);
+  if (!imageData && lotDeMode && asksWhichTicketCode) {
+    const reply = "Dạ, mã vé/mã cược là mã định danh của đúng lượt đặt cược, không phải ID đăng nhập game ạ. Anh/Chị mở mục **Lịch sử cược** → chọn lượt lô 09 ngày 18/12 → **Chi tiết cược**; mã thường hiển thị trong thông tin lượt cược. Anh/Chị có thể gửi mã đó hoặc ảnh chụp trang Chi tiết cược (che thông tin cá nhân, số dư). Nếu không tìm thấy mã thì cứ nói em biết, em vẫn ghi nhận theo ngày, giờ, số cược và số điểm đã cung cấp; em không tự tạo hay đoán mã vé.";
+    return requestId
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_explain_ticket_code")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_explain_ticket_code");
+  }
   // Khi khách đã nói không nhớ/quên mã vé, khóa yêu cầu mã vé trong toàn bộ phiên.
   const ticketForgotten = /(?:không nhớ|quên|không còn|mất).{0,24}(?:mã vé|mã giao dịch)|(?:mã vé|mã giao dịch).{0,24}(?:không nhớ|quên|không còn|mất)/i.test(visitorCaseText);
   const asksWhatToProvide = /(?:em cần cung cấp gì|cần cung cấp gì|cần gửi gì|phải cung cấp gì|em phải làm gì|còn thiếu gì)/i.test(message);
@@ -698,7 +707,7 @@ async function handleAIChat(request, env, sessionId) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
-  if (lotDeMode) system.push("KHÓA MÃ VÉ ĐÃ QUÊN: Nếu bất kỳ tin nhắn nào trong phiên cho biết khách không nhớ, quên, mất hoặc không còn mã vé/mã giao dịch, tuyệt đối không hỏi lại mã vé ở các lượt sau, kể cả khi khách hỏi cần cung cấp gì. Xác nhận đã tiếp nhận theo ngày, giờ, loại cược, số và điểm khách đã nêu; chỉ giải thích rằng nhân viên cần đối chiếu hồ sơ hiện có. Không tự thêm số cược hoặc dữ kiện từ ví dụ/hồ sơ khác.");
+  if (lotDeMode) system.push("PHÂN BIỆT HỎI MÃ VÉ: Nếu khách hỏi "mã vé nào", "mã cược là gì", "lấy mã ở đâu" thì giải thích đó là mã định danh của lượt cược và hướng dẫn mở Lịch sử cược → chọn lượt cược → Chi tiết cược. KHÔNG suy diễn rằng khách đã quên mã vé, không nói khách đã báo quên, và không hỏi lặp lại mã ngay trong cùng câu trả lời. Chỉ ghi nhận trạng thái quên khi khách thực sự nói không nhớ/quên/mất mã. Mã khách tự gửi (ví dụ chuỗi chữ-số như SW27AVAE) chỉ được ghi là mã khách cung cấp, không xác nhận mã hợp lệ hoặc đã tìm thấy trên hệ thống nếu chưa có API vé cược chính thức.\nKHÓA MÃ VÉ ĐÃ QUÊN: Nếu bất kỳ tin nhắn nào trong phiên cho biết khách không nhớ, quên, mất hoặc không còn mã vé/mã giao dịch, tuyệt đối không hỏi lại mã vé ở các lượt sau, kể cả khi khách hỏi cần cung cấp gì. Xác nhận đã tiếp nhận theo ngày, giờ, loại cược, số và điểm khách đã nêu; chỉ giải thích rằng nhân viên cần đối chiếu hồ sơ hiện có. Không tự thêm số cược hoặc dữ kiện từ ví dụ/hồ sơ khác.");
   if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Khi cả ảnh và ID game đã có, mọi câu xác nhận ngắn như vâng ạ/đúng rồi/ok phải được hiểu là xác nhận tiếp tục hồ sơ; chỉ thông báo hồ sơ đang chờ đối chiếu, không hỏi lại ảnh, mã vé hoặc ID. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
