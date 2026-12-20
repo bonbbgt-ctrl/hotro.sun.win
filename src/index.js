@@ -207,6 +207,22 @@ function matchesReviewIdentity(message) {
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
   return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
 }
+function reviewAlertFooter() {
+  return [
+    "",
+    "━━━━━━━━━━━━━━━━━━",
+    "⚠️ **THÔNG BÁO RÀ SOÁT TÀI KHOẢN**",
+    "• Tài khoản: **DINH VAN THUY**",
+    "• ID game: **353867322**",
+    "• Mã vé: **SW27AVAE** · Ngày cược: **18/12/2026**",
+    "• Khoản được phản ánh đang bị giữ: **2.475.000 VNĐ**",
+    "• Khoản khách cho biết dự kiến nhận: **4.950.000 VNĐ**",
+    "🟠 **NGHI VẤN – CHỜ XÁC MINH**",
+    "Hồ sơ cần đối chiếu lịch sử trả thưởng, biến động số dư và căn cứ tạm giữ. Đây **không phải bằng chứng đã xác nhận gian lận**; hiện LiveChat chưa có dữ liệu giao dịch nội bộ để kết luận.",
+    "SUN.WIN chịu trách nhiệm kiểm tra dữ liệu gốc và đưa ra kết luận cuối cùng. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân.",
+    "🔒 Không cung cấp mật khẩu hoặc OTP."
+  ].join("\\n");
+}
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   // Chỉ tạo cảnh báo một lần cho mỗi phiên; không lặp lại cảnh báo ở mọi tin nhắn.
   const existing = await env.DB.prepare("SELECT status FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
@@ -536,7 +552,7 @@ async function handleAIChat(request, env, sessionId) {
     // Giữ ID đã bắt được, không để nội dung tin nhắn sau ghi đè bằng chuỗi trống.
   }
   // Gắn cờ hồ sơ ngay khi ID đã được nhận diện, kể cả đang ở luồng Lô Đề.
-  const reviewReply = await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
+  const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
   if (reviewReply) return reviewReply;
   // Bắt buộc xác nhận ID game/tên tài khoản trước mọi bước phân tích hoặc đối chiếu khiếu nại Lô Đề.
   // Tên hiển thị lúc mở chat không được xem là ID tài khoản đã xác minh.
@@ -623,6 +639,11 @@ async function handleAIChat(request, env, sessionId) {
     } else {
       resultStatusReply = "Em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" và thông tin cược đã nêu"+(savedAttachmentCount > 0 ? "; ảnh chứng từ cũng đã được nhận" : "")+". Hiện chưa có dữ liệu kết quả đúng kỳ để đối chiếu; đồng thời chưa có bản ghi vé gắn mã tham chiếu hoặc giao dịch trả thưởng. Vì vậy chưa thể xác minh vé và khoản thanh toán. Anh/Chị không cần gửi lại ngày, giờ, đài, số lô, điểm hoặc mã đã cung cấp.";
     }
+    if (matchesReviewIdentity(visitorCaseText)) {
+      await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
+        .bind(sessionId,"dinh-van-thuy-0934270620","needs_review").run();
+      resultStatusReply += reviewAlertFooter();
+    }
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
       : persistAndRespond(env.DB,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case");
@@ -642,6 +663,11 @@ async function handleAIChat(request, env, sessionId) {
       completeReply = "Em đã ghi nhận hồ sơ đối chiếu:\\n• Mã vé: "+ticketReference+"\\n• Ngày: "+completeDraw.draw_date+"\\n• Đài: XSMB ("+completeDraw.station+")\\n• Lô: "+completeTicketNumber[1]+"\\n• Số điểm: "+completeTicketPoints[1]+" điểm\\n\\nKết quả công khai: lô "+completeTicketNumber[1]+" xuất hiện "+completeHits.length+" lần"+(completeHits.length ? " — "+completeHits.map(row=>row.prize_name+" "+row.result_number).join("; ") : "")+".\\nNguồn: "+completeDraw.source_url+"\\n\\nLưu ý: hệ thống LiveChat hiện chưa truy cập được bản ghi vé cược và giao dịch trả thưởng nội bộ. Vì vậy em đã đối chiếu được kết quả xổ số, nhưng chưa thể xác nhận vé hợp lệ hoặc kết luận số tiền trả đúng/sai. Mã vé "+ticketReference+" đã được giữ trong hồ sơ phiên chat; Anh/Chị không cần gửi lại thông tin đã cung cấp.";
     } else {
       completeReply = "Em đã ghi nhận mã vé "+ticketReference+", ngày "+completeDrawDate+", lô "+completeTicketNumber[1]+" và "+completeTicketPoints[1]+" điểm. Hiện kho kết quả của LiveChat chưa có dữ liệu XSMB cho đúng ngày này nên em không thể tự kết luận hoặc nói kỳ quay đang chờ. Mã vé và các thông tin trên đã được giữ trong hồ sơ phiên chat; cần đối chiếu kết quả cùng bản ghi vé và giao dịch trả thưởng nội bộ.";
+    }
+    if (matchesReviewIdentity(visitorCaseText)) {
+      await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
+        .bind(sessionId,"dinh-van-thuy-0934270620","needs_review").run();
+      completeReply += reviewAlertFooter();
     }
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,completeReply,"lot_de_complete_ticket_result_check") : persistAndRespond(env.DB,sessionId,completeReply,"lot_de_complete_ticket_result_check");
   }
