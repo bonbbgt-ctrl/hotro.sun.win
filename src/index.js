@@ -504,6 +504,9 @@ async function handleAIChat(request, env, sessionId) {
     // ID số có thể được xác nhận bằng tin nhắn bot ở vài lượt trước, rồi khách mới gửi ảnh.
     // Giữ ID đã bắt được, không để nội dung tin nhắn sau ghi đè bằng chuỗi trống.
   }
+  // Gắn cờ hồ sơ ngay khi ID đã được nhận diện, kể cả đang ở luồng Lô Đề.
+  const reviewReply = await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
+  if (reviewReply) return reviewReply;
   // Bắt buộc xác nhận ID game/tên tài khoản trước mọi bước phân tích hoặc đối chiếu khiếu nại Lô Đề.
   // Tên hiển thị lúc mở chat không được xem là ID tài khoản đã xác minh.
   if (lotDeMode && !knownGameId) {
@@ -744,8 +747,6 @@ async function handleAIChat(request, env, sessionId) {
     }
   }
 
-  const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
-  if (reviewReply) return reviewReply;
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI chưa được liên kết. Vui lòng cấu hình binding AI trong Cloudflare." }, 503);
   const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 24").bind(sessionId).all();
   const orderedHistory = (history.results || []).reverse();
