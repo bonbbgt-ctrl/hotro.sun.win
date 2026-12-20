@@ -513,7 +513,7 @@ async function handleAIChat(request, env, sessionId) {
         drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (miền "+draw.station+") — "+draw.source_name+":\\n"+
           [...grouped.entries()].map(([prize,nums])=>prize+": "+nums.join(" – ")).join("\\n")+
           "\\nĐối chiếu lô 09: "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện.")+
-          "\\nNguồn: "+draw.source_url+" | Đối chiếu: "+draw.cross_check_url;
+          "\\nGhi chú: Bảng do người dùng cung cấp, chưa xác minh độc lập.";
       }
     }
     const ticketLabel = ticketReference ? "**"+ticketReference+"**" : "chưa có mã vé/mã tham chiếu trong phiên chat này";
