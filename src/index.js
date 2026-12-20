@@ -381,7 +381,7 @@ async function handleAIChat(request, env, sessionId) {
   const asksWhatToProvide = /(?:em cần cung cấp gì|cần cung cấp gì|cần gửi gì|phải cung cấp gì|em phải làm gì|còn thiếu gì)/i.test(message);
   if (!imageData && lotDeMode && ticketForgotten && asksWhatToProvide) {
     const facts = visitorCaseText.replace(/\s+/g," ").trim().slice(0,360);
-    const reply = "Dạ, Anh/Chị không cần cung cấp lại mã vé ạ. Em đã giữ các thông tin Anh/Chị cung cấp trong phiên: "+facts+". Nhân viên sẽ đối chiếu hồ sơ hiện có; chat chưa kết nối dữ liệu vé/trả thưởng chính thức nên hiện chưa thể kết luận nguyên nhân chênh lệch.";
+    const reply = "Dạ, Anh/Chị không cần tìm lại mã vé ạ. Em đã lưu thông tin Anh/Chị cung cấp: "+facts+". Nếu còn nhớ thông tin nào khác, Anh/Chị có thể bổ sung giờ đặt cược, số lô/loại cược, số điểm hoặc gửi ảnh chứng từ; thông tin nào đã gửi thì không cần gửi lại. Nhân viên sẽ đối chiếu hồ sơ hiện có; hiện chat chưa kết nối dữ liệu vé/trả thưởng chính thức nên chưa thể kết luận nguyên nhân chênh lệch.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ticket_forgotten_followup")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_ticket_forgotten_followup");
