@@ -63,28 +63,31 @@ async function ensureSchema(db) {
           "https://vtcnews.vn/xsmb-19-12-ket-qua-xo-so-kien-thiet-mien-bac-hom-nay-19-12-2026-ar1058482.html",
           "2026-12-18T18:30:00+07:00"
         ).run();
-      const xsmbTableVersion = await db.prepare("SELECT value FROM chat_settings WHERE key='xsmb_2026_12_18_user_table_v1'").first();
-      if (!xsmbTableVersion) {
-        await db.prepare("UPDATE lottery_draws SET station='Miền Bắc',status='user_supplied_reference',source_name=?,source_url=?,cross_check_url=?,published_at=? WHERE id=?")
-          .bind("Bảng kết quả do người dùng cung cấp (chưa xác minh độc lập)","Bảng do người dùng cung cấp","Chưa có nguồn đối chiếu độc lập","2026-12-18T18:30:00+07:00",xsmbDrawId).run();
+      const xsmbOfficialVersion = await db.prepare("SELECT value FROM chat_settings WHERE key='xsmb_2026_12_18_official_v1'").first();
+      if (!xsmbOfficialVersion) {
         await db.prepare("DELETE FROM lottery_result_numbers WHERE draw_id=?").bind(xsmbDrawId).run();
         const xsmbResults = [
-          ["DB","Đặc biệt","83529"],["G1","Giải nhất","40218"],
-          ["G2-1","Giải nhì","12904"],["G2-2","Giải nhì","88231"],
-          ["G3-1","Giải ba","12039"],["G3-2","Giải ba","45812"],["G3-3","Giải ba","90234"],
-          ["G3-4","Giải ba","11234"],["G3-5","Giải ba","66789"],["G3-6","Giải ba","33456"],
-          ["G4-1","Giải tư","0921"],["G4-2","Giải tư","4412"],["G4-3","Giải tư","8390"],["G4-4","Giải tư","1129"],
-          ["G5-1","Giải năm","8921"],["G5-2","Giải năm","3401"],["G5-3","Giải năm","7723"],
-          ["G5-4","Giải năm","1190"],["G5-5","Giải năm","5567"],["G5-6","Giải năm","9021"],
-          ["G6-1","Giải sáu","412"],["G6-2","Giải sáu","889"],["G6-3","Giải sáu","120"],
-          ["G7-1","Giải bảy","12"],["G7-2","Giải bảy","45"],["G7-3","Giải bảy","89"],["G7-4","Giải bảy","03"]
+          ["DB","Đặc biệt","17203"],["G1","Giải nhất","95700"],
+          ["G2-1","Giải nhì","14788"],["G2-2","Giải nhì","39539"],
+          ["G3-1","Giải ba","87110"],["G3-2","Giải ba","17094"],["G3-3","Giải ba","79174"],
+          ["G3-4","Giải ba","94441"],["G3-5","Giải ba","82241"],["G3-6","Giải ba","39073"],
+          ["G4-1","Giải tư","5109"],["G4-2","Giải tư","7739"],["G4-3","Giải tư","5715"],["G4-4","Giải tư","9422"],
+          ["G5-1","Giải năm","6439"],["G5-2","Giải năm","6440"],["G5-3","Giải năm","0194"],
+          ["G5-4","Giải năm","8148"],["G5-5","Giải năm","1964"],["G5-6","Giải năm","3397"],
+          ["G6-1","Giải sáu","819"],["G6-2","Giải sáu","417"],["G6-3","Giải sáu","554"],
+          ["G7-1","Giải bảy","64"],["G7-2","Giải bảy","66"],["G7-3","Giải bảy","18"],["G7-4","Giải bảy","25"]
         ];
         for (const [prizeCode,prizeName,resultNumber] of xsmbResults) {
           await db.prepare(`INSERT INTO lottery_result_numbers
             (draw_id,prize_code,prize_name,result_number,last_two) VALUES(?,?,?,?,?)`)
             .bind(xsmbDrawId,prizeCode,prizeName,resultNumber,resultNumber.slice(-2).padStart(2,"0")).run();
         }
-        await db.prepare("INSERT INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_user_table_v1','1')").run();
+        await db.prepare("UPDATE lottery_draws SET station='Hải Phòng',status='published_reference',source_name=?,source_url=?,cross_check_url=?,published_at=? WHERE id=?")
+          .bind("VTC News và KQXS.vn (đối chiếu chéo)",
+            "https://vtcnews.vn/xsmb-18-12-xo-so-mien-bac-hom-nay-18-12-2026-ar1058268.html",
+            "https://www.m.kqxs.vn/mien-bac/ngay-18-12-2026",
+            "2026-12-18T18:30:00+07:00",xsmbDrawId).run();
+        await db.prepare("INSERT INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_official_v1','1')").run();
       }
       const defaults = [
         ['brand','SUN.WIN'],
@@ -519,7 +522,7 @@ async function handleAIChat(request, env, sessionId) {
         drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (miền "+draw.station+") — "+draw.source_name+":\n"+
           resultLines+
           "\nĐối chiếu lô 09: "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện (0 lần).")+
-          "\nGhi chú: Bảng do người dùng cung cấp, chưa xác minh độc lập.";
+          "\nNguồn: Kết quả công khai đã đối chiếu chéo; đây không phải dữ liệu vé cược hoặc thanh toán.";
       }
     }
     const ticketLabel = ticketReference ? "**"+ticketReference+"**" : "chưa có mã vé/mã tham chiếu trong phiên chat này";
@@ -531,7 +534,7 @@ async function handleAIChat(request, env, sessionId) {
       "• Số điểm: 50 điểm\n"+
       "• Số tiền đã nhận (theo khách báo): 2.475.000đ\n\n"+
       drawBlock+"\n\n"+
-      "ĐỐI CHIẾU KẾT QUẢ XSMB: "+(drawDate ? "Đã đọc bảng người dùng cung cấp; chưa xác minh độc lập." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
+      "ĐỐI CHIẾU KẾT QUẢ XSMB: "+(drawDate ? "Đã tra cứu bảng kết quả công khai và đếm từ 27 kết quả." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
       "Mã vé: "+(ticketReference || "Chưa được cung cấp trong phiên chat này.")+"\n\n"+
       "LƯU Ý: LiveChat hiện chưa kết nối dữ liệu vé cược và lịch sử thanh toán của SUN.WIN. Vì vậy chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả xổ số không thay thế việc kiểm tra vé và giao dịch.\n\n"+
       "Bước tiếp theo: Anh/Chị gửi ảnh trang Chi tiết cược hoặc mã vé để bộ phận có thẩm quyền đối chiếu. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.";
