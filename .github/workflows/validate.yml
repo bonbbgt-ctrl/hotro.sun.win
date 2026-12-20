@@ -26,7 +26,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) throw new Error('No inline script found in public/index.html');
           for (const [index, match] of scripts.entries()) {
             new Function(match[1]);
@@ -40,12 +40,12 @@ jobs:
           const backend = fs.readFileSync('src/index.js', 'utf8');
           const frontend = fs.readFileSync('public/index.html', 'utf8');
           const tests = [
-            ['SW27AVAE ticket capture', backend.includes('match(/\\\\bSW27AVAE\\\\b/i)')],
+            ['SW27AVAE ticket capture', backend.includes('match(/\\bSW27AVAE\\b/i)')],
             ['short what-is-needed route', backend.includes('lot_de_what_is_needed_with_ticket')],
             ['result query accepts date and XSMB', backend.includes('(?:ngày|xsmb|đâu|ở đâu')],
             ['date-only draw lookup', backend.includes('if (lotteryDate) {')],
             ['full draw table without lotto number', backend.includes('Chưa có số lô cụ thể trong tin nhắn để đếm số lần xuất hiện.')],
-            ['XSMB card date matcher', frontend.includes('18\\\\s*[/.-]\\\\s*12')],
+            ['XSMB card date matcher', frontend.includes('18\\s*[/.-]\\s*12')],
             ['XSMB result comparison footer', frontend.includes('Chưa có số lô cụ thể')]
           ];
           for (const [name, ok] of tests) {
