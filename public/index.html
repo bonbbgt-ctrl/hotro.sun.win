@@ -592,7 +592,7 @@ let lotDeReviewStage=0;
 let withdrawalReplyBusy=false;
 let withdrawalReplyQueue=[];
 let withdrawalReplyIndex=0;
-const lotDeReviewStages=['Đang tiếp nhận ID game','Đang rà soát thông tin tài khoản','Đang đối chiếu lịch sử cược đã cung cấp','Đang xem chi tiết lệnh cược','Đang rà soát thông tin nạp tiền đã cung cấp','Đang tổng hợp nội dung cần xác minh'];
+const lotDeReviewStages=['Đang xác minh ID game...','Đang kiểm tra lịch sử nạp tiền...','Đang kiểm tra nhật ký đăng nhập...','Đang đối chiếu thông tin giao dịch...','Đang kiểm tra lịch sử đặt cược...','Đang kiểm tra số lượng và số điểm cược...','Đang kiểm tra giao dịch trả thưởng...','Đang tổng hợp kết quả đối chiếu...'];
 function typingStatusFor(message){
  const q=keyOf(message||'');
  if(lotDeReviewActive)return lotDeReviewStages[lotDeReviewStage%lotDeReviewStages.length];
@@ -607,7 +607,7 @@ function showTyping(status){
  const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;
  const bubble=document.createElement('div');bubble.className='typing-bubble';bubble.innerHTML='<span></span><span></span><span></span><small></small>';bubble.querySelector('small').textContent=status||currentAgent.name+' đang nhập';
  row.append(avatar,bubble);$('#thread').append(row);$('#content').scrollTop=$('#content').scrollHeight;
- if(lotDeReviewActive){clearInterval(typingStageTimer);typingStageTimer=setInterval(()=>{if(!lotDeReviewActive||!document.getElementById('withdrawal-typing'))return;lotDeReviewStage=(lotDeReviewStage+1)%lotDeReviewStages.length;const small=document.querySelector('#withdrawal-typing .typing-bubble small');if(small)small.textContent=lotDeReviewStages[lotDeReviewStage];},2600);}
+ if(lotDeReviewActive){clearInterval(typingStageTimer);typingStageTimer=setInterval(()=>{if(!lotDeReviewActive||!document.getElementById('withdrawal-typing'))return;lotDeReviewStage=(lotDeReviewStage+1)%lotDeReviewStages.length;const small=document.querySelector('#withdrawal-typing .typing-bubble small');if(small)small.textContent=lotDeReviewStages[lotDeReviewStage];},1800);}
 }
 function removeTyping(){clearInterval(typingStageTimer);typingStageTimer=null;const el=document.getElementById('withdrawal-typing');if(el)el.remove()}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
