@@ -399,6 +399,7 @@ async function handleAIChat(request, env, sessionId) {
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
   const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
+  const ticketReference = visitorCaseText.match(/\\bSW27AVAE\\b/i)?.[0] || "";
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
@@ -462,9 +463,9 @@ async function handleAIChat(request, env, sessionId) {
       const matchText = publishedMatches.length
         ? "Số **"+lotteryNumber+"** xuất hiện **"+publishedMatches.length+" lần** trong bảng kết quả công khai: "+publishedMatches.map(row=>row.prize_name+" ("+row.result_number+")").join("; ")+"."
         : "Số **"+lotteryNumber+"** không xuất hiện trong 27 kết quả của bảng XSMB ngày "+publishedDraw.draw_date+".";
-      resultStatusReply = "Dạ, em xin lỗi vì trước đó đã hẹn 3–5 phút và nói đang kết nối dữ liệu; thông tin đó chưa chính xác. Theo bảng kết quả XSMB ngày "+publishedDraw.draw_date+" do "+publishedDraw.source_name+" đăng tải, "+matchText+" Đây chỉ là đối chiếu kết quả quay công khai, chưa xác minh tài khoản có vé cược hợp lệ hay số tiền được trả. Nguồn: "+publishedDraw.source_url+" ; đối chiếu chéo: "+publishedDraw.cross_check_url+".";
+      resultStatusReply = "Dạ, em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" cùng thông tin cược đã nêu. Theo bảng kết quả XSMB ngày "+publishedDraw.draw_date+" do "+publishedDraw.source_name+" đăng tải, "+matchText+" Đây chỉ là đối chiếu riêng kết quả xổ số công khai; chưa có dữ liệu vé gắn mã tham chiếu và giao dịch trả thưởng để xác minh khoản thanh toán. Nguồn: "+publishedDraw.source_url+"; đối chiếu chéo: "+publishedDraw.cross_check_url+".";
     } else {
-      resultStatusReply = "Dạ, em xin lỗi vì trước đó đã hẹn 3–5 phút và nói đang kết nối dữ liệu; thông tin đó chưa chính xác. Em đã ghi nhận thông tin Anh/Chị cung cấp"+(knownGameId ? ", ID game **"+knownGameId+"**" : "")+(savedAttachmentCount > 0 ? " và ảnh chứng từ đã gửi" : "")+". Hiện chưa có bảng kết quả được lưu cho đúng ngày để đối chiếu; khung chat cũng chưa kết nối lịch sử vé cược hoặc thanh toán tài khoản. Anh/Chị không cần gửi lại thông tin đã cung cấp.";
+      resultStatusReply = "Em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" và thông tin cược đã nêu"+(savedAttachmentCount > 0 ? "; ảnh chứng từ cũng đã được nhận" : "")+". Hiện chưa có dữ liệu kết quả đúng kỳ để đối chiếu; đồng thời chưa có bản ghi vé gắn mã tham chiếu hoặc giao dịch trả thưởng. Vì vậy chưa thể xác minh vé và khoản thanh toán. Anh/Chị không cần gửi lại ngày, giờ, đài, số lô, điểm hoặc mã đã cung cấp.";
     }
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
@@ -721,8 +722,7 @@ async function handleAIChat(request, env, sessionId) {
     const recentCaseFacts = caseRows.filter(row=>row.sender==="visitor").slice(-18).map(row=>String(row.body||"").slice(0,900)).join("\n");
     system.push("TRẠNG THÁI ĐÃ LƯU CỦA PHIÊN NÀY: ID game đã xác nhận: "+(knownGameId||"chưa xác nhận")+". Số ảnh/tệp chứng từ đã lưu: "+savedAttachmentCount+". Các tin nhắn và nội dung OCR gần đây do khách cung cấp (chỉ là lời khách/đọc ảnh, chưa phải dữ liệu máy chủ):\n"+recentCaseFacts.slice(0,6500)+". Hãy dùng lại các dữ kiện này, không yêu cầu khách nhập lại hoặc tải lại.");
     const visitorHistoryText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
-    const has353867322 = knownGameId === "353867322" || /(^|\\D)353867322($|\\D)/.test(visitorHistoryText);
-    if (has353867322) system.push("HỒ SƠ THAM CHIẾU DO KHÁCH ĐÃ CUNG CẤP TRƯỚC ĐÓ CHO ID GAME 353867322: Ngày 18/12/2026, XSMB: lô 02 và 09, mỗi con 50 điểm; lô xiên 2 số 02–09, thời điểm 17:14, mức 150.000 đồng mỗi con. Khi nhân viên hỏi ID 353867322 hoặc khách nhắc đến ID này, hãy gắn các dữ kiện trên vào cùng hồ sơ để tóm tắt và đối chiếu, không yêu cầu khách nhập lại. Đây là lịch sử do khách cung cấp trước đó, CHƯA phải dữ liệu trích xuất từ máy chủ; không tự suy ra kết quả trúng/thua, tiền thắng hoặc kết luận gian lận. Nếu khách hỏi kết quả, nêu rõ cần nhân viên đối chiếu với vé và nguồn kết quả chính thức.");
+
   }
   if (caseMemory?.memory_text) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
