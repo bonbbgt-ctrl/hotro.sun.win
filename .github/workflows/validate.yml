@@ -45,6 +45,8 @@ jobs:
             ['no hardcoded historical draw prompt', !backend.includes('KẾT QUẢ XSMB NGÀY 18/12/2026')],
             ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 100')],
             ['short what-is-needed route', backend.includes('lot_de_what_is_needed_with_ticket')],
+            ['half-payout complaint remains active across messages in the same session', backend.includes('payoutComplaintInSession')],
+            ['complaint does not assume 50 points or a fixed payout amount', !backend.includes('Số điểm: 50 điểm') && !backend.includes('2.475.000đ trả thiếu')],
             ['result query accepts date and XSMB', backend.includes('(?:ngày|xsmb|đâu|ở đâu')],
             ['date-only draw lookup', backend.includes('if (lotteryDate) {')],
             ['full draw table without lotto number', backend.includes('Chưa có số lô cụ thể trong tin nhắn để đếm số lần xuất hiện.')],
