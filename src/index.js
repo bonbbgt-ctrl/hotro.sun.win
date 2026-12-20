@@ -467,7 +467,6 @@ async function handleAIChat(request, env, sessionId) {
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
       : persistAndRespond(env.DB,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case");
   }
-  }
   // Chuẩn hóa tin nhắn hiện tại trước khi kiểm tra câu trả lời mơ hồ.
   // Phải khai báo trước khi dùng; nếu không mọi yêu cầu chat đều có thể lỗi 500.
   const normalizedCurrentMessage = normalizeReviewText(message);
