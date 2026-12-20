@@ -653,9 +653,22 @@ async function handleApi(request, env, url) {
     const name = String(body.name || "").trim().slice(0, 40);
     if (!name) return json({ error: "Vui lòng nhập tên hiển thị." }, 400);
     const sessionId = id();
-    const queueCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();
-    const lucky = Math.random() < 0.12 ? 1 : 0;
-    await env.DB.batch([env.DB.prepare("INSERT INTO chat_sessions(id,display_name,queue_number,status) VALUES(?,?,?,'waiting')").bind(sessionId,name,Number(queueCount?.total||0)+1),env.DB.prepare("INSERT INTO chat_human_queue(session_id,lucky,state) VALUES(?,?,'waiting')").bind(sessionId,lucky)]);
+    // Tách từng thao tác ghi để tránh lỗi batch khiến phiên mới không được tạo;
+    // ghi log theo từng bước để xác định chính xác lỗi D1 nếu có.
+    let createStage = "count_queue";
+    try {
+      const queueCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();
+      const lucky = Math.random() < 0.12 ? 1 : 0;
+      createStage = "insert_chat_session";
+      await env.DB.prepare("INSERT INTO chat_sessions(id,display_name,queue_number,status) VALUES(?,?,?,'waiting')").bind(sessionId,name,Number(queueCount?.total||0)+1).run();
+      createStage = "insert_human_queue";
+      await env.DB.prepare("INSERT INTO chat_human_queue(session_id,lucky,state) VALUES(?,?,'waiting')").bind(sessionId,lucky).run();
+      createStage = "load_settings";
+    } catch (error) {
+      console.error("[SUNWIN_SESSION_CREATE]", JSON.stringify({stage:createStage,nameLength:name.length,errorName:error?.name||"Error",error:error?.message||String(error)}));
+      await env.DB.prepare("DELETE FROM chat_sessions WHERE id=?").bind(sessionId).run().catch(()=>{});
+      return json({error:"Không thể tạo phiên chat do lỗi cơ sở dữ liệu.",code:"SESSION_CREATE_FAILED",stage:createStage},503);
+    }
     const s = await settings(env.DB);
     const opening = [
       "Tốc độ vượt trội, bảo mật tối ưu – Tải và Bật App 1.1.1.1 để truy cập SUN.WIN",
@@ -775,7 +788,10 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
       try { return await handleApi(request,env,url); }
-      catch (error) { return json({error:"Lỗi máy chủ.",detail: env.ENVIRONMENT === "development" ? String(error) : undefined},500); }
+      catch (error) {
+        console.error("[SUNWIN_API_ERROR]", JSON.stringify({path:url.pathname,method:request.method,errorName:error?.name||"Error",error:error?.message||String(error)}));
+        return json({error:"Lỗi máy chủ.",code:"API_INTERNAL_ERROR",detail: env.ENVIRONMENT === "development" ? String(error) : undefined},500);
+      }
     }
     const assetResponse = await env.ASSETS.fetch(request);
     // Tránh trình duyệt giữ HTML cũ sau khi Worker được triển khai.
