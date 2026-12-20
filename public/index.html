@@ -871,16 +871,14 @@ async function processAIQueue(){
     if(lotDeModeActive&&loginAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
    $('#content').scrollTop=$('#content').scrollHeight;
-   // Đợi ngẫu nhiên trước khi đánh dấu đã đọc; sau khi hiện Đã đọc, chờ đủ 4 giây mới phản hồi.
-   await wait(1800+Math.floor(Math.random()*4201));
-   if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}
-   $('#content').scrollTop=$('#content').scrollHeight;
-   await wait(4000);
-   if(sessionId!==processingSessionId)break;
+   // Gửi lên máy chủ ngay để lưu bền vững; không để nội dung chỉ nằm trên giao diện
+   // trong 5–10 giây chờ hiệu ứng "đã đọc".
    showTyping(typingStatusFor(value));
    try{
     let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
     if(sessionId!==processingSessionId)break;
+    if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}
+    $('#content').scrollTop=$('#content').scrollHeight;
     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
     const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
