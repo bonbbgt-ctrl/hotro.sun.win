@@ -438,7 +438,7 @@ async function handleAIChat(request, env, sessionId) {
     // Loại bỏ nhãn trước khi trích xuất để không lưu chữ C của "CẦN" vào ID.
     const identityText=raw.replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu(?:\s*ạ)?/giu," ").replace(/\s+/g," ").trim();
     const explicit=identityText.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
-    const badge=identityText.match(/\b([a-z0-9_.-]{3,40})\b/i);
+    const badge=/cần\s*đối\s*chiếu/i.test(raw) ? identityText.match(/\b([a-z0-9_.-]{3,40})\b/i) : null;
     const previousBot=caseRows.slice(Math.max(0,i-6),i).filter(row=>row.sender==="bot").map(row=>String(row.body||"")).join(" ");
     const cleanedLines=identityText.split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line));
     const lineCandidate=cleanedLines.map(line=>line.replace(/^(?:tên game|tên đăng nhập|id game|tên)\s*[:：]?\s*/i,"").replace(/\s*ạ$/i,"").trim()).find(line=>/^[a-z0-9_.-]{3,40}$/i.test(line));
