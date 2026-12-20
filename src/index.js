@@ -346,6 +346,16 @@ async function handleAIChat(request, env, sessionId) {
     }
     if (!(claim.meta?.changes > 0)) return json({error:"Yêu cầu này đang được xử lý.",code:"REQUEST_IN_PROGRESS"},409);
   }
+  // Lưu tin nhắn khách ngay khi API nhận yêu cầu, trước OCR/Workers AI.
+  // Nếu phân tích ảnh hoặc mô hình lỗi, nội dung gốc vẫn còn trong đúng phiên chat.
+  const originalVisitorMessage = message || (imageData
+    ? "Khách đã gửi ảnh chứng từ; hệ thống đang xử lý ảnh."
+    : "");
+  const visitorInsert = await env.DB.prepare(
+    "INSERT INTO chat_messages(session_id,sender,body) VALUES(?,?,?)"
+  ).bind(sessionId,"visitor",originalVisitorMessage).run();
+  const visitorMessageId = visitorInsert.meta?.last_row_id || null;
+  await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
   // Không tự động gắn bộ nhớ cược cũ theo tên hiển thị. Tên có thể trùng và dữ liệu cũ
   // không được phép làm thay đổi số cược trong phiên hiện tại.
   const caseMemory = null;
@@ -400,8 +410,11 @@ async function handleAIChat(request, env, sessionId) {
   if (!message) message = imageData
     ? "Khách đã gửi ảnh chứng từ nhưng hệ thống chưa đọc được nội dung. Hãy xin thông tin cần thiết bằng văn bản, không yêu cầu gửi lại ảnh ngay."
     : "Anh/Chị gửi ảnh chứng từ để kiểm tra.";
-  await env.DB.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?,?,?)").bind(sessionId, "visitor", message).run();
-  await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
+  // Bổ sung kết quả OCR vào chính bản ghi gốc; không tạo thêm một tin nhắn khách thứ hai.
+  if (visitorMessageId) {
+    await env.DB.prepare("UPDATE chat_messages SET body=? WHERE id=? AND session_id=? AND sender='visitor'")
+      .bind(message,visitorMessageId,sessionId).run();
+  }
   // Snapshot bền vững của đúng phiên hiện tại: ID khách đã trả lời, nội dung đã gửi và số ảnh đã lưu.
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
