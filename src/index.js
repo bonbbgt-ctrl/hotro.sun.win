@@ -375,19 +375,20 @@ async function handleAIChat(request, env, sessionId) {
   }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
-  // Chuẩn hóa tin nhắn hiện tại trước khi kiểm tra câu trả lời mơ hồ.
-  // Phải khai báo trước khi dùng; nếu không mọi yêu cầu chat đều có thể lỗi 500.
-  const normalizedCurrentMessage = normalizeReviewText(message);
-
   // Trả lời trạng thái khiếu nại dựa trên hồ sơ đã có; không hỏi lại giờ/mã vé/ảnh/ID.
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
   const asksForBetResult = /(?:kết quả|ket qua).{0,30}(?:có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ)|(?:đối chiếu|doi chieu).{0,25}(?:xong chưa|có chưa|kết quả)/i.test(message);
   if (!imageData && lotDeMode && asksForBetResult && (knownGameId || savedAttachmentCount > 0 || visitorCaseText.length > 0)) {
-    const resultStatusReply = "Dạ, hồ sơ khiếu nại đã có thông tin Anh/Chị cung cấp trong cuộc trò chuyện, gồm ID game **"+(knownGameId || "đã cung cấp trong tin nhắn")+"** và ảnh chứng từ"+(savedAttachmentCount > 0 ? " đã lưu" : " đã gửi")+"; em cũng đã ghi nhận ngày 18/12, lô 09, 50 điểm và giờ đặt 17:15 theo lời Anh/Chị. Hiện chưa có kết quả đối chiếu chính thức được trả về trong chat vì hệ thống này chưa kết nối dữ liệu vé cược/trả thưởng. Anh/Chị không cần gửi lại ảnh, ID hoặc giờ đặt; nhân viên cần đối chiếu hồ sơ hiện có với bản ghi chính thức.";
+    const providedFacts = visitorCaseText.replace(/\\s+/g, " ").trim().slice(0, 420);
+    const resultStatusReply = "Dạ, em đã giữ các thông tin Anh/Chị cung cấp trong hồ sơ phiên chat"+(knownGameId ? ", ID game **"+knownGameId+"**" : "")+(savedAttachmentCount > 0 ? " và ảnh chứng từ đã gửi" : "")+". Thông tin khách cung cấp: "+providedFacts+". Hiện chat chưa nhận được kết quả đối chiếu chính thức vì chưa kết nối dữ liệu vé cược/trả thưởng. Anh/Chị không cần gửi lại ảnh, ID hoặc giờ đặt; nhân viên cần đối chiếu hồ sơ hiện có với bản ghi chính thức.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
       : persistAndRespond(env.DB,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case");
   }
+  // Chuẩn hóa tin nhắn hiện tại trước khi kiểm tra câu trả lời mơ hồ.
+  // Phải khai báo trước khi dùng; nếu không mọi yêu cầu chat đều có thể lỗi 500.
+  const normalizedCurrentMessage = normalizeReviewText(message);
+
 
   // Chốt khiếu nại đủ trường bằng logic xác định; không để AI hỏi lại menu hoặc dữ kiện đã có.
   // Chỉ ghi nhận nội dung khách nhập, không giả lập tra cứu vé/kết quả/trả thưởng.
