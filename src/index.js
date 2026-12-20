@@ -351,9 +351,25 @@ async function handleAIChat(request, env, sessionId) {
   // Ưu tiên xử lý lời phàn nàn về việc đã gửi ảnh TRƯỚC mọi luồng rà soát/AI,
   // tránh yêu cầu khách gửi thêm ảnh khi nội dung đã có trong hội thoại.
   const frustratedAboutRepeatedRequests = /(gửi lắm thế|gửi rồi mà|gửi ảnh rồi|hỏi lắm thế|mù à|sao cứ.*(ảnh|chụp)|đã gửi.*(ảnh|hình)|đó còn gì)/i.test(message);
-  if (frustratedAboutRepeatedRequests) {
+  if (!imageData && frustratedAboutRepeatedRequests) {
     const reply = "Em xin lỗi vì đã hỏi lặp. Em đã nhận nội dung Anh/Chị vừa gửi; em sẽ không tự thêm số cược, số điểm, mã vé hay số tiền chưa được Anh/Chị cung cấp. Mình tiếp tục xác minh từng thông tin một ạ.";
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"stop_repeated_questions") : persistAndRespond(env.DB,sessionId,reply,"stop_repeated_questions");
+  }
+
+  // Ảnh gửi bổ sung trong khiếu nại Lô Đề: ghi nhận ảnh và tiếp tục đúng bước xác thực,
+  // không để bộ lọc "đã gửi ảnh" hiểu nhầm thao tác đính kèm thành lời phàn nàn.
+  if (imageData && lotDeMode) {
+    const intakeRows = await env.DB.prepare(
+      "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 24"
+    ).bind(sessionId).all();
+    const intakeHistory = (intakeRows.results || []).reverse();
+    const visitorText = intakeHistory.filter(row => row.sender === "visitor").map(row => String(row.body || "")).join(" ");
+    const hasGameId = /(?:\\bID\\b|mã)\\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(visitorText);
+    const hasBetComplaint = /(lô|lo|xiên|cược|trả thưởng|nhận được|thanh toán)/i.test(visitorText);
+    if (hasBetComplaint && !hasGameId) {
+      const reply = "Em " + agentName + " đã nhận ảnh chứng từ và ghi nhận khiếu nại của Anh/Chị về con 09, 50 điểm. Để tiếp tục đối chiếu, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ.";
+      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_image_continue_game_id") : persistAndRespond(env.DB,sessionId,reply,"lot_de_image_continue_game_id");
+    }
   }
 
   // Chặn vòng lặp yêu cầu gửi thêm ảnh: khi khách đã gửi từ một ảnh trở lên
