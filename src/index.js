@@ -471,18 +471,20 @@ async function handleAIChat(request, env, sessionId) {
     const lotteryNumber = numberMatch ? numberMatch[1] : "";
     let publishedDraw = null;
     let publishedMatches = [];
-    if (lotteryDate && lotteryNumber) {
+    if (lotteryDate) {
       publishedDraw = await env.DB.prepare("SELECT id,draw_date,station,source_name,source_url,cross_check_url FROM lottery_draws WHERE region='MB' AND draw_date=?").bind(lotteryDate).first();
-      if (publishedDraw) {
+      if (publishedDraw && lotteryNumber) {
         const matchRows = await env.DB.prepare("SELECT prize_name,result_number,last_two FROM lottery_result_numbers WHERE draw_id=? AND last_two=? ORDER BY id ASC").bind(publishedDraw.id,lotteryNumber).all();
         publishedMatches = matchRows.results || [];
       }
     }
     let resultStatusReply;
-    if (publishedDraw && lotteryNumber) {
-      const matchText = publishedMatches.length
-        ? "Số **"+lotteryNumber+"** xuất hiện **"+publishedMatches.length+" lần** trong bảng kết quả công khai: "+publishedMatches.map(row=>row.prize_name+" ("+row.result_number+")").join("; ")+"."
-        : "Số **"+lotteryNumber+"** không xuất hiện trong 27 kết quả của bảng XSMB ngày "+publishedDraw.draw_date+".";
+    if (publishedDraw) {
+      const matchText = lotteryNumber
+        ? (publishedMatches.length
+          ? "Số **"+lotteryNumber+"** xuất hiện **"+publishedMatches.length+" lần** trong bảng kết quả công khai: "+publishedMatches.map(row=>row.prize_name+" ("+row.result_number+")").join("; ")+"."
+          : "Số **"+lotteryNumber+"** không xuất hiện trong 27 kết quả của bảng XSMB ngày "+publishedDraw.draw_date+".")
+        : "Chưa có số lô cụ thể trong tin nhắn để đếm số lần xuất hiện.";
       const allResultRows = await env.DB.prepare("SELECT prize_name,result_number FROM lottery_result_numbers WHERE draw_id=? ORDER BY id ASC").bind(publishedDraw.id).all();
       const grouped = new Map();
       for (const row of (allResultRows.results || [])) {
@@ -490,7 +492,7 @@ async function handleAIChat(request, env, sessionId) {
         grouped.get(row.prize_name).push(row.result_number);
       }
       const fullTable = [...grouped.entries()].map(([prize,nums]) => prize+": "+nums.join(" – ")).join("\n");
-      resultStatusReply = "Kết quả XSMB ngày "+publishedDraw.draw_date+" (đài "+publishedDraw.station+"), đã đối chiếu chéo nguồn công khai "+publishedDraw.source_name+":\n"+fullTable+"\n\nĐối chiếu lô "+lotteryNumber+": "+(publishedMatches.length ? "xuất hiện "+publishedMatches.length+" lần ("+publishedMatches.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện trong bảng kết quả.")+"\nNguồn: "+publishedDraw.source_url+" | Đối chiếu: "+publishedDraw.cross_check_url+"\nMã tham chiếu "+(ticketReference || "khách đã cung cấp")+" vẫn cần đối chiếu riêng với vé cược và giao dịch trả thưởng; kết quả xổ số không tự xác nhận khoản thanh toán.";
+      resultStatusReply = "Kết quả XSMB ngày "+publishedDraw.draw_date+" (đài "+publishedDraw.station+"), đã đối chiếu chéo nguồn công khai "+publishedDraw.source_name+":\n"+fullTable+"\n\n"+(lotteryNumber ? "Đối chiếu lô "+lotteryNumber+": "+(publishedMatches.length ? "xuất hiện "+publishedMatches.length+" lần ("+publishedMatches.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện trong bảng kết quả.") : matchText)+"\nNguồn: "+publishedDraw.source_url+" | Đối chiếu: "+publishedDraw.cross_check_url+"\nMã tham chiếu "+(ticketReference || "khách đã cung cấp")+" vẫn cần đối chiếu riêng với vé cược và giao dịch trả thưởng; kết quả xổ số không tự xác nhận khoản thanh toán.";
     } else {
       resultStatusReply = "Em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" và thông tin cược đã nêu"+(savedAttachmentCount > 0 ? "; ảnh chứng từ cũng đã được nhận" : "")+". Hiện chưa có dữ liệu kết quả đúng kỳ để đối chiếu; đồng thời chưa có bản ghi vé gắn mã tham chiếu hoặc giao dịch trả thưởng. Vì vậy chưa thể xác minh vé và khoản thanh toán. Anh/Chị không cần gửi lại ngày, giờ, đài, số lô, điểm hoặc mã đã cung cấp.";
     }
