@@ -362,12 +362,14 @@ async function handleAIChat(request, env, sessionId) {
     if(caseRows[i].sender!=="visitor") continue;
     const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\*/g,"").trim();
     const explicit=raw.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
-    const badge=raw.match(/\b([a-z0-9_.-]{3,40})(?:\s*⚠?\s*cần\s*đối\s*chiếu)/i);
+    const badge=raw.match(/\b([a-z0-9_.-]{3,40})(?:[\\s\\S]{0,40}cần\\s*đối\\s*chiếu)/i);
     const previousBot=String(caseRows[i-1]?.sender==="bot"?caseRows[i-1].body:"");
-    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
+    const cleanedLines=raw.split(/\\r?\\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\\s*đối\\s*chiếu/i.test(line));
+    const lineCandidate=cleanedLines.map(line=>line.replace(/^(?:tên game|tên đăng nhập|id game|tên)\\s*[:：]?\\s*/i,"").replace(/\\s*ạ$/i,"").trim()).find(line=>/^[a-z0-9_.-]{3,40}$/i.test(line));
+    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\\s*ạ)?[.!]?$/i);
     if(explicit) knownGameId=explicit[1];
     else if(badge) knownGameId=badge[1];
-    else if(plain && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=plain[1];
+    else if((plain || lineCandidate) && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=(plain||[null,lineCandidate])[1];
   }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
@@ -436,7 +438,7 @@ async function handleAIChat(request, env, sessionId) {
   const latestBotText = [...orderedHistory].reverse().find(item=>item.sender==="bot")?.body||"";
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
-  const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").trim().replace(/^(?:là|la|tên đăng nhập là|username là|id game là)\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
+  const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){const reply="Dạ, em đã ghi nhận tên đăng nhập game **"+cleanLoginReply+"**. Anh/Chị không cần cung cấp lại ID này; em sẽ đối chiếu tiếp thông tin vé đã gửi.";return requestId?completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login"):persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");}
   const conversation = orderedHistory.map(item => ({ role: item.sender === "visitor" ? "user" : "assistant", content: String(item.body).slice(0, 2000) }));
@@ -548,6 +550,7 @@ async function handleAIChat(request, env, sessionId) {
       "ƯU TIÊN ĐÚNG CHỦ ĐỀ LÔ ĐỀ: Khi khách mô tả nạp tiền để đánh lô, nêu số cược/điểm hoặc hỏi trả thưởng, đây là khiếu nại vé cược; tuyệt đối không hỏi hình thức nạp, số tiền nạp hoặc hướng dẫn nạp/rút trừ khi khách trực tiếp hỏi về giao dịch nạp. Không đánh đồng tiền nạp với tiền cược. Chỉ xác nhận các con số khách vừa nêu; không tự gán số điểm, mức ăn hoặc tiền thắng từ hồ sơ khác. Khi khách đã gửi ảnh, xác nhận đã nhận ảnh và không yêu cầu gửi lại; không nói đã đối chiếu kết quả máy chủ nếu chưa có kết nối dữ liệu cược.",
       "KHIẾU NẠI CHÊNH LỆCH: Xác nhận đúng số liệu khách nêu, tính phần chênh nếu đủ dữ kiện, rồi nêu một thông tin quan trọng nhất còn thiếu như mã vé hoặc thời gian hệ thống ghi nhận. Không quy kết hệ thống sai, gian lận, giữ tiền hoặc trả thiếu khi chưa có bản ghi chính thức.",
       "TRẢ LỜI KHI KHÁCH HỎI VẤN ĐỀ ĐANG THẾ NÀO: Không lặp lại câu hỏi xin ID, ảnh, ngày hoặc số lô nếu đã có trong lịch sử. Hãy nói rõ trạng thái hiện tại: đã ghi nhận ID game đúng nguyên văn khách nhập, ảnh vé đã gửi, ngày và con lô khách nêu; tuy nhiên chưa thể kết luận vì sao trả thiếu nếu chưa có dữ liệu cược/trả thưởng chính thức. Nếu cần tiếp tục, chỉ hỏi MÃ VÉ hoặc GIỜ ĐẶT CƯỢC cụ thể (giờ:phút) nếu khách chưa cung cấp; không hỏi lại ngày đã có và không nói đã kiểm tra hệ thống.",
+      "KHÓA THÔNG TIN ĐÃ CÓ: Trước khi hỏi thêm, quét toàn bộ tin nhắn khách. Nếu đã có giờ dạng HH:MM (ví dụ 17:15), tuyệt đối không yêu cầu giờ đặt cược lần nữa; nếu đã có ngày, số lô, đài miền Bắc, điểm cược hoặc ID thì không hỏi lại. Khi ngày + giờ + số lô + đài + điểm đã có mà chưa có mã vé, chỉ được hỏi mã vé; nếu khách nói mã vé bị xóa/không xem được thì ghi nhận và không tiếp tục lặp câu hỏi mã vé, chuyển sang dùng các dữ kiện đã có và giải thích chưa thể xác minh kết quả hệ thống nếu thiếu bản ghi chính thức.",
       "KHÔNG HỎI LẶP: Đọc lại toàn bộ câu trả lời trước và dữ liệu OCR trong phiên. Không hỏi lại điểm, số, tỷ lệ, thời gian hoặc mã vé nếu khách đã cung cấp; không yêu cầu gửi lại ảnh đã nhận. Nếu ảnh không đọc được, nói chính xác trường nào chưa rõ và ưu tiên hỏi bằng chữ.",
       "KẾT QUẢ VÀ DỰ ĐOÁN: Không dự đoán số sẽ về, không đưa mẹo tăng khả năng thắng, không hứa chắc thắng hoặc khuyến khích tăng tiền cược. Chỉ hỗ trợ giải thích quy tắc, phép tính và đối chiếu dữ liệu đã cung cấp.",
       "PHONG CÁCH: Trả lời tự nhiên, trực tiếp, mặc định 1–3 câu và tối đa khoảng 60 từ. Không chào lại, không lặp toàn bộ lời khách, không dùng câu mẫu sáo rỗng. Nếu đã đủ dữ kiện thì đưa phép tính/kết quả ngay; nếu thiếu thì chỉ hỏi một câu."
