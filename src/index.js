@@ -205,16 +205,15 @@ function matchesReviewIdentity(message) {
   const normalized = normalizeReviewText(message);
   let digits = String(message || "").replace(/\D/g, "");
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
-  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || /(^| )353867322($| )/.test(" " + normalized + " ") || digits.includes("09342470620");
+  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
 }
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   // Chỉ tạo cảnh báo một lần cho mỗi phiên; không lặp lại cảnh báo ở mọi tin nhắn.
   const existing = await env.DB.prepare("SELECT status FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
   const normalized = normalizeReviewText(message);
-  const reviewIntent = /(tai khoan.*(ra soat|xac minh|canh bao)|bi (ra soat|xac minh|canh bao)|ho so.*(ra soat|xac minh)|vi pham|gian lan|kiem tra danh tinh|xac minh danh tinh|trang thai ra soat)/.test(normalized);
-  // Không kích hoạt rà soát chỉ vì tên hiển thị của phiên trùng với một chuỗi định danh.
-  // Chỉ xử lý luồng này khi khách chủ động nêu định danh và hỏi đúng chủ đề rà soát.
-  const firstMatch = !existing && Boolean(matchCandidate) && reviewIntent;
+  // Hồ sơ rà soát được khai báo tĩnh trong code theo yêu cầu vận hành.
+  // Đây là dữ liệu gắn cờ nội bộ, không phải bằng chứng đã xác nhận gian lận.
+  const firstMatch = !existing && Boolean(matchCandidate);
   if (firstMatch) {
     await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
       .bind(sessionId, "dinh-van-thuy-0934270620", "needs_review").run();
@@ -254,7 +253,16 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
       reply = `Dạ, em đã ghi nhận mã giao dịch **${suppliedId}** rồi ạ. Mã này giúp nhận diện giao dịch, nhưng chưa chắc là mã cược của lượt lô 50 điểm. Anh/Chị không cần gửi lại mã này. Anh/Chị có thể gửi thêm ảnh phần Chi tiết cược/Lịch sử cược (che thông tin cá nhân), hoặc cho em biết thời gian đặt cược để bên hỗ trợ đối chiếu.`;
     }
   } else if (firstMatch) {
-    reply = "📌 Anh/Chị lưu ý: Thông tin tên hoặc số điện thoại trùng với thông tin đang được yêu cầu rà soát riêng. Đây chỉ là cảnh báo cần xác minh, KHÔNG phải kết luận tài khoản hay cá nhân đã gian lận hoặc vi phạm. Em không có quyền truy cập dữ liệu cược, IP, thiết bị hay lịch sử giao dịch để xác nhận. Anh/Chị vui lòng mô tả vấn đề và cung cấp mã cược/mã giao dịch, thời gian phát sinh để đối chiếu qua kênh chính thức. Tuyệt đối không gửi mật khẩu hoặc OTP.";
+    const reviewCase = {
+      account: "DINH VAN THUY",
+      gameId: "353867322",
+      status: "NGHI VẤN VI PHẠM – CHỜ XÁC MINH",
+      amount: 2475000,
+      reportedReason: "Hồ sơ khiếu nại phản ánh khoản 2.475.000 VNĐ đang bị giữ và có chênh lệch với số tiền 4.950.000 VNĐ khách cho biết mình dự kiến nhận. Chưa có dữ liệu giao dịch nội bộ xác nhận khoản giữ hoặc nguyên nhân.",
+      checks: ["Mã vé SW27AVAE và cược ngày 18/12/2026", "Lịch sử trả thưởng và biến động số dư", "Căn cứ/quyết định tạm giữ khoản tiền", "Nhật ký đăng nhập, IP và thiết bị nếu hệ thống có lưu"]
+    };
+    reply = "⚠️ **THÔNG BÁO RÀ SOÁT TÀI KHOẢN**\\nTài khoản: **" + reviewCase.account + "**\\nID game: **" + reviewCase.gameId + "**\\nTrạng thái: **" + reviewCase.status + "**\\nKhoản tiền được phản ánh cần đối chiếu: **2.475.000 VNĐ**.\\n\\n**Lý do hồ sơ bị đưa vào diện rà soát:** khiếu nại có phản ánh chênh lệch giữa khoản 2.475.000 VNĐ đang được báo là bị giữ và khoản 4.950.000 VNĐ khách cho biết dự kiến nhận. Vì vậy cần đối chiếu mã vé **SW27AVAE**, cược ngày **18/12/2026**, lịch sử trả thưởng, biến động số dư và căn cứ tạm giữ. Đây là lý do mở rà soát, **không phải bằng chứng đã xác nhận gian lận**; hệ thống hiện chưa có nhật ký IP/thiết bị hoặc giao dịch nội bộ để kết luận.\\n\\n**Thẩm quyền xử lý:** SUN.WIN là bên chịu trách nhiệm đưa ra kết luận cuối cùng sau khi kiểm tra hồ sơ và dữ liệu gốc. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân. Vui lòng không gửi mật khẩu hay OTP.";
+
   } else if (/(game xoa|bi xoa|xoa roi|xoa mat|mat cuoc|khong con cuoc|bi huy|bi mat)/.test(normalized)) {
     reply = "Dạ, em hiểu là Anh/Chị thấy vé cược hoặc kết quả cược không còn hiển thị vì game báo đã xóa. Anh/Chị cho em hỏi vé cược biến mất khỏi mục lịch sử, hay game thông báo hủy cược? Vui lòng cung cấp mã cược (nếu còn), thời gian đặt và tên game/đài để đối chiếu. Em chưa thể xác nhận game đã xóa cược hoặc số điểm bị mất khi chưa có lịch sử giao dịch chính thức.";
   } else if (/(50 diem|25 diem|thieu diem|sai diem|khong duoc cong|khong nhan du)/.test(normalized)) {
