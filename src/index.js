@@ -436,7 +436,7 @@ async function handleAIChat(request, env, sessionId) {
   const foundShortDate = extractLatest(/(?:ngày\\s*(?:cược\\s*)?)?(\\d{1,2}[\\/.-]\\d{1,2})(?![\\/.-]\\d)/giu);
   const foundTime = extractLatest(/(?:giờ\\s*(?:đặt\\s*)?cược\\s*[:：]?\\s*)?(\\d{1,2}\\s*(?:h|:)\\s*\\d{2})/giu,1,value=>value.replace(/\\s+/g,"").replace("h",":"));
   const foundLotto = extractLatest(/(?:lô(?:\\s*tô|\\s*con)?|số\\s*cược)\\s*[:：-]?\\s*(\\d{1,2})\\b/giu,1,value=>value.padStart(2,"0"));
-  const foundPoints = extractLatest(/(?:số\\s*điểm|điểm\\s*(?:cược|đặt)?|đặt)\\s*[:：]?\\s*(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/giu);
+  const foundPoints = extractLatest(/(?:(?:số\\s*điểm|điểm\\s*(?:cược|đặt)?|đặt)\\s*[:：]?\\s*)?(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/giu);
   const mergedCaseMemory = {
     ticketCode: foundTicket || savedCaseMemory.ticketCode || "",
     betDate: foundFullDate || savedCaseMemory.betDate || (foundShortDate && savedCaseMemory.betDate ? savedCaseMemory.betDate : ""),
