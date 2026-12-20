@@ -449,6 +449,16 @@ async function handleAIChat(request, env, sessionId) {
     // ID số có thể được xác nhận bằng tin nhắn bot ở vài lượt trước, rồi khách mới gửi ảnh.
     // Giữ ID đã bắt được, không để nội dung tin nhắn sau ghi đè bằng chuỗi trống.
   }
+  // Bắt buộc xác nhận ID game/tên tài khoản trước mọi bước phân tích hoặc đối chiếu khiếu nại Lô Đề.
+  // Tên hiển thị lúc mở chat không được xem là ID tài khoản đã xác minh.
+  if (lotDeMode && !knownGameId) {
+    const reply = imageData
+      ? "Dạ, em đã nhận và lưu ảnh Anh/Chị vừa gửi trong đúng phiên chat. Trước khi nhân viên tiếp nhận và kiểm tra dữ liệu, Anh/Chị vui lòng cung cấp **ID game hoặc tên tài khoản/tên đăng nhập game** để xác định chính xác tài khoản. Hiện hồ sơ chưa được chuyển sang bước đối chiếu; Anh/Chị không cần gửi lại ảnh."
+      : "Dạ, trước khi nhân viên tiếp nhận và kiểm tra dữ liệu cược, Anh/Chị vui lòng cung cấp **ID game hoặc tên tài khoản/tên đăng nhập game**. Đây là thông tin bắt buộc để xác định đúng tài khoản. Em sẽ chưa phân tích hoặc kết luận dữ liệu vé/trả thưởng cho đến khi nhận được thông tin này ạ.";
+    return requestId
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_require_game_id_before_check")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_require_game_id_before_check");
+  }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
   // Menu selection is only a topic choice. Never inherit facts from an old case or hard-coded examples.
