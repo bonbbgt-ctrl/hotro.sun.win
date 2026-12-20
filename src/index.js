@@ -798,8 +798,7 @@ async function handleApi(request, env, url) {
     const name = String(body.name || "").trim().slice(0, 40);
     if (!name) return json({ error: "Vui lòng nhập tên hiển thị." }, 400);
     const sessionId = id();
-    // Tách từng thao tác ghi để tránh lỗi batch khiến phiên mới không được tạo;
-    // ghi log theo từng bước để xác định chính xác lỗi D1 nếu có.
+    // Theo dõi từng bước tạo phiên để không trả lỗi máy chủ chung chung.
     let createStage = "count_queue";
     try {
       const queueCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();
@@ -809,28 +808,29 @@ async function handleApi(request, env, url) {
       createStage = "insert_human_queue";
       await env.DB.prepare("INSERT INTO chat_human_queue(session_id,lucky,state) VALUES(?,?,'waiting')").bind(sessionId,lucky).run();
       createStage = "load_settings";
+      await settings(env.DB);
+      const opening = [
+        "Tốc độ vượt trội, bảo mật tối ưu – Tải và Bật App 1.1.1.1 để truy cập SUN.WIN",
+        "📌 Anh/Chị lưu ý, truy cập đúng SUN.WIN hoặc SUNWIN.ACCOUNTANT để tránh bị lừa đảo. LiveChat hỗ trợ 24/7 chỉ có tại trang chính hãng. Các trang giả mạo, lừa đảo sẽ KHÔNG có LiveChat.",
+        "🌟 SUN.WIN – Cổng game giải trí. Anh/Chị vui lòng chọn thông tin cần hỗ trợ:"
+      ];
+      for (const rawLine of opening) {
+        createStage = "insert_opening_message";
+        const line = normalizeRepeatedReply(rawLine).slice(0, 2000);
+        await env.DB.prepare(
+          "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=?)"
+        ).bind(sessionId, line, sessionId, line).run();
+      }
+      createStage = "load_opening_messages";
+      const openingMessages = await messages(env.DB, sessionId);
+      createStage = "load_queue_info";
+      const queueInfo = await getHumanQueueInfo(env.DB,sessionId);
+      return json({sessionId,queueNumber:queueInfo.position,queue:queueInfo,messages:openingMessages},201);
     } catch (error) {
       console.error("[SUNWIN_SESSION_CREATE]", JSON.stringify({stage:createStage,nameLength:name.length,errorName:error?.name||"Error",error:error?.message||String(error)}));
       await env.DB.prepare("DELETE FROM chat_sessions WHERE id=?").bind(sessionId).run().catch(()=>{});
-      return json({error:"Không thể tạo phiên chat do lỗi cơ sở dữ liệu.",code:"SESSION_CREATE_FAILED",stage:createStage},503);
+      return json({error:"Không thể bắt đầu phiên chat. Vui lòng thử lại.",code:"SESSION_CREATE_FAILED",stage:createStage},503);
     }
-    const s = await settings(env.DB);
-    const opening = [
-      "Tốc độ vượt trội, bảo mật tối ưu – Tải và Bật App 1.1.1.1 để truy cập SUN.WIN",
-      "📌 Anh/Chị lưu ý, truy cập đúng SUN.WIN hoặc SUNWIN.ACCOUNTANT để tránh bị lừa đảo. LiveChat hỗ trợ 24/7 chỉ có tại trang chính hãng. Các trang giả mạo, lừa đảo sẽ KHÔNG có LiveChat.",
-      "🌟 SUN.WIN – Cổng game giải trí. Anh/Chị vui lòng chọn thông tin cần hỗ trợ:"
-    ];
-    // Normalize every opening message before persistence and avoid inserting an
-    // identical opening body twice if session creation is retried.
-    for (const rawLine of opening) {
-      const line = normalizeRepeatedReply(rawLine).slice(0, 2000);
-      await env.DB.prepare(
-        "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=?)"
-      ).bind(sessionId, line, sessionId, line).run();
-    }
-    const openingMessages = await messages(env.DB, sessionId);
-    const queueInfo=await getHumanQueueInfo(env.DB,sessionId);
-    return json({sessionId,queueNumber:queueInfo.position,queue:queueInfo,messages:openingMessages},201);
   }
   const queueMatch=path.match(/^\/api\/session\/([\w-]+)\/queue$/);
   if(request.method==='GET'&&queueMatch){const info=await getHumanQueueInfo(env.DB,queueMatch[1]);return info.state==='not_queued'?json({error:'Không tìm thấy lượt hàng chờ.'},404):json(info);}
