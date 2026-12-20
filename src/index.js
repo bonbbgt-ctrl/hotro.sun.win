@@ -355,16 +355,16 @@ async function handleAIChat(request, env, sessionId) {
   await env.DB.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?,?,?)").bind(sessionId, "visitor", message).run();
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
   // Snapshot bền vững của đúng phiên hiện tại: ID khách đã trả lời, nội dung đã gửi và số ảnh đã lưu.
-  const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id ASC LIMIT 100").bind(sessionId).all();
-  const caseRows = caseRowsResult.results || [];
+  const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
+  const caseRows = (caseRowsResult.results || []).reverse();
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
-    const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\\*/g,"").trim();
-    const explicit=raw.match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*([a-z0-9_.-]{3,40})/i);
-    const badge=raw.match(/\\b(dinhvanthuy)(?:\\s*⚠?\\s*cần\\s*đối\\s*chiếu)?/i);
+    const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\*/g,"").trim();
+    const explicit=raw.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
+    const badge=raw.match(/\b(dinhvanthuy)(?:\s*⚠?\s*cần\s*đối\s*chiếu)?/i);
     const previousBot=String(caseRows[i-1]?.sender==="bot"?caseRows[i-1].body:"");
-    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\\s*ạ)?[.!]?$/i);
+    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
     if(explicit) knownGameId=explicit[1];
     else if(badge) knownGameId=badge[1];
     else if(plain && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=plain[1];
@@ -554,8 +554,8 @@ async function handleAIChat(request, env, sessionId) {
   }
   system.push("QUY TẮC CHỐT ĐỘ DÀI ƯU TIÊN CAO NHẤT: Mặc định 1-2 câu, tối đa 35 từ. Chỉ dùng bảng khi khách yêu cầu hoặc cần đối chiếu nhiều dòng. Không chào lại, không nhắc lại toàn bộ lời khách, không lặp phép tính, không thêm lời mời hỗ trợ chung chung. Khi khách đã xác nhận thông tin, chỉ xác nhận ngắn gọn và nêu bước tiếp theo; tuyệt đối không hỏi lại điều đã được trả lời.");
   if (lotDeMode) {
-    const recentCaseFacts = caseRows.filter(row=>row.sender==="visitor").slice(-18).map(row=>String(row.body||"").slice(0,900)).join("\\n");
-    system.push("TRẠNG THÁI ĐÃ LƯU CỦA PHIÊN NÀY: ID game đã xác nhận: "+(knownGameId||"chưa xác nhận")+". Số ảnh/tệp chứng từ đã lưu: "+savedAttachmentCount+". Các tin nhắn và nội dung OCR gần đây do khách cung cấp (chỉ là lời khách/đọc ảnh, chưa phải dữ liệu máy chủ):\\n"+recentCaseFacts.slice(0,6500)+". Hãy dùng lại các dữ kiện này, không yêu cầu khách nhập lại hoặc tải lại.");
+    const recentCaseFacts = caseRows.filter(row=>row.sender==="visitor").slice(-18).map(row=>String(row.body||"").slice(0,900)).join("\n");
+    system.push("TRẠNG THÁI ĐÃ LƯU CỦA PHIÊN NÀY: ID game đã xác nhận: "+(knownGameId||"chưa xác nhận")+". Số ảnh/tệp chứng từ đã lưu: "+savedAttachmentCount+". Các tin nhắn và nội dung OCR gần đây do khách cung cấp (chỉ là lời khách/đọc ảnh, chưa phải dữ liệu máy chủ):\n"+recentCaseFacts.slice(0,6500)+". Hãy dùng lại các dữ kiện này, không yêu cầu khách nhập lại hoặc tải lại.");
   }
   if (caseMemory?.memory_text) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
