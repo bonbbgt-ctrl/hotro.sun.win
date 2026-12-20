@@ -277,8 +277,7 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
     // tránh lặp một câu trả lời mặc định cho mọi tin nhắn trong phiên rà soát.
     return null;
   }
-  return requestId ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review") : persistAndRespond(env.DB, sessionId, reply, "identity_review");
-}
+  return requestId ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review") : persistAndRespond(env.DB, sessionId, reply, "identity_review");}
 
 async function completeAIRequest(db, requestId, sessionId, reply, route = null) {
   const beforeD1 = String(reply || "");
@@ -557,8 +556,7 @@ async function handleAIChat(request, env, sessionId) {
           resultLines+
           (complaintNumber ? "\nĐối chiếu lô "+complaintNumber+": "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện (0 lần).") : "\nKhách chưa nêu rõ số lô để đếm.")+
           "\nNguồn: "+draw.source_url+" | Đối chiếu: "+draw.cross_check_url+
-          "\nBảng kết quả công khai không thay thế dữ liệu vé cược hoặc giao dịch thanh toán.";
-      } else {
+          "\nBảng kết quả công khai không thay thế dữ liệu vé cược hoặc giao dịch thanh toán.";      } else {
         drawBlock = "Chưa có bảng kết quả đã lưu cho ngày "+drawDate+"; không tự tạo hoặc đoán kết quả.";
       }
     }
@@ -580,7 +578,7 @@ async function handleAIChat(request, env, sessionId) {
       "• Số điểm: "+(complaintPoints ? complaintPoints+" điểm" : "chưa được cung cấp")+"\n"+
       "• Mã vé: "+(ticketReference || "chưa được cung cấp")+"\n"+
       "• Số tiền đã nhận: "+(receivedAmount ? receivedAmount+"đ (theo khách báo)" : "chưa được cung cấp")+"\n\n"+
-      (drawDate ? drawBlock+"\n\n" : "")+
+      (drawDate && /(?:ngày\s*)?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}/i.test(message) ? drawBlock+"\n\n" : "")+
       "LƯU Ý: LiveChat chưa kết nối dữ liệu vé cược và lịch sử thanh toán nội bộ. Vì vậy không thể xác nhận vé hợp lệ hoặc kết luận khoản trả thưởng đúng/sai chỉ từ bảng kết quả công khai.\n\n"+
       (nextQuestion || "Thông tin đã được ghi nhận trong phiên này. Anh/Chị không cần gửi lại các dữ kiện đã cung cấp. Mã vé, nếu có, được dùng làm tham chiếu để nhân viên tra cứu đúng lượt cược.");
     return requestId
@@ -837,8 +835,7 @@ async function handleAIChat(request, env, sessionId) {
     let reply = typeof result === "string" ? result : (
       choice?.message?.content ??
       choice?.text ??
-      result?.response ??
-      result?.result?.response ??
+      result?.response ??      result?.result?.response ??
       result?.result?.choices?.[0]?.message?.content ??
       result?.output_text ??
       result?.generated_text ??
