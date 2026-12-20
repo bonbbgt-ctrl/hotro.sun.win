@@ -420,7 +420,45 @@ async function handleAIChat(request, env, sessionId) {
   // Snapshot bền vững của đúng phiên hiện tại: ID khách đã trả lời, nội dung đã gửi và số ảnh đã lưu.
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 200").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
-  const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
+  let visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
+
+  // Bộ nhớ hồ sơ cược bền vững theo session_id. account_key là khóa phiên của bảng
+  // chat_case_memory hiện hữu; tuyệt đối không dùng display_name làm khóa để tránh lẫn khách.
+  const memoryRow = await env.DB.prepare("SELECT memory_text FROM chat_case_memory WHERE account_key=? LIMIT 1").bind(sessionId).first();
+  let savedCaseMemory = {};
+  try { savedCaseMemory = JSON.parse(String(memoryRow?.memory_text || "{}")); } catch { savedCaseMemory = {}; }
+  const extractLatest = (regex, group = 1, transform = value => value) => {
+    const matches = [...visitorCaseText.matchAll(regex)];
+    return matches.length ? transform(matches[matches.length - 1][group]) : "";
+  };
+  const foundTicket = extractLatest(/mã\\s*(?:vé|cược|tham chiếu|giao dịch)\\s*(?:(?:là|đây là|đây|:|：)\\s*)?([A-Z0-9_-]{5,32})/giu);
+  const foundFullDate = extractLatest(/(?:ngày\\s*(?:cược\\s*)?)?(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4})/giu);
+  const foundShortDate = extractLatest(/(?:ngày\\s*(?:cược\\s*)?)?(\\d{1,2}[\\/.-]\\d{1,2})(?![\\/.-]\\d)/giu);
+  const foundTime = extractLatest(/(?:giờ\\s*(?:đặt\\s*)?cược\\s*[:：]?\\s*)?(\\d{1,2}\\s*(?:h|:)\\s*\\d{2})/giu,1,value=>value.replace(/\\s+/g,"").replace("h",":"));
+  const foundLotto = extractLatest(/(?:lô(?:\\s*tô|\\s*con)?|số\\s*cược)\\s*[:：-]?\\s*(\\d{1,2})\\b/giu,1,value=>value.padStart(2,"0"));
+  const foundPoints = extractLatest(/(?:số\\s*điểm|điểm\\s*(?:cược|đặt)?|đặt)\\s*[:：]?\\s*(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/giu);
+  const mergedCaseMemory = {
+    ticketCode: foundTicket || savedCaseMemory.ticketCode || "",
+    betDate: foundFullDate || savedCaseMemory.betDate || (foundShortDate && savedCaseMemory.betDate ? savedCaseMemory.betDate : ""),
+    betTime: foundTime || savedCaseMemory.betTime || "",
+    draw: "XSMB",
+    lottoNumber: foundLotto || savedCaseMemory.lottoNumber || "",
+    points: foundPoints || savedCaseMemory.points || "",
+    evidenceReceived: Boolean(savedCaseMemory.evidenceReceived || savedAttachmentCount > 0 || imageData),
+    updatedAt: new Date().toISOString()
+  };
+  await env.DB.prepare("INSERT INTO chat_case_memory(account_key,memory_text,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(account_key) DO UPDATE SET memory_text=excluded.memory_text,updated_at=datetime('now')")
+    .bind(sessionId,JSON.stringify(mergedCaseMemory)).run();
+  const memoryFacts = [
+    mergedCaseMemory.ticketCode ? "Mã vé: "+mergedCaseMemory.ticketCode : "",
+    mergedCaseMemory.betDate ? "Ngày cược: "+mergedCaseMemory.betDate : "",
+    mergedCaseMemory.betTime ? "Giờ cược: "+mergedCaseMemory.betTime : "",
+    mergedCaseMemory.draw || "",
+    mergedCaseMemory.lottoNumber ? "Lô: "+mergedCaseMemory.lottoNumber : "",
+    mergedCaseMemory.points ? "Số điểm: "+mergedCaseMemory.points+" điểm" : ""
+  ].filter(Boolean).join("; ");
+  if (memoryFacts) visitorCaseText += "\\n[HỒ SƠ ĐÃ GHI NHỚ RIÊNG PHIÊN NÀY — dữ liệu khách đã cung cấp, không hỏi lại: "+memoryFacts+"]";
+
   // Chỉ hiển thị bảng XSMB một lần trong phiên, kể cả khi khách bổ sung mã vé.
   const hasSentXSMBDrawTable = caseRows.some(row => row.sender === "bot" && /Kết quả XSMB ngày\s*\d{4}-\d{2}-\d{2}/i.test(String(row.body || "")));
   // Chỉ nhận mã vé có nhãn rõ ràng hoặc chuỗi mã viết HOA có cả chữ và số.
