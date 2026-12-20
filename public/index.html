@@ -222,7 +222,7 @@ function startQueuePolling(){stopQueuePolling();seenConversationMessageIds=new S
 function applyAgent(){
  $('#agentName').textContent=currentAgent.name;
  document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
- const presence=document.querySelector('#presence');if(presence){const online=Math.random()<0.68;presence.classList.toggle('away',!online);presence.textContent=online?'Trạng thái mô phỏng · Hỗ trợ tự động đang hoạt động':'Trạng thái mô phỏng · Nhân viên trực tiếp hiện vắng; trợ lý AI vẫn hoạt động';}
+ const presence=document.querySelector('#presence');if(presence){presence.classList.remove('away');presence.textContent='Trợ lý tự động đang hoạt động · Hàng chờ nhân viên cập nhật theo phiên thực tế';}
 }
 async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d}catch(error){if(error.name==='AbortError')throw Error('Yêu cầu xử lý quá thời gian. Anh/Chị không cần gửi lại ảnh; vui lòng nhắn tiếp nội dung cần hỗ trợ.');throw error}finally{clearTimeout(timeout)}}
 function renderBetHistory(body,container){
