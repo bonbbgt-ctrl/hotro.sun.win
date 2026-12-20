@@ -436,6 +436,18 @@ async function handleAIChat(request, env, sessionId) {
     }
   }
   const latestBotText = [...orderedHistory].reverse().find(item=>item.sender==="bot")?.body||"";
+  // Nếu bot vừa xin MÃ VÉ/MÃ CƯỢC hoặc GIỜ ĐẶT CƯỢC, mã chữ-số khách gửi
+  // phải được lưu là mã vé, không được nhầm thành ID game rồi hỏi lại.
+  const latestBotAskedBetReference = /(?:mã vé|mã cược|mã lệnh cược|giờ đặt cược)/i.test(latestBotText);
+  const cleanBetReference = String(message||"").normalize("NFKC").trim()
+    .replace(/^\s*(?:mã\s*(?:vé|cược)\s*[:：]?\s*)/i,"")
+    .replace(/[.!?。]+$/g,"").trim();
+  const looksLikeBetReference = /^[a-z0-9-]{5,24}$/i.test(cleanBetReference)
+    && /[a-z]/i.test(cleanBetReference) && /\d/.test(cleanBetReference);
+  if (lotDeMode && latestBotAskedBetReference && looksLikeBetReference) {
+    const reply = "Dạ, em đã ghi nhận **mã vé " + cleanBetReference + "** cho khiếu nại lô 09. Anh/Chị không cần gửi lại mã này. Mã mới chỉ được ghi nhận trong cuộc trò chuyện; hiện chưa có kết nối dữ liệu vé/trả thưởng để xác nhận nguyên nhân khoản thanh toán.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_bet_reference") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_bet_reference");
+  }
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
   const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
