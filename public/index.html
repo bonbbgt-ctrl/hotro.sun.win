@@ -206,7 +206,7 @@ const topHeader=document.querySelector('.topbar');
 contentScroller.addEventListener('scroll',()=>{
  topHeader.classList.toggle('compact',contentScroller.scrollTop>12);
 },{passive:true});
-let sessionId=null,config={};
+let sessionId=null,config={},queuePollTimer=null;
 const agentProfiles=[
  {name:'Ngọc',avatar:'https://tse1.explicit.bing.net/th/id/OIP.k7lNFG4cdHoqKEfYMqj3ggHaFj?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'},
  {name:'Minh Anh',avatar:'https://photo-baomoi.bmcdn.me/w700_r1/2024_05_08_180_49042189/b1b750ec9ba072fe2bb1.jpg'},
@@ -214,6 +214,9 @@ const agentProfiles=[
  {name:'Lan',avatar:'https://static.thairath.co.th/media/Dtbezn3nNUxytg04ayx5qwUilW78QRgvq6rD5RCItYET4C.jpg'}
 ];
 let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
+function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;}
+async function refreshHumanQueue(){if(!sessionId)return;try{const q=await api('/api/session/'+sessionId+'/queue');const box=$('#queue');if(q.state==='waiting'){box.classList.remove('hidden');box.innerHTML='<b>🎟️ HÀNG CHỜ HỖ TRỢ TRỰC TIẾP</b><br>Vị trí của bạn: <b>#'+q.position+'</b> · Đang chờ: <b>'+q.waiting+'</b> khách'+(q.lucky?'<br>🍀 Bạn được ưu tiên may mắn!':'')+'<br><small>Vị trí cập nhật theo lượt chờ thực tế. Trợ lý tự động vẫn hỗ trợ trong lúc chờ.</small>';}else if(q.state==='assigned'){box.classList.remove('hidden');box.textContent='🎉 Đã đến lượt! Nhân viên '+(q.assignedTo||'hỗ trợ')+' đã nhận phiên của bạn.';}else if(q.state==='closed'){box.classList.remove('hidden');box.textContent='Phiên chờ hỗ trợ trực tiếp đã kết thúc.';}}catch(e){console.warn('[SUNWIN_QUEUE]',e.message);}}
+function startQueuePolling(){stopQueuePolling();refreshHumanQueue();queuePollTimer=setInterval(refreshHumanQueue,12000);}
 function applyAgent(){
  $('#agentName').textContent=currentAgent.name;
  document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
@@ -623,6 +626,7 @@ async function startNewChat(){
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
   clearChatInactivity();
   sessionId=d.sessionId;
+  startQueuePolling();
   chatEnded=false;
   aiReplyQueue=[];
   aiReplyBusy=false;
@@ -666,7 +670,7 @@ $('#start').onclick=async()=>{
  $('#start').disabled=true;
  try{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
-  sessionId=d.sessionId;chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.add('hidden');
+  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
   const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Vui lòng cung cấp tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);
   const existingMessages=d.messages||[];renderMessages(existingMessages);$('#thread').prepend(visitorCard);$('#content').scrollTop=$('#content').scrollHeight;
   // Backend là nguồn duy nhất tạo/lưu lời chào mở đầu trong D1.
@@ -790,8 +794,8 @@ $('#message').addEventListener('click',()=>{if(sessionId&&!chatEnded){$('#messag
 $('#message').addEventListener('input',restartQuickIdle);
 $('#message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#composer').requestSubmit()}});
 $('#message').addEventListener('keydown',restartQuickIdle);
-$('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];aiReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');sessionId=null}else history.back()};
+$('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];aiReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else history.back()};
 $('#more').onclick=()=>alert(currentAgent.name+' · Trợ lý AI SUN.WIN. Cuộc trò chuyện được hỗ trợ tự động, không phải nhân viên trực tiếp.');
-$('#close').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');sessionId=null}else{$('#welcome').classList.remove('hidden')}};
+$('#close').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else{$('#welcome').classList.remove('hidden')}};
 boot();
 </script></body></html>
