@@ -525,7 +525,7 @@ async function handleAIChat(request, env, sessionId) {
       "• Số điểm: 50 điểm\n"+
       "• Số tiền đã nhận (theo khách báo): 2.475.000đ\n\n"+
       drawBlock+"\n\n"+
-      "KẾT QUẢ ĐỐI CHIẾU: "+(drawDate ? "Bảng kết quả công khai đã được tra cứu." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
+      "KẾT QUẢ ĐỐI CHIẾU: "+(drawDate ? "Đã tra cứu bảng người dùng cung cấp." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
       "Mã vé: "+(ticketReference || "Chưa được cung cấp trong phiên chat này.")+"\n\n"+
       "LƯU Ý: LiveChat hiện chưa kết nối dữ liệu vé cược và lịch sử thanh toán của SUN.WIN. Vì vậy chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả xổ số không thay thế việc kiểm tra vé và giao dịch.\n\n"+
       "Bước tiếp theo: Anh/Chị gửi ảnh trang Chi tiết cược hoặc mã vé để bộ phận có thẩm quyền đối chiếu. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.";
