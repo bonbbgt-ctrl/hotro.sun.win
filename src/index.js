@@ -474,7 +474,7 @@ async function handleAIChat(request, env, sessionId) {
 
   // Khiếu nại trả thưởng Lô Đề: ghi nhận đúng dữ kiện khách vừa nêu,
   // không tự kết luận trúng/thua hoặc suy ra số tiền đáng lẽ được trả.
-  const payoutHalfComplaint = /(?:khiếu nại|khiếu nại|trả\s*(?:có|được)?\s*(?:một\s*)?nửa|chỉ\s*(?:được\s*)?trả\s*(?:một\s*)?nửa|trả\s*thiếu|thiếu\s*tiền\s*trả|không\s*trả\s*đủ)/i.test(message);
+  const payoutHalfComplaint = /(?:khiếu\s*(?:nại|lại)|trả\s*(?:có|được)?\s*(?:(?:một|1)\s*)?nửa|chỉ\s*(?:được\s*)?trả\s*(?:(?:một|1)\s*)?nửa|trả\s*thiếu|thiếu\s*tiền\s*trả|không\s*trả\s*đủ|trả\s*50\s*%)/i.test(message);
   if (!imageData && lotDeMode && payoutHalfComplaint &&
       /(?:lô|số)\s*0?9\b/i.test(visitorCaseText) &&
       /\b50\s*điểm\b/i.test(visitorCaseText)) {
