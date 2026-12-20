@@ -452,13 +452,18 @@ function flowChoices(items){showQuick(items.map(item=>[item[0],item[1],async()=>
 let withdrawalConversationActive=false;
 let lotDeModeActive=false;
 let withdrawalTypingTimer=null;
+let typingStageTimer=null;
+let lotDeReviewActive=false;
+let lotDeReviewStage=0;
 let withdrawalReplyBusy=false;
 let withdrawalReplyQueue=[];
 let withdrawalReplyIndex=0;
+const lotDeReviewStages=['Đang tiếp nhận ID game','Đang rà soát thông tin tài khoản','Đang đối chiếu lịch sử cược đã cung cấp','Đang xem chi tiết lệnh cược','Đang rà soát thông tin nạp tiền đã cung cấp','Đang tổng hợp nội dung cần xác minh'];
 function typingStatusFor(message){
  const q=keyOf(message||'');
- if(withdrawalConversationActive&&/(lo |diem|c uoc|cuoc|tra thuong|nhan duoc|2475|4950|99 000|ve cuoc)/.test(q))return 'Đang kiểm tra thông tin ID tài khoản';
- if(withdrawalConversationActive&&/(rut tien|rut|ngan hang|vi|giao dich|chuyen khoan)/.test(q))return 'Đang kiểm tra yêu cầu rút tiền';
+ if(lotDeReviewActive)return lotDeReviewStages[lotDeReviewStage%lotDeReviewStages.length];
+ if(withdrawalConversationActive&&/(lo |diem|c uoc|cuoc|tra thuong|nhan duoc|2475|4950|99 000|ve cuoc)/.test(q))return 'Đang rà soát thông tin khiếu nại';
+ if(withdrawalConversationActive&&/(rut tien|rut|ngan hang|vi|giao dich|chuyen khoan)/.test(q))return 'Đang xem thông tin yêu cầu rút tiền';
  if(withdrawalConversationActive)return 'Đang xem nội dung Anh/Chị cung cấp';
  return currentAgent.name+' đang nhập';
 }
@@ -468,8 +473,9 @@ function showTyping(status){
  const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;
  const bubble=document.createElement('div');bubble.className='typing-bubble';bubble.innerHTML='<span></span><span></span><span></span><small></small>';bubble.querySelector('small').textContent=status||currentAgent.name+' đang nhập';
  row.append(avatar,bubble);$('#thread').append(row);$('#content').scrollTop=$('#content').scrollHeight;
+ if(lotDeReviewActive){clearInterval(typingStageTimer);typingStageTimer=setInterval(()=>{if(!lotDeReviewActive||!document.getElementById('withdrawal-typing'))return;lotDeReviewStage=(lotDeReviewStage+1)%lotDeReviewStages.length;const small=document.querySelector('#withdrawal-typing .typing-bubble small');if(small)small.textContent=lotDeReviewStages[lotDeReviewStage];},2600);}
 }
-function removeTyping(){const el=document.getElementById('withdrawal-typing');if(el)el.remove()}
+function removeTyping(){clearInterval(typingStageTimer);typingStageTimer=null;const el=document.getElementById('withdrawal-typing');if(el)el.remove()}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 function humanTypingDelay(message){const words=String(message||'').trim().split(/\s+/).filter(Boolean).length;return Math.min(12000,Math.max(900,words*230))}
 async function typeBotMessage(message,delay){showTyping();await wait(delay||humanTypingDelay(message));removeTyping();if(sessionId)localMessage(message)}
@@ -673,7 +679,7 @@ $('#start').onclick=async()=>{
  $('#start').disabled=true;
  try{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
-  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
+  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;lotDeReviewActive=false;lotDeReviewStage=0;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
   const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Vui lòng cung cấp tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);
   const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#thread').prepend(visitorCard);$('#content').scrollTop=$('#content').scrollHeight;
   // Backend là nguồn duy nhất tạo/lưu lời chào mở đầu trong D1.
@@ -721,6 +727,8 @@ async function processAIQueue(){
   while(aiReplyQueue.length&&sessionId===processingSessionId){
    const queued=aiReplyQueue.shift();
    const value=queued.text;
+    const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(String(value||'').trim());
+    if(lotDeModeActive&&loginAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
    $('#content').scrollTop=$('#content').scrollHeight;
    // Đợi ngẫu nhiên trước khi đánh dấu đã đọc; sau khi hiện Đã đọc, chờ đủ 4 giây mới phản hồi.
