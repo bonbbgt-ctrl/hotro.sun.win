@@ -503,7 +503,7 @@ async function handleAIChat(request, env, sessionId) {
   }
   // Trả lời trạng thái khiếu nại dựa trên hồ sơ đã có; không hỏi lại giờ/mã vé/ảnh/ID.
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
-  const asksForBetResult = /(?:kết quả|ket qua).{0,45}(?:ngày|xsmb|đâu|ở đâu|có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|ra số nào|(?:có|xuất hiện|về)\s*\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\d+\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\d+\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
+  const asksForBetResult = /(?:có|đã có|ra)\\s*(?:kết quả|ket qua)\\s*(?:chưa|chưa ạ|chưa vậy)?|(?:kết quả|ket qua).{0,45}(?:ngày|xsmb|đâu|ở đâu|có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|ra số nào|(?:có|xuất hiện|về)\\s*\\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\\d+\\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\\d+\\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
   if (!imageData && lotDeMode && asksForBetResult && (knownGameId || savedAttachmentCount > 0 || visitorCaseText.length > 0)) {
     const providedFacts = visitorCaseText.replace(/\s+/g, " ").trim().slice(0, 420);
     const dateMatch = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?/i);
@@ -711,6 +711,14 @@ async function handleAIChat(request, env, sessionId) {
     }
   }
   const latestBotText = [...orderedHistory].reverse().find(item=>item.sender==="bot")?.body||"";
+  // Lưu câu trả lời số điểm theo đúng câu hỏi bot vừa đặt; không để AI phủ nhận dữ kiện khách vừa xác nhận.
+  const latestAskedPoints = /(?:số điểm|bao nhiêu điểm|điểm đã đặt)/i.test(latestBotText);
+  const suppliedPoints = String(message||"").normalize("NFKC").trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:điểm)?\s*ạ?[.!]?$/i);
+  if (lotDeMode && latestAskedPoints && suppliedPoints) {
+    const points = suppliedPoints[1].replace(",", ".");
+    const reply = "Dạ, em đã ghi nhận **"+points+" điểm** cho lượt lô đã nêu trong phiên chat. Em giữ nguyên thông tin này, không tự sửa hoặc hỏi lại. Hiện chưa có bản ghi vé và giao dịch trả thưởng nội bộ để xác nhận khoản thanh toán.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_confirmed_points") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_confirmed_points");
+  }
   // Nếu bot vừa xin MÃ VÉ/MÃ CƯỢC hoặc GIỜ ĐẶT CƯỢC, mã chữ-số khách gửi
   // phải được lưu là mã vé, không được nhầm thành ID game rồi hỏi lại.
   const latestBotAskedBetReference = /(?:mã vé|mã cược|mã lệnh cược|giờ đặt cược)/i.test(latestBotText);
@@ -730,9 +738,14 @@ async function handleAIChat(request, env, sessionId) {
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
-    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "353867322";
+    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\D/g,"") === "353867322";
     const warningBadge = isReviewIdentity ? " **⚠ CẦN ĐỐI CHIẾU**" : "";
-    const reply = "Dạ, em đã ghi nhận tài khoản **" + cleanLoginReply + "**" + warningBadge + ". Anh/Chị không cần cung cấp lại ID này; em sẽ tiếp nhận thông tin cược lô 09, 50 điểm và mã vé đã gửi. Huy hiệu là dấu hiệu cần nhân viên rà soát, không phải kết luận tài khoản vi phạm.";
+    const knownNumber = visitorCaseText.match(/(?:lô(?:\\s*con)?|số)\\s*[:：-]?\\s*(\\d{1,2})\\b/i)?.[1] || "";
+    const knownPoints = visitorCaseText.match(/\\b(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/i)?.[1] || "";
+    const knownTicket = ticketReference ? " và mã vé **"+ticketReference+"**" : "";
+    const knownBet = knownNumber ? " lô "+String(knownNumber).padStart(2,"0") : " nội dung cược";
+    const knownStake = knownPoints ? ", "+knownPoints+" điểm" : "";
+    const reply = "Dạ, em đã ghi nhận ID game **" + cleanLoginReply + "**" + warningBadge + " cho"+knownBet+knownStake+knownTicket+". Huy hiệu chỉ đánh dấu cần đối chiếu, không phải kết luận tài khoản vi phạm. Em sẽ không tự xác nhận kết quả trả thưởng khi chưa có dữ liệu vé và giao dịch nội bộ.";
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");
   }
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
