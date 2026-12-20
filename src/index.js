@@ -676,7 +676,7 @@ async function handleAIChat(request, env, sessionId) {
   // đã nhận chứng từ, giữ nguyên dữ kiện khách nêu và chỉ hỏi một thông tin bằng chữ.
   if (imageData) {
     const priorImages = await env.DB.prepare(
-      "SELECT COUNT(*) AS total FROM chat_messages WHERE session_id=? AND sender='visitor' AND body LIKE '%[Nội dung ảnh được AI thị giác đọc:%'"
+      "SELECT COUNT(*) AS total FROM chat_messages WHERE session_id=? AND sender='visitor' AND instr(body, '[Nội dung ảnh được AI thị giác đọc:') > 0"
     ).bind(sessionId).first();
     const recentContext = await env.DB.prepare(
       "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 18"
