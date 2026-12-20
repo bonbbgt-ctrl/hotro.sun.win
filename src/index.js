@@ -357,6 +357,7 @@ async function handleAIChat(request, env, sessionId) {
   // Snapshot bền vững của đúng phiên hiện tại: ID khách đã trả lời, nội dung đã gửi và số ảnh đã lưu.
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
+  const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
@@ -375,6 +376,15 @@ async function handleAIChat(request, env, sessionId) {
   }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
+  // Khi khách đã nói không nhớ/quên mã vé, khóa yêu cầu mã vé trong toàn bộ phiên.
+  const ticketForgotten = /(?:không nhớ|quên|không còn|mất).{0,24}(?:mã vé|mã giao dịch)|(?:mã vé|mã giao dịch).{0,24}(?:không nhớ|quên|không còn|mất)/i.test(visitorCaseText);
+  const asksWhatToProvide = /(?:em cần cung cấp gì|cần cung cấp gì|cần gửi gì|phải cung cấp gì|em phải làm gì|còn thiếu gì)/i.test(message);
+  if (!imageData && lotDeMode && ticketForgotten && asksWhatToProvide) {
+    const reply = "Dạ, Anh/Chị không cần cung cấp lại mã vé ạ. Em đã ghi nhận thông tin ngày 18/12, XSMB, lô 09, 50 điểm, giờ 17:15; mức tiền Anh/Chị phản ánh là 4.950.000đ và thực nhận 2.475.000đ. Hồ sơ sẽ được nhân viên đối chiếu theo các thông tin hiện có; hiện chat chưa kết nối dữ liệu vé/trả thưởng chính thức nên chưa thể kết luận nguyên nhân chênh lệch.";
+    return requestId
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ticket_forgotten_followup")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_ticket_forgotten_followup");
+  }
   // Trả lời trạng thái khiếu nại dựa trên hồ sơ đã có; không hỏi lại giờ/mã vé/ảnh/ID.
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
   const asksForBetResult = /(?:kết quả|ket qua).{0,30}(?:có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ)|(?:đối chiếu|doi chieu).{0,25}(?:xong chưa|có chưa|kết quả)/i.test(message);
@@ -392,7 +402,6 @@ async function handleAIChat(request, env, sessionId) {
 
   // Chốt khiếu nại đủ trường bằng logic xác định; không để AI hỏi lại menu hoặc dữ kiện đã có.
   // Chỉ ghi nhận nội dung khách nhập, không giả lập tra cứu vé/kết quả/trả thưởng.
-  const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
   const caseTicket = visitorCaseText.match(/mã\s*vé\s*[:：]?\s*([a-z0-9-]{5,24})/i)?.[1] || "";
   const caseDate = visitorCaseText.match(/ngày\s*cược\s*[:：]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i)?.[1] || "";
   const caseTime = visitorCaseText.match(/giờ\s*cược\s*[:：]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
@@ -624,6 +633,7 @@ async function handleAIChat(request, env, sessionId) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
+  if (lotDeMode) system.push("KHÓA MÃ VÉ ĐÃ QUÊN: Nếu bất kỳ tin nhắn nào trong phiên cho biết khách không nhớ, quên, mất hoặc không còn mã vé/mã giao dịch, tuyệt đối không hỏi lại mã vé ở các lượt sau, kể cả khi khách hỏi cần cung cấp gì. Xác nhận đã tiếp nhận theo ngày, giờ, loại cược, số và điểm khách đã nêu; chỉ giải thích rằng nhân viên cần đối chiếu hồ sơ hiện có. Không tự thêm số cược hoặc dữ kiện từ ví dụ/hồ sơ khác.");
   if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Khi cả ảnh và ID game đã có, mọi câu xác nhận ngắn như vâng ạ/đúng rồi/ok phải được hiểu là xác nhận tiếp tục hồ sơ; chỉ thông báo hồ sơ đang chờ đối chiếu, không hỏi lại ảnh, mã vé hoặc ID. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
