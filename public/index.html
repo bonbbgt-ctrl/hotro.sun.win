@@ -359,7 +359,8 @@ function renderXsmbResultMessage(body,container){
  if(start<0)return false;
  const before=source.slice(0,start).trimEnd();
  let after="";
- const compareAt=source.indexOf("ĐỐI CHIẾU KẾT QUẢ XSMB:",start);
+ const compareMatch=source.slice(start).match(/(?:ĐỐI CHIẾU KẾT QUẢ XSMB:|Đối chiếu lô\s+\d{2}:)/i);
+ const compareAt=compareMatch?start+compareMatch.index:-1;
  if(compareAt>=0)after=source.slice(compareAt).trim();
  else{const note=source.slice(start).match(/(Kết quả quay chỉ xác nhận[\s\S]*)$/i);if(note)after=note[1].trim();}
  if(before)appendSafeChatText(container,before+"\n\n");
