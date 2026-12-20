@@ -40,12 +40,15 @@ jobs:
           const backend = fs.readFileSync('src/index.js', 'utf8');
           const frontend = fs.readFileSync('public/index.html', 'utf8');
           const tests = [
-            ['session-scoped generic ticket capture', backend.includes('ticketReferenceMatch = visitorCaseText.match')],
+            ['session-scoped generic ticket capture', backend.includes('ticketReferenceMatches = [...visitorCaseText.matchAll') && backend.includes('strictTicketMatches')],
             ['two-digit lotto selection regex', /selectedTwoDigitLotto = \/\^\(\?:lô\\s\*/.test(backend)],
             ['no hardcoded historical draw prompt', !backend.includes('KẾT QUẢ XSMB NGÀY 18/12/2026')],
             ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 100')],
             ['short what-is-needed route', backend.includes('lot_de_what_is_needed_with_ticket')],
             ['half-payout complaint remains active across messages in the same session', backend.includes('payoutComplaintInSession')],
+            ['latest explicitly labelled ticket code replaces an earlier false match', backend.includes('ticketReferenceMatches.length - 1')],
+            ['ticket code must contain both letters and digits when unlabelled', backend.includes('(?=[A-Z0-9_-]*[A-Z])(?=[A-Z0-9_-]*\\d)')],
+            ['17h15 bet time is recognized', backend.includes('const timeMatch = visitorCaseText.match') && backend.includes('complaintTime')],
             ['complaint does not assume 50 points or a fixed payout amount', !backend.includes('Số điểm: 50 điểm') && !backend.includes('2.475.000đ trả thiếu')],
             ['result query accepts date and XSMB', backend.includes('(?:ngày|xsmb|đâu|ở đâu')],
             ['date-only draw lookup', backend.includes('if (lotteryDate) {')],
