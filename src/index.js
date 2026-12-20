@@ -514,17 +514,24 @@ async function handleAIChat(request, env, sessionId) {
   const normalizedCurrentMessage = normalizeReviewText(message);
 
 
-  // Khiếu nại trả thưởng Lô Đề: ghi nhận đúng dữ kiện khách vừa nêu,
-  // không tự kết luận trúng/thua hoặc suy ra số tiền đáng lẽ được trả.
-  const payoutHalfComplaint = /(?:khiếu\s*(?:nại|lại)|trả\s*(?:có|được)?\s*(?:(?:một|1)\s*)?nửa|chỉ\s*(?:được\s*)?trả\s*(?:(?:một|1)\s*)?nửa|trả\s*thiếu|thiếu\s*tiền\s*trả|không\s*trả\s*đủ|trả\s*thưởng\s*không\s*đủ|không\s*đủ\s*(?:tiền|điểm).{0,20}(?:trả|thưởng)|nhận\s*được.{0,35}(?:yêu\s*cầu|xem\s*xét)|trả\s*50\s*%)/i.test(message);
-  if (!imageData && lotDeMode && payoutHalfComplaint &&
-      /(?:lô(?:\s*con)?|số)\s*0?9\b/i.test(visitorCaseText) &&
-      /\b50\s*điểm\b/i.test(visitorCaseText)) {
-    const complaintDate = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i)?.[1] || "";
-    const complaintNumber = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*0?9\b/i)?.[0]?.replace(/\s+/g," ") || "lô 09";
-    const dateParts = complaintDate.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
-    const drawDate = dateParts ? dateParts[3]+"-"+dateParts[2].padStart(2,"0")+"-"+dateParts[1].padStart(2,"0") : "";
-    let drawBlock = "Chưa tìm thấy bảng kết quả đã lưu cho ngày cược; em không tự tạo hoặc đoán kết quả.";
+  // Khiếu nại trả thưởng: nhận diện từ toàn bộ tin nhắn khách trong đúng phiên,
+  // không đòi đủ 50 điểm/mã vé mới kích hoạt và tuyệt đối không gán dữ liệu mẫu cũ.
+  const payoutHalfComplaint = /(?:khiếu\s*(?:nại|lại)|(?:sao|tại\s*sao).{0,35}trả.{0,35}(?:(?:một|1)\s*nửa|50\s*%|một\s*phần)|trả.{0,35}(?:(?:một|1)\s*nửa|50\s*%)|(?:nhận|được\s*nhận).{0,35}(?:(?:một|1)\s*nửa|50\s*%)|trả\s*thiếu|thiếu\s*tiền\s*trả|không\s*trả\s*đủ|trả\s*thưởng\s*không\s*đủ)/i.test(message);
+  const payoutComplaintInSession = /(?:khiếu\s*(?:nại|lại)|(?:sao|tại\s*sao).{0,45}trả.{0,45}(?:(?:một|1)\s*nửa|50\s*%|một\s*phần)|trả.{0,35}(?:(?:một|1)\s*nửa|50\s*%)|(?:nhận|được\s*nhận).{0,35}(?:(?:một|1)\s*nửa|50\s*%)|trả\s*thiếu|thiếu\s*tiền\s*trả|không\s*trả\s*đủ|trả\s*thưởng\s*không\s*đủ)/i.test(visitorCaseText);
+  if (!imageData && lotDeMode && (payoutHalfComplaint || payoutComplaintInSession)) {
+    const fullDateMatch = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i);
+    const shortDateMatch = visitorCaseText.match(/\bngày\s*(\d{1,2})\b/i);
+    const numberMatch = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{1,2})\b/i);
+    const pointsMatch = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i);
+    const receivedAmountMatch = visitorCaseText.match(/(?:đã\s*nhận|nhận\s*được|được\s*trả|trả)\s*(?:là\s*)?(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|đồng)/i);
+    const complaintDate = fullDateMatch ? fullDateMatch[0].replace(/^ngày\s*/i,"") : "";
+    const complaintNumber = numberMatch ? String(numberMatch[1]).padStart(2,"0") : "";
+    const complaintPoints = pointsMatch?.[1] || "";
+    const receivedAmount = receivedAmountMatch?.[1] || "";
+    const drawDate = fullDateMatch
+      ? fullDateMatch[3]+"-"+fullDateMatch[2].padStart(2,"0")+"-"+fullDateMatch[1].padStart(2,"0")
+      : "";
+    let drawBlock = "Chưa thể tra cứu bảng kết quả vì ngày khách cung cấp chưa đủ ngày/tháng/năm.";
     if (drawDate) {
       const draw = await env.DB.prepare("SELECT id,draw_date,station,source_name,source_url,cross_check_url FROM lottery_draws WHERE region='MB' AND draw_date=?").bind(drawDate).first();
       if (draw) {
@@ -534,35 +541,43 @@ async function handleAIChat(request, env, sessionId) {
           if (!grouped.has(row.prize_name)) grouped.set(row.prize_name, []);
           grouped.get(row.prize_name).push(row.result_number);
         }
-        // Đếm trực tiếp từ hai chữ số cuối của từng kết quả gốc,
-        // không phụ thuộc cột last_two có thể bị lưu sai hoặc cũ.
-        const hits = (resultRows.results || []).filter(row => {
+        const hits = complaintNumber ? (resultRows.results || []).filter(row => {
           const digits = String(row.result_number ?? "").replace(/\D/g,"");
-          return digits.length > 0 && digits.slice(-2).padStart(2,"0") === "09";
-        });
+          return digits.length > 0 && digits.slice(-2).padStart(2,"0") === complaintNumber;
+        }) : [];
         const resultLines = [...grouped.entries()].map(([prize,nums])=>prize+": "+nums.join(" – ")).join("\n");
         drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (miền "+draw.station+") — "+draw.source_name+":\n"+
           resultLines+
-          "\nĐối chiếu lô 09: "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện (0 lần).")+
-          "\nNguồn: Kết quả công khai đã đối chiếu chéo; đây không phải dữ liệu vé cược hoặc thanh toán.";
+          (complaintNumber ? "\nĐối chiếu lô "+complaintNumber+": "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện (0 lần).") : "\nKhách chưa nêu rõ số lô để đếm.")+
+          "\nNguồn: "+draw.source_url+" | Đối chiếu: "+draw.cross_check_url+
+          "\nBảng kết quả công khai không thay thế dữ liệu vé cược hoặc giao dịch thanh toán.";
+      } else {
+        drawBlock = "Chưa có bảng kết quả đã lưu cho ngày "+drawDate+"; không tự tạo hoặc đoán kết quả.";
       }
     }
-    const ticketLabel = ticketReference ? "**"+ticketReference+"**" : "chưa có mã vé/mã tham chiếu trong phiên chat này";
-    const reply = "ĐÃ TIẾP NHẬN KHIẾU NẠI TRẢ THƯỞNG\n\n"+
-      "Thông tin khách cung cấp:\n"+
-      "• Ngày: "+(complaintDate || "chưa xác định")+"\n"+
+    let nextQuestion = "";
+    if (!fullDateMatch) {
+      nextQuestion = "Anh/Chị xác nhận giúp em ngày 18 là ngày/tháng/năm nào ạ? Em đã ghi nhận "+(complaintNumber ? "lô "+complaintNumber : "nội dung lô đề")+(ticketReference ? " và mã vé "+ticketReference : "")+".";
+    } else if (!complaintNumber) {
+      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+". Anh/Chị cho em biết chính xác con lô cần đối chiếu là số nào ạ?";
+    } else if (!complaintPoints) {
+      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+", lô "+complaintNumber+(ticketReference ? " và mã vé "+ticketReference : "")+". Anh/Chị cho em biết số điểm đã đặt cho lô "+complaintNumber+" là bao nhiêu ạ?";
+    } else if (!ticketReference) {
+      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+", lô "+complaintNumber+", "+complaintPoints+" điểm"+(receivedAmount ? " và số tiền Anh/Chị báo đã nhận "+receivedAmount+"đ" : "")+". Nếu còn, Anh/Chị gửi mã vé của đúng lượt cược để gắn vào hồ sơ; không cần gửi lại các thông tin trên.";
+    }
+    const summary = "ĐÃ TIẾP NHẬN KHIẾU NẠI TRẢ THƯỞNG\n\n"+
+      "• Ngày khách cung cấp: "+(complaintDate || (shortDateMatch ? "ngày "+shortDateMatch[1]+" (chưa rõ tháng/năm)" : "chưa xác định"))+"\n"+
       "• Trò chơi/đài: XSMB\n"+
-      "• Lựa chọn: "+complaintNumber+"\n"+
-      "• Số điểm: 50 điểm\n"+
-      "• Số tiền đã nhận (theo khách báo): 2.475.000đ\n\n"+
-      drawBlock+"\n\n"+
-      "ĐỐI CHIẾU KẾT QUẢ XSMB: "+(drawDate ? "Đã tra cứu bảng kết quả công khai và đếm từ 27 kết quả." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
-      "Mã vé: "+(ticketReference || "Chưa được cung cấp trong phiên chat này.")+"\n\n"+
-      "LƯU Ý: LiveChat hiện chưa kết nối dữ liệu vé cược và lịch sử thanh toán của SUN.WIN. Vì vậy chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả xổ số không thay thế việc kiểm tra vé và giao dịch.\n\n"+
-      (ticketReference ? "Mã vé **"+ticketReference+"** đã được ghi nhận; Anh/Chị không cần gửi lại. Để kết luận cần đối chiếu bản ghi vé và giao dịch trả thưởng nội bộ." : "Bước tiếp theo: Anh/Chị cung cấp mã vé hoặc ảnh trang Chi tiết cược để nhận diện đúng lượt cược. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.");
+      "• Lô: "+(complaintNumber || "chưa xác định")+"\n"+
+      "• Số điểm: "+(complaintPoints ? complaintPoints+" điểm" : "chưa được cung cấp")+"\n"+
+      "• Mã vé: "+(ticketReference || "chưa được cung cấp")+"\n"+
+      "• Số tiền đã nhận: "+(receivedAmount ? receivedAmount+"đ (theo khách báo)" : "chưa được cung cấp")+"\n\n"+
+      (drawDate ? drawBlock+"\n\n" : "")+
+      "LƯU Ý: LiveChat chưa kết nối dữ liệu vé cược và lịch sử thanh toán nội bộ. Vì vậy không thể xác nhận vé hợp lệ hoặc kết luận khoản trả thưởng đúng/sai chỉ từ bảng kết quả công khai.\n\n"+
+      (nextQuestion || "Thông tin đã được ghi nhận trong phiên này. Anh/Chị không cần gửi lại các dữ kiện đã cung cấp. Mã vé, nếu có, được dùng làm tham chiếu để nhân viên tra cứu đúng lượt cược.");
     return requestId
-      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_half_payout_complaint_with_draw")
-      : persistAndRespond(env.DB,sessionId,reply,"lot_de_half_payout_complaint_with_draw");
+      ? completeAIRequest(env.DB,requestId,sessionId,summary,"lot_de_payout_complaint_session_followup")
+      : persistAndRespond(env.DB,sessionId,summary,"lot_de_payout_complaint_session_followup");
   }
 
   // Chốt khiếu nại đủ trường bằng logic xác định; không để AI hỏi lại menu hoặc dữ kiện đã có.
