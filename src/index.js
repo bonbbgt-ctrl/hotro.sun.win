@@ -14,6 +14,8 @@ async function ensureSchema(db) {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`).run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_human_queue (session_id TEXT PRIMARY KEY,lucky INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL DEFAULT 'waiting',assigned_to TEXT,created_at TEXT NOT NULL DEFAULT (datetime('now')),updated_at TEXT NOT NULL DEFAULT (datetime('now')),FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS chat_agent_messages (id INTEGER PRIMARY KEY AUTOINCREMENT,session_id TEXT NOT NULL,agent_name TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')),FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS chat_attachments (id INTEGER PRIMARY KEY AUTOINCREMENT,session_id TEXT NOT NULL,file_name TEXT NOT NULL,mime_type TEXT NOT NULL,data_url TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')),FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_chat_human_queue_state ON chat_human_queue(state,lucky DESC,created_at ASC)").run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_ai_requests (request_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'processing', reply TEXT, route TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_event_keys (event_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
@@ -56,7 +58,7 @@ async function settings(db) {
   return Object.fromEntries((rows.results || []).map(x => [x.key, x.value]));
 }
 async function messages(db, sessionId) {
-  const rows = await db.prepare("SELECT id,sender,body,created_at FROM chat_messages WHERE session_id=? ORDER BY id ASC LIMIT 100").bind(sessionId).all();
+  const rows = await db.prepare("SELECT id,sender,body,created_at FROM chat_messages WHERE session_id=? UNION ALL SELECT id+1000000000 AS id,'agent' AS sender,body,created_at FROM chat_agent_messages WHERE session_id=? ORDER BY created_at ASC,id ASC LIMIT 150").bind(sessionId,sessionId).all();
   // Chuẩn hóa nội dung từng bản ghi trước khi trả về giao diện, kể cả dữ liệu cũ đã lưu trùng trong cùng một body.
   const output = [];
   for (const row of (rows.results || [])) {
@@ -625,6 +627,36 @@ async function handleApi(request, env, url) {
   }
   const queueMatch=path.match(/^\/api\/session\/([\w-]+)\/queue$/);
   if(request.method==='GET'&&queueMatch){const info=await getHumanQueueInfo(env.DB,queueMatch[1]);return info.state==='not_queued'?json({error:'Không tìm thấy lượt hàng chờ.'},404):json(info);}
+  const adminSessionMatch=path.match(/^\/api\/admin\/session\/([\\w-]+)$/);
+  if(adminSessionMatch&&request.method==='GET'){
+    if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);
+    const sid=adminSessionMatch[1];
+    const session=await env.DB.prepare("SELECT id,display_name,status,created_at FROM chat_sessions WHERE id=?").bind(sid).first();
+    if(!session)return json({error:'Không tìm thấy cuộc trò chuyện.'},404);
+    const files=await env.DB.prepare("SELECT id,file_name,mime_type,data_url,created_at FROM chat_attachments WHERE session_id=? ORDER BY id ASC").bind(sid).all();
+    return json({session,messages:await messages(env.DB,sid),attachments:files.results||[]});
+  }
+  if(path==='/api/admin/reply'&&request.method==='POST'){
+    if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);
+    const b=await request.json().catch(()=>({}));
+    const sid=String(b.sessionId||'').trim(),body=normalizeRepeatedReply(String(b.message||'').trim()).slice(0,2000),agent=String(b.agent||'Nhân viên hỗ trợ').trim().slice(0,60);
+    if(!sid||!body)return json({error:'Thiếu nội dung hoặc mã cuộc trò chuyện.'},400);
+    const owned=await env.DB.prepare("SELECT assigned_to,state FROM chat_human_queue WHERE session_id=?").bind(sid).first();
+    if(!owned||owned.state!=='assigned'||owned.assigned_to!==agent)return json({error:'Bạn cần nhận cuộc trò chuyện này trước khi trả lời.'},409);
+    await env.DB.prepare("INSERT INTO chat_agent_messages(session_id,agent_name,body) VALUES(?,?,?)").bind(sid,agent,body).run();
+    await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sid).run();
+    return json({ok:true,messages:await messages(env.DB,sid)},201);
+  }
+  const attachmentMatch=path.match(/^\/api\/session\/([\\w-]+)\/attachments$/);
+  if(attachmentMatch&&request.method==='POST'){
+    const sid=attachmentMatch[1],b=await request.json().catch(()=>({}));
+    const data=String(b.dataUrl||''),name=String(b.fileName||'Chứng từ').slice(0,180),mime=String(b.mimeType||'image/jpeg');
+    if(!/^data:image\/(jpeg|png|webp);base64,/i.test(data)||data.length>1450000)return json({error:'Ảnh không hợp lệ hoặc vượt dung lượng lưu trữ.'},400);
+    const exists=await env.DB.prepare("SELECT id FROM chat_sessions WHERE id=?").bind(sid).first();
+    if(!exists)return json({error:'Không tìm thấy cuộc trò chuyện.'},404);
+    const r=await env.DB.prepare("INSERT INTO chat_attachments(session_id,file_name,mime_type,data_url) VALUES(?,?,?,?)").bind(sid,name,mime,data).run();
+    return json({ok:true,id:r.meta?.last_row_id||null},201);
+  }
   if(path==='/api/admin/queue'&&request.method==='GET'){if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);const rows=await env.DB.prepare("SELECT q.session_id,q.lucky,q.state,q.assigned_to,q.created_at,s.display_name FROM chat_human_queue q JOIN chat_sessions s ON s.id=q.session_id WHERE q.state IN ('waiting','assigned') ORDER BY CASE q.state WHEN 'assigned' THEN 0 ELSE 1 END,q.lucky DESC,q.created_at ASC LIMIT 200").all();const total=await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();return json({waiting:Number(total?.total||0),items:rows.results||[]});}
   if(path==='/api/admin/queue/action'&&request.method==='POST'){if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);const b=await request.json().catch(()=>({}));const sid=String(b.sessionId||'').trim(),action=String(b.action||''),agent=String(b.agent||'Nhân viên hỗ trợ').trim().slice(0,60);if(!sid||!['claim','release','finish'].includes(action))return json({error:'Thao tác không hợp lệ.'},400);if(action==='claim'){const r=await env.DB.prepare("UPDATE chat_human_queue SET state='assigned',assigned_to=?,updated_at=datetime('now') WHERE session_id=? AND state='waiting'").bind(agent,sid).run();if(!(r.meta?.changes>0))return json({error:'Lượt này đã được nhận hoặc không còn chờ.'},409);await env.DB.prepare("UPDATE chat_sessions SET status='assigned',updated_at=datetime('now') WHERE id=?").bind(sid).run();}else if(action==='release'){await env.DB.prepare("UPDATE chat_human_queue SET state='waiting',assigned_to=NULL,updated_at=datetime('now') WHERE session_id=? AND state='assigned'").bind(sid).run();await env.DB.prepare("UPDATE chat_sessions SET status='waiting',updated_at=datetime('now') WHERE id=?").bind(sid).run();}else{await env.DB.prepare("UPDATE chat_human_queue SET state='closed',updated_at=datetime('now') WHERE session_id=? AND state IN ('waiting','assigned')").bind(sid).run();await env.DB.prepare("UPDATE chat_sessions SET status='closed',updated_at=datetime('now') WHERE id=?").bind(sid).run();}return json({ok:true});}
   const aiMatch = path.match(/^\/api\/session\/([\w-]+)\/chat$/);
