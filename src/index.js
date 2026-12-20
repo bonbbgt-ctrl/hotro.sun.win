@@ -513,6 +513,24 @@ async function handleAIChat(request, env, sessionId) {
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
       : persistAndRespond(env.DB,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case");
   }
+  // Khi khách đã cung cấp đủ mã vé + ngày + lô + điểm, đối chiếu kết quả ngay.
+  // Không đợi khách hỏi "kết quả đâu" và không trả lời sai rằng kỳ quay còn chờ.
+  const completeTicketDate = visitorCaseText.match(/(?:ngày\\s*)?(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})/i);
+  const completeTicketNumber = visitorCaseText.match(/(?:lô(?:\\s*con)?|số)\\s*[:：-]?\\s*(\\d{2})\\b/i);
+  const completeTicketPoints = visitorCaseText.match(/\\b(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/i);
+  if (!imageData && lotDeMode && ticketReference && completeTicketDate && completeTicketNumber && completeTicketPoints) {
+    const completeDrawDate = completeTicketDate[3]+"-"+completeTicketDate[2].padStart(2,"0")+"-"+completeTicketDate[1].padStart(2,"0");
+    const completeDraw = await env.DB.prepare("SELECT id,draw_date,station,source_name,source_url,cross_check_url FROM lottery_draws WHERE region='MB' AND draw_date=?").bind(completeDrawDate).first();
+    let completeReply;
+    if (completeDraw) {
+      const completeHitsResult = await env.DB.prepare("SELECT prize_name,result_number FROM lottery_result_numbers WHERE draw_id=? AND last_two=? ORDER BY id ASC").bind(completeDraw.id,completeTicketNumber[1]).all();
+      const completeHits = completeHitsResult.results || [];
+      completeReply = "Em đã ghi nhận hồ sơ đối chiếu:\\n• Mã vé: "+ticketReference+"\\n• Ngày: "+completeDraw.draw_date+"\\n• Đài: XSMB ("+completeDraw.station+")\\n• Lô: "+completeTicketNumber[1]+"\\n• Số điểm: "+completeTicketPoints[1]+" điểm\\n\\nKết quả công khai: lô "+completeTicketNumber[1]+" xuất hiện "+completeHits.length+" lần"+(completeHits.length ? " — "+completeHits.map(row=>row.prize_name+" "+row.result_number).join("; ") : "")+".\\nNguồn: "+completeDraw.source_url+"\\n\\nLưu ý: hệ thống LiveChat hiện chưa truy cập được bản ghi vé cược và giao dịch trả thưởng nội bộ. Vì vậy em đã đối chiếu được kết quả xổ số, nhưng chưa thể xác nhận vé hợp lệ hoặc kết luận số tiền trả đúng/sai. Mã vé "+ticketReference+" đã được giữ trong hồ sơ phiên chat; Anh/Chị không cần gửi lại thông tin đã cung cấp.";
+    } else {
+      completeReply = "Em đã ghi nhận mã vé "+ticketReference+", ngày "+completeDrawDate+", lô "+completeTicketNumber[1]+" và "+completeTicketPoints[1]+" điểm. Hiện kho kết quả của LiveChat chưa có dữ liệu XSMB cho đúng ngày này nên em không thể tự kết luận hoặc nói kỳ quay đang chờ. Mã vé và các thông tin trên đã được giữ trong hồ sơ phiên chat; cần đối chiếu kết quả cùng bản ghi vé và giao dịch trả thưởng nội bộ.";
+    }
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,completeReply,"lot_de_complete_ticket_result_check") : persistAndRespond(env.DB,sessionId,completeReply,"lot_de_complete_ticket_result_check");
+  }
   // Chuẩn hóa tin nhắn hiện tại trước khi kiểm tra câu trả lời mơ hồ.
   // Phải khai báo trước khi dùng; nếu không mọi yêu cầu chat đều có thể lỗi 500.
   const normalizedCurrentMessage = normalizeReviewText(message);
