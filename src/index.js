@@ -429,10 +429,31 @@ async function handleAIChat(request, env, sessionId) {
   }
   // Trả lời trạng thái khiếu nại dựa trên hồ sơ đã có; không hỏi lại giờ/mã vé/ảnh/ID.
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
-  const asksForBetResult = /(?:kết quả|ket qua).{0,45}(?:có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa)|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\d+\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\d+\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
+  const asksForBetResult = /(?:kết quả|ket qua).{0,45}(?:có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|(?:có|xuất hiện|về)\\s*\\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\\d+\\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\\d+\\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
   if (!imageData && lotDeMode && asksForBetResult && (knownGameId || savedAttachmentCount > 0 || visitorCaseText.length > 0)) {
     const providedFacts = visitorCaseText.replace(/\s+/g, " ").trim().slice(0, 420);
-    const resultStatusReply = "Dạ, em xin lỗi vì trước đó đã báo thời gian 3–5 phút và nói đang kết nối dữ liệu; thông tin đó chưa chính xác. Em đã ghi nhận thông tin Anh/Chị cung cấp"+(knownGameId ? ", ID game **"+knownGameId+"**" : "")+(savedAttachmentCount > 0 ? " và ảnh chứng từ đã gửi" : "")+". Hiện khung chat chưa kết nối được dữ liệu vé cược/lịch sử trả thưởng chính thức nên chưa thể trả kết quả hoặc hẹn thời gian hoàn tất. Anh/Chị không cần gửi lại thông tin đã cung cấp; hồ sơ cần được nhân viên có thẩm quyền kiểm tra trên hệ thống chính thức.";
+    const dateMatch = visitorCaseText.match(/(?:ngày\\s*)?(\\d{1,2})[\\/.-](\\d{1,2})(?:[\\/.-](\\d{4}))?/i);
+    const lotteryDate = dateMatch ? String(dateMatch[3] || new Date().getFullYear()).padStart(4,"0")+"-"+String(dateMatch[2]).padStart(2,"0")+"-"+String(dateMatch[1]).padStart(2,"0") : "";
+    const numberMatch = visitorCaseText.match(/(?:lô|số)\\s*[:：-]?\\s*(\\d{2})\\b/i);
+    const lotteryNumber = numberMatch ? numberMatch[1] : "";
+    let publishedDraw = null;
+    let publishedMatches = [];
+    if (lotteryDate && lotteryNumber) {
+      publishedDraw = await env.DB.prepare("SELECT id,draw_date,station,source_name,source_url,cross_check_url FROM lottery_draws WHERE region='MB' AND draw_date=?").bind(lotteryDate).first();
+      if (publishedDraw) {
+        const matchRows = await env.DB.prepare("SELECT prize_name,result_number,last_two FROM lottery_result_numbers WHERE draw_id=? AND last_two=? ORDER BY id ASC").bind(publishedDraw.id,lotteryNumber).all();
+        publishedMatches = matchRows.results || [];
+      }
+    }
+    let resultStatusReply;
+    if (publishedDraw && lotteryNumber) {
+      const matchText = publishedMatches.length
+        ? "Số **"+lotteryNumber+"** xuất hiện **"+publishedMatches.length+" lần** trong bảng kết quả công khai: "+publishedMatches.map(row=>row.prize_name+" ("+row.result_number+")").join("; ")+"."
+        : "Số **"+lotteryNumber+"** không xuất hiện trong 27 kết quả của bảng XSMB ngày "+publishedDraw.draw_date+".";
+      resultStatusReply = "Dạ, em xin lỗi vì trước đó đã hẹn 3–5 phút và nói đang kết nối dữ liệu; thông tin đó chưa chính xác. Theo bảng kết quả XSMB ngày "+publishedDraw.draw_date+" do "+publishedDraw.source_name+" đăng tải, "+matchText+" Đây chỉ là đối chiếu kết quả quay công khai, chưa xác minh tài khoản có vé cược hợp lệ hay số tiền được trả. Nguồn: "+publishedDraw.source_url+" ; đối chiếu chéo: "+publishedDraw.cross_check_url+".";
+    } else {
+      resultStatusReply = "Dạ, em xin lỗi vì trước đó đã hẹn 3–5 phút và nói đang kết nối dữ liệu; thông tin đó chưa chính xác. Em đã ghi nhận thông tin Anh/Chị cung cấp"+(knownGameId ? ", ID game **"+knownGameId+"**" : "")+(savedAttachmentCount > 0 ? " và ảnh chứng từ đã gửi" : "")+". Hiện chưa có bảng kết quả được lưu cho đúng ngày để đối chiếu; khung chat cũng chưa kết nối lịch sử vé cược hoặc thanh toán tài khoản. Anh/Chị không cần gửi lại thông tin đã cung cấp.";
+    }
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
       : persistAndRespond(env.DB,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case");
