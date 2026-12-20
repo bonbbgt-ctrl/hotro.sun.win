@@ -509,11 +509,17 @@ async function handleAIChat(request, env, sessionId) {
           if (!grouped.has(row.prize_name)) grouped.set(row.prize_name, []);
           grouped.get(row.prize_name).push(row.result_number);
         }
-        const hits = (resultRows.results || []).filter(row => row.last_two === "09");
-        drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (miền "+draw.station+") — "+draw.source_name+":\\n"+
-          [...grouped.entries()].map(([prize,nums])=>prize+": "+nums.join(" – ")).join("\\n")+
-          "\\nĐối chiếu lô 09: "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện.")+
-          "\\nGhi chú: Bảng do người dùng cung cấp, chưa xác minh độc lập.";
+        // Đếm trực tiếp từ hai chữ số cuối của từng kết quả gốc,
+        // không phụ thuộc cột last_two có thể bị lưu sai hoặc cũ.
+        const hits = (resultRows.results || []).filter(row => {
+          const digits = String(row.result_number ?? "").replace(/\D/g,"");
+          return digits.length > 0 && digits.slice(-2).padStart(2,"0") === "09";
+        });
+        const resultLines = [...grouped.entries()].map(([prize,nums])=>prize+": "+nums.join(" – ")).join("\n");
+        drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (miền "+draw.station+") — "+draw.source_name+":\n"+
+          resultLines+
+          "\nĐối chiếu lô 09: "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện (0 lần).")+
+          "\nGhi chú: Bảng do người dùng cung cấp, chưa xác minh độc lập.";
       }
     }
     const ticketLabel = ticketReference ? "**"+ticketReference+"**" : "chưa có mã vé/mã tham chiếu trong phiên chat này";
@@ -525,7 +531,7 @@ async function handleAIChat(request, env, sessionId) {
       "• Số điểm: 50 điểm\n"+
       "• Số tiền đã nhận (theo khách báo): 2.475.000đ\n\n"+
       drawBlock+"\n\n"+
-      "KẾT QUẢ ĐỐI CHIẾU: "+(drawDate ? "Đã tra cứu bảng người dùng cung cấp." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
+      "ĐỐI CHIẾU KẾT QUẢ XSMB: "+(drawDate ? "Đã đọc bảng người dùng cung cấp; chưa xác minh độc lập." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
       "Mã vé: "+(ticketReference || "Chưa được cung cấp trong phiên chat này.")+"\n\n"+
       "LƯU Ý: LiveChat hiện chưa kết nối dữ liệu vé cược và lịch sử thanh toán của SUN.WIN. Vì vậy chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả xổ số không thay thế việc kiểm tra vé và giao dịch.\n\n"+
       "Bước tiếp theo: Anh/Chị gửi ảnh trang Chi tiết cược hoặc mã vé để bộ phận có thẩm quyền đối chiếu. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.";
