@@ -380,7 +380,8 @@ async function handleAIChat(request, env, sessionId) {
   const ticketForgotten = /(?:không nhớ|quên|không còn|mất).{0,24}(?:mã vé|mã giao dịch)|(?:mã vé|mã giao dịch).{0,24}(?:không nhớ|quên|không còn|mất)/i.test(visitorCaseText);
   const asksWhatToProvide = /(?:em cần cung cấp gì|cần cung cấp gì|cần gửi gì|phải cung cấp gì|em phải làm gì|còn thiếu gì)/i.test(message);
   if (!imageData && lotDeMode && ticketForgotten && asksWhatToProvide) {
-    const reply = "Dạ, Anh/Chị không cần cung cấp lại mã vé ạ. Em đã ghi nhận thông tin ngày 18/12, XSMB, lô 09, 50 điểm, giờ 17:15; mức tiền Anh/Chị phản ánh là 4.950.000đ và thực nhận 2.475.000đ. Hồ sơ sẽ được nhân viên đối chiếu theo các thông tin hiện có; hiện chat chưa kết nối dữ liệu vé/trả thưởng chính thức nên chưa thể kết luận nguyên nhân chênh lệch.";
+    const facts = visitorCaseText.replace(/\\s+/g," ").trim().slice(0,360);
+    const reply = "Dạ, Anh/Chị không cần cung cấp lại mã vé ạ. Em đã giữ các thông tin Anh/Chị cung cấp trong phiên: "+facts+". Nhân viên sẽ đối chiếu hồ sơ hiện có; chat chưa kết nối dữ liệu vé/trả thưởng chính thức nên hiện chưa thể kết luận nguyên nhân chênh lệch.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ticket_forgotten_followup")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_ticket_forgotten_followup");
