@@ -277,42 +277,40 @@ function renderBetHistory(body,container){
 }
 function renderLotteryResult(container){
  const prizes=[
-  ['ĐB','17203'],['G1','95700'],['G2','14788 39539'],
-  ['G3','87110 17094 79174 94441 82241 39073'],
-  ['G4','5109 7739 5715 9422'],
-  ['G5','6439 6440 0194 8148 1964 3397'],
-  ['G6','819 417 554'],['G7','64 66 18 25']
+  ['G.ĐB',['18347']],['G.1',['87376']],['G.2',['81347','25092']],
+  ['G.3',['89536','90966','20464','23936','38607','46343']],
+  ['G.4',['7523','5578','8023','2427']],
+  ['G.5',['7003','3027','0073','2766','3124','9987']],
+  ['G.6',['737','586','565']],['G.7',['58','04','55','14']]
  ];
  const root=document.createElement('section');root.className='lottery-card';
  const head=document.createElement('div');head.className='lottery-head';
- const title=document.createElement('strong');title.textContent='🎟️ BẢNG KẾT QUẢ & ĐỐI CHIẾU LÔ 09';
- const source=document.createElement('span');source.className='lottery-source';source.textContent='18/12/2026 · Miền Bắc*';
+ const title=document.createElement('strong');title.textContent='🎟️ KẾT QUẢ XỔ SỐ · ĐỐI CHIẾU LÔ 09';
+ const source=document.createElement('span');source.className='lottery-source';source.textContent='Bảng kết quả bạn cung cấp';
  head.append(title,source);root.append(head);
  const tabs=document.createElement('div');tabs.className='lottery-tabs';
- const allBtn=document.createElement('button');allBtn.type='button';allBtn.className='lottery-tab active';allBtn.textContent='Kết quả xổ số';
- const matchBtn=document.createElement('button');matchBtn.type='button';matchBtn.className='lottery-tab';matchBtn.textContent='Đối chiếu số 09';
+ const allBtn=document.createElement('button');allBtn.type='button';allBtn.className='lottery-tab active';allBtn.textContent='Tất cả giải';
+ const matchBtn=document.createElement('button');matchBtn.type='button';matchBtn.className='lottery-tab';matchBtn.textContent='So lô 09';
  tabs.append(allBtn,matchBtn);root.append(tabs);
  const grid=document.createElement('div');grid.className='lottery-grid';root.append(grid);
- const matches=[];
- prizes.forEach(([label,raw])=>raw.split(/\s+/).forEach(value=>{if(value.slice(-2)==='09')matches.push({label,value})}));
+ const matches=prizes.flatMap(([label,values])=>values.filter(value=>value.slice(-2)==='09').map(value=>({label,value})));
  function paint(onlyMatches){
   grid.innerHTML='';
-  prizes.forEach(([label,raw])=>raw.split(/\s+/).forEach((value,index)=>{
+  prizes.forEach(([label,values])=>values.forEach((value,index)=>{
    const matched=value.slice(-2)==='09';if(onlyMatches&&!matched)return;
    const cell=document.createElement('div');cell.className='lottery-cell'+(matched?' match':'');
-   const prize=document.createElement('b');prize.textContent=label+(raw.split(/\s+/).length>1?' · '+(index+1):'');
+   const prize=document.createElement('b');prize.textContent=label+(values.length>1?' · '+(index+1):'');
    const number=document.createElement('span');number.textContent=value;
    cell.append(prize,number);grid.append(cell);
   }));
-  if(onlyMatches&&!matches.length){const empty=document.createElement('div');empty.textContent='Không tìm thấy số 09 trong dữ liệu đã nhập.';grid.append(empty)}
+  if(onlyMatches&&!matches.length){const empty=document.createElement('div');empty.style.cssText='grid-column:1/-1;padding:12px;text-align:center;color:#667085;font-size:11px';empty.textContent='Không có số nào có hai số cuối là 09.';grid.append(empty)}
   allBtn.classList.toggle('active',!onlyMatches);matchBtn.classList.toggle('active',onlyMatches);
  }
- allBtn.addEventListener('click',()=>paint(false));matchBtn.addEventListener('click',()=>paint(true));
- paint(false);
+ allBtn.addEventListener('click',()=>paint(false));matchBtn.addEventListener('click',()=>paint(true));paint(false);
  const verdict=document.createElement('div');verdict.className='lottery-verdict';
- verdict.textContent=matches.length?'🔎 Có số 09 ở '+matches.map(m=>m.label+' ('+m.value+')').join(', ')+'. Hai số cuối của '+matches[0].value+' là 09.':'Chưa thấy số 09 trong bảng kết quả đã nhập.';
+ verdict.textContent=matches.length?'🔎 Có số 09 ở '+matches.map(m=>m.label+' ('+m.value+')').join(', ')+'.':'🔎 Không có số trúng lô 09: không giải nào có hai chữ số cuối là 09.';
  root.append(verdict);
- const note=document.createElement('div');note.className='lottery-disclaimer';note.textContent='* Bảng số do người dùng cung cấp, chưa xác thực từ nguồn xổ số chính thức. Việc xuất hiện 09 chỉ là đối chiếu hai số cuối, không xác nhận khoản trả thưởng hay trạng thái tài khoản.';
+ const note=document.createElement('div');note.className='lottery-disclaimer';note.textContent='Đối chiếu theo hai chữ số cuối của từng kết quả. Bảng do người dùng cung cấp; chưa xác thực nguồn chính thức. Kết quả này không tự xác nhận việc trả thưởng hoặc trạng thái tài khoản.';
  root.append(note);container.append(root);
 }
 function appendSafeChatText(target,text){text=normalizeRepeatedMessage(text);const tokenPattern=/(dinhvanthuy(?:\s*⚠?\s*cần\s+đối\s+chiếu)?|https:\/\/sun\.win\/?)/gi;let last=0,match;while((match=tokenPattern.exec(text))){target.append(document.createTextNode(text.slice(last,match.index)));if(/^dinhvanthuy/i.test(match[0])){const badge=document.createElement('span');badge.className='game-id-alert';badge.title='ID game được đánh dấu cần đối chiếu';const idText=document.createElement('strong');idText.textContent='DINHVANTHUY';const flag=document.createElement('small');flag.textContent='CẦN ĐỐI CHIẾU';badge.append(idText,flag);target.append(badge)}else{const link=document.createElement('a');link.href='https://sun.win/';link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.className='chat-link';target.append(link)}last=tokenPattern.lastIndex}target.append(document.createTextNode(text.slice(last)))}
