@@ -444,7 +444,7 @@ async function handleAIChat(request, env, sessionId) {
     draw: "XSMB",
     lottoNumber: foundLotto || savedCaseMemory.lottoNumber || "",
     points: foundPoints || savedCaseMemory.points || "",
-    evidenceReceived: Boolean(savedCaseMemory.evidenceReceived || savedAttachmentCount > 0 || imageData),
+    evidenceReceived: Boolean(savedCaseMemory.evidenceReceived || imageData),
     updatedAt: new Date().toISOString()
   };
   await env.DB.prepare("INSERT INTO chat_case_memory(account_key,memory_text,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(account_key) DO UPDATE SET memory_text=excluded.memory_text,updated_at=datetime('now')")
