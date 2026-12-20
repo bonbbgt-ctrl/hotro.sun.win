@@ -366,7 +366,7 @@ async function handleAIChat(request, env, sessionId) {
   const agentName = String(body.agentName || "Trợ lý").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 30) || "Trợ lý";
   // Tự nhận diện hội thoại Lô Đề từ nội dung khách gửi, không phụ thuộc frontend
   // có giữ trạng thái menu topicMode hay không (mỗi tin nhắn có thể là một request riêng).
-  let lotDeMode = body.topicMode === "lot_de" || /(?:mã\s*(?:vé|cược|tham chiếu)|\bXSMB\b|\blô\s*\d{1,2}\b|\bđánh\s*lô\b|vé\s*cược\s*ngày)/i.test(message.normalize("NFKC"));
+  let lotDeMode = body.topicMode === "lot_de" || /(?:mã\s*(?:vé|cược|tham chiếu)|\bXSMB\b|\blô\s*\d{1,2}\b|\blô\s*(?:miền\s*bắc|miền\s*nam|miền\s*trung|tô)\b|\bmiền\s*bắc\b.{0,50}(?:cược|đánh|trả\s*thưởng)|\b(?:cược|đánh)\b.{0,50}\bmiền\s*bắc\b|\bđánh\s*lô\b|vé\s*cược\s*ngày)/i.test(message.normalize("NFKC"));
   if (!message && !imageData) return json({ error: "Tin nhắn đang trống." }, 400);
   const session = await env.DB.prepare("SELECT id,display_name FROM chat_sessions WHERE id=?").bind(sessionId).first();
   if (!session) return json({ error: "Không tìm thấy cuộc trò chuyện." }, 404);
@@ -374,7 +374,7 @@ async function handleAIChat(request, env, sessionId) {
   if (!lotDeMode) {
     const topicHistory = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 20").bind(sessionId).all();
     const priorTopicText = (topicHistory.results || []).map(row => String(row.body || "")).join("\n");
-    lotDeMode = /(?:đã gửi|tiếp nhận)\s*(?:mục\s*)?lô\s*đề|hỗ trợ\s*mục\s*lô\s*đề|chọn\s*(?:lô\s*đề)/i.test(priorTopicText);
+    lotDeMode = /(?:đã gửi|tiếp nhận)\s*(?:mục\s*)?lô\s*đề|hỗ trợ\s*mục\s*lô\s*đề|chọn\s*(?:lô\s*đề)|\blô\s*(?:miền\s*bắc|miền\s*nam|miền\s*trung|tô)\b|\bmiền\s*bắc\b.{0,80}(?:cược|đánh|trả\s*thưởng)|\b(?:cược|đánh)\b.{0,80}\bmiền\s*bắc\b/i.test(priorTopicText);
   }
   const requestId = String(body.requestId || "").trim().slice(0,80);
   if (requestId) {
@@ -884,7 +884,7 @@ async function handleAIChat(request, env, sessionId) {
     const knownBet = knownNumber ? " lô "+String(knownNumber).padStart(2,"0") : " nội dung cược";
     const knownStake = knownPoints ? ", "+knownPoints+" điểm" : "";
     const knownDate = visitorCaseText.match(/ngày\s*(\d{1,2}[/. -]\d{1,2}(?:[/. -]\d{2,4})?)/i)?.[1] || "";
-    let reply = "Dạ, em nhận được ID game **" + cleanLoginReply + "**" + warningBadge + " rồi ạ. Em đã giữ lại thông tin khiếu nại" + (knownBet ? " lô " + String(knownNumber).padStart(2,"0") : "") + (knownDate ? " ngày " + knownDate : "") + (ticketReference ? ", mã vé **" + ticketReference + "**" : "") + ". Anh/Chị không cần gửi lại những thông tin này. Huy hiệu chỉ là dấu cần đối chiếu, không phải kết luận vi phạm. Hiện hệ thống chưa có dữ liệu vé và giao dịch nội bộ để xác nhận số tiền trả thưởng.";
+    let reply = "Dạ, em nhận được ID game **" + cleanLoginReply + "**" + warningBadge + " rồi ạ. Em đã giữ lại thông tin khiếu nại" + (knownNumber ? " lô " + String(knownNumber).padStart(2,"0") : "") + (knownDate ? " ngày " + knownDate : "") + (ticketReference ? ", mã vé **" + ticketReference + "**" : "") + ". Anh/Chị không cần gửi lại những thông tin này. Huy hiệu chỉ là dấu cần đối chiếu, không phải kết luận vi phạm. Hiện hệ thống chưa có dữ liệu vé và giao dịch nội bộ để xác nhận số tiền trả thưởng.";
     if (isReviewIdentity) {
       // Chỉ lưu cờ rà soát trong dữ liệu nội bộ; tuyệt đối không nối ghi chú Admin vào chat khách.
       await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
