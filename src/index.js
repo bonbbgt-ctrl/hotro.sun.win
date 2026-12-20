@@ -380,6 +380,19 @@ async function handleAIChat(request, env, sessionId) {
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI chưa được liên kết. Vui lòng cấu hình binding AI trong Cloudflare." }, 503);
   const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 24").bind(sessionId).all();
   const orderedHistory = (history.results || []).reverse();
+  // Chốt bước xác thực ID game bằng logic xác định, không giao cho AI tự chọn hỏi ảnh/vé trước.
+  if (lotDeMode) {
+    const visitorMessages = orderedHistory.filter(item => item.sender === "visitor").map(item => String(item.body || ""));
+    const botMessages = orderedHistory.filter(item => item.sender === "bot").map(item => String(item.body || ""));
+    const latestBot = botMessages[botMessages.length - 1] || "";
+    const hasGameId = visitorMessages.some(value => /(?:id|mã)\\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(value));
+    const confirmsPreviousDetails = /^(?:đúng rồi(?: ạ)?|đúng ạ|chính xác(?: ạ)?|vâng(?: ạ)?|đúng)$/i.test(message.trim());
+    const botAskedToConfirmBet = /(xác nhận lại|đúng.*không ạ|phải không ạ)/i.test(latestBot) && /(lô|điểm|ngày)/i.test(latestBot);
+    if (confirmsPreviousDetails && botAskedToConfirmBet && !hasGameId) {
+      const reply = "Em đã ghi nhận thông tin Anh/Chị vừa xác nhận. Anh/Chị cho em xin ID game hoặc tên đăng nhập game để tiếp tục tiếp nhận khiếu nại ạ.";
+      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ask_game_id") : persistAndRespond(env.DB,sessionId,reply,"lot_de_ask_game_id");
+    }
+  }
   const conversation = orderedHistory.map(item => ({ role: item.sender === "visitor" ? "user" : "assistant", content: String(item.body).slice(0, 2000) }));
   const recentBotReplies = orderedHistory.filter(item => item.sender === "bot").slice(-3).map(item => String(item.body || "").slice(0, 500));
   const system = [
