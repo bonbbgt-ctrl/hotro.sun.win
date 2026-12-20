@@ -417,8 +417,9 @@ async function handleAIChat(request, env, sessionId) {
   const latestBotText = [...orderedHistory].reverse().find(item=>item.sender==="bot")?.body||"";
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
-  const cleanLoginReply = String(message||"").normalize("NFKC").trim().replace(/^(?:là|la|tên đăng nhập là|username là|id game là)\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s+đối\s+chiếu\s*$/i,"").replace(/[.!?。]+$/g,"").trim();
+  const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").trim().replace(/^(?:là|la|tên đăng nhập là|username là|id game là)\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply);
+  if(lotDeMode && looksLikeLoginReply){const reply="Dạ, em đã ghi nhận tên đăng nhập game **"+cleanLoginReply+"**. Anh/Chị không cần cung cấp lại ID này; em sẽ đối chiếu tiếp thông tin vé đã gửi.";return requestId?completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login"):persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");}
   const conversation = orderedHistory.map(item => ({ role: item.sender === "visitor" ? "user" : "assistant", content: String(item.body).slice(0, 2000) }));
   const recentBotReplies = orderedHistory.filter(item => item.sender === "bot").slice(-3).map(item => String(item.body || "").slice(0, 500));
   const system = [
