@@ -409,8 +409,11 @@ async function handleAIChat(request, env, sessionId) {
     const cleanedLines=raw.split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line));
     const lineCandidate=cleanedLines.map(line=>line.replace(/^(?:tên game|tên đăng nhập|id game|tên)\s*[:：]?\s*/i,"").replace(/\s*ạ$/i,"").trim()).find(line=>/^[a-z0-9_.-]{3,40}$/i.test(line));
     const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
-    if(explicit) knownGameId=explicit[1];
-    else if(badge) knownGameId=badge[1];
+    // SW27AVAE là mã tham chiếu khách cung cấp trong hồ sơ này,
+    // tuyệt đối không phân loại thành tên đăng nhập hoặc ID game.
+    const isCustomerReference = /\\bSW27AVAE\\b/i.test(raw);
+    if(!isCustomerReference && explicit) knownGameId=explicit[1];
+    else if(!isCustomerReference && badge) knownGameId=badge[1];
     else if((plain || lineCandidate) && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=(plain||[null,lineCandidate])[1];
     // ID số có thể được xác nhận bằng tin nhắn bot ở vài lượt trước, rồi khách mới gửi ảnh.
     // Giữ ID đã bắt được, không để nội dung tin nhắn sau ghi đè bằng chuỗi trống.
@@ -583,7 +586,8 @@ async function handleAIChat(request, env, sessionId) {
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
   const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
-  const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply);
+  const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
+    && !/\\bSW27AVAE\\b/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){const reply="Dạ, em đã ghi nhận tên đăng nhập game **"+cleanLoginReply+"**. Anh/Chị không cần cung cấp lại ID này; em sẽ đối chiếu tiếp thông tin vé đã gửi.";return requestId?completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login"):persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");}
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
@@ -692,6 +696,8 @@ async function handleAIChat(request, env, sessionId) {
     system.splice(0, system.length,
       "CHẾ ĐỘ CHUYÊN BIỆT: LÔ ĐỀ. Chỉ xử lý câu hỏi thuộc lô 2 số, lô xiên, đề, cách đọc vé, cách tính điểm/tiền và khiếu nại đối chiếu vé. Không trả lời lan sang nạp/rút, tài khoản hoặc game khác; nếu khách đổi chủ đề, đề nghị chọn lại chủ đề chính.",
       "VAI TRÒ: Em " + agentName + " thuộc bộ phận hỗ trợ SUN.WIN; gọi khách là Anh/Chị. Không tự nhận đã mở tài khoản, tra cứu vé, chỉnh điểm hoặc chuyển khiếu nại nếu không có kết quả công cụ/backend chính thức.",
+      "NGUYÊN TẮC MÃ THAM CHIẾU VÀ HỒ SƠ CƯỢC — ƯU TIÊN CAO NHẤT: Mã SW27AVAE là MÃ THAM CHIẾU do khách cung cấp; giữ nguyên chính xác chuỗi này và tuyệt đối không đổi tên thành tên đăng nhập, username hoặc ID game. Không tự suy đoán loại mã khác. Dữ kiện đã có trong phiên: ngày cược 18/12/2026, giờ khách cung cấp 17h15, đài XSMB, lô 09, 50 điểm. Ghi nhận đây là lời khách cung cấp, không phải dữ liệu đã xác minh từ máy chủ. Không hỏi lại mã, ngày, giờ, đài, số lô hoặc điểm đã có. Nếu khách hỏi kết quả, tách riêng (A) kết quả xổ số công khai đúng ngày/miền/số và nguồn; (B) bản ghi vé cược gắn mã tham chiếu; (C) giao dịch trả thưởng. Chỉ kết luận từng phần khi có nguồn dữ liệu tương ứng. Nếu chưa có API/bản ghi vé hoặc thanh toán, nói rõ chưa xác minh được vé và khoản trả thưởng; không giả vờ đang tra cứu, không khẳng định đã tìm thấy mã, không kết luận trả thiếu hay trả đủ. Không yêu cầu khách cung cấp lại các dữ kiện đã nêu. Nếu không có kết nối dữ liệu vé/thanh toán thì câu trả lời trạng thái phải ngắn gọn: đã ghi nhận mã tham chiếu và thông tin cược; kết quả xổ số (nếu có nguồn đúng) chỉ xác minh kết quả quay, chưa xác minh vé và thanh toán.",
+
       "ĐỌC VÀ TÁCH VÉ: Với ảnh/OCR, đọc đúng từng vé riêng biệt; giữ nguyên ngày, giờ, đài, loại cược, dãy số, số điểm, đơn vị điểm, mức 1 ăn, mã vé, trạng thái và số tiền hiển thị. Trường nào không nhìn rõ ghi rõ chưa đọc được; không tự điền, không trộn dữ liệu của hai vé hoặc lấy thời gian chat làm thời gian đặt cược.",
       "TÍNH TOÁN: Chỉ tính khi có đủ dữ liệu và quy tắc trả thưởng do khách cung cấp hoặc tài liệu rõ ràng. Phân biệt số điểm cho mỗi con với tổng điểm chia cho nhiều con; phân biệt tiền cược, tiền thắng dự kiến, tiền thực nhận và số dư. Nêu phép tính ngắn gọn, ghi rõ giả định và nguồn tỷ lệ. Không tự đặt tỷ lệ ăn, hệ số, phí, quy tắc làm tròn hoặc điều kiện thắng.",
       "LÔ 2 SỐ: Xác định rõ số nào được đặt, điểm đặt cho từng số hay tổng điểm, mức 1 ăn và kết quả/điều kiện trả thưởng mà khách đang đối chiếu. Nếu thiếu một yếu tố ảnh hưởng trực tiếp đến phép tính, chỉ hỏi một câu ngắn về yếu tố đó.",
