@@ -627,7 +627,7 @@ async function handleApi(request, env, url) {
   }
   const queueMatch=path.match(/^\/api\/session\/([\w-]+)\/queue$/);
   if(request.method==='GET'&&queueMatch){const info=await getHumanQueueInfo(env.DB,queueMatch[1]);return info.state==='not_queued'?json({error:'Không tìm thấy lượt hàng chờ.'},404):json(info);}
-  const adminSessionMatch=path.match(/^\/api\/admin\/session\/([\\w-]+)$/);
+  const adminSessionMatch=path.match(/^\/api\/admin\/session\/([\w-]+)$/);
   if(adminSessionMatch&&request.method==='GET'){
     if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);
     const sid=adminSessionMatch[1];
@@ -647,7 +647,7 @@ async function handleApi(request, env, url) {
     await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sid).run();
     return json({ok:true,messages:await messages(env.DB,sid)},201);
   }
-  const attachmentMatch=path.match(/^\/api\/session\/([\\w-]+)\/attachments$/);
+  const attachmentMatch=path.match(/^\/api\/session\/([\w-]+)\/attachments$/);
   if(attachmentMatch&&request.method==='POST'){
     const sid=attachmentMatch[1],b=await request.json().catch(()=>({}));
     const data=String(b.dataUrl||''),name=String(b.fileName||'Chứng từ').slice(0,180),mime=String(b.mimeType||'image/jpeg');
