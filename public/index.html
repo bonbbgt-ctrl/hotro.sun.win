@@ -224,7 +224,7 @@ function applyAgent(){
  document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
  const presence=document.querySelector('#presence');if(presence){presence.classList.remove('away');presence.textContent='Trợ lý tự động đang hoạt động · Hàng chờ nhân viên cập nhật theo phiên thực tế';}
 }
-async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d}catch(error){if(error.name==='AbortError')throw Error('Yêu cầu xử lý quá thời gian. Anh/Chị không cần gửi lại ảnh; vui lòng nhắn tiếp nội dung cần hỗ trợ.');throw error}finally{clearTimeout(timeout)}}
+async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d}catch(error){throw error}finally{clearTimeout(timeout)}}
 function renderBetHistory(body,container){
  const lines=String(body||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const dataLines=lines.filter(x=>x.includes('║')).map(x=>x.split('║').map(v=>v.trim()).filter((v,i,a)=>i>0&&i<a.length-1));
@@ -712,6 +712,7 @@ function detectTopic(value){
  return null;
 }
 let aiReplyQueue=[],aiReplyBusy=false;
+async function recoverAIRequest(sid,requestId){const deadline=Date.now()+120000;while(Date.now()<deadline&&sessionId===sid){await wait(2000);try{const state=await api('/api/session/'+sid+'/chat-status/'+encodeURIComponent(requestId));if(state.status==='completed'&&state.reply)return {reply:state.reply,route:state.route||'recovered'};if(state.status==='failed')throw Error('Yêu cầu chưa xử lý được. Anh/Chị vui lòng thử lại sau ít phút ạ.');}catch(error){if(error.name!=='AbortError'&&!/404|not found/i.test(error.message||''))throw error;}}throw Error('Kết nối đang chậm nên chưa nhận được kết quả. Anh/Chị vui lòng đợi một chút rồi nhắn tiếp; không cần tải lại ảnh đã gửi.');}
 async function processAIQueue(){
  if(aiReplyBusy||!sessionId)return;
  aiReplyBusy=true;
@@ -730,7 +731,7 @@ async function processAIQueue(){
    if(sessionId!==processingSessionId)break;
    showTyping(typingStatusFor(value));
    try{
-    const d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});
+    let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
     if(sessionId!==processingSessionId)break;
     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
     const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
@@ -742,7 +743,7 @@ async function processAIQueue(){
    }catch(error){
     removeTyping();
     if(sessionId!==processingSessionId)break;
-    addMessage({sender:'bot',body:(error.message||'Trợ lý AI đang bận. Anh/Chị vui lòng thử lại sau ạ.')+' Em vẫn giữ nội dung Anh/Chị đã gửi trong cuộc trò chuyện; không cần tải lại ảnh ngay.'});
+    addMessage({sender:'bot',body:error.message||'Trợ lý hỗ trợ đang tạm gián đoạn. Anh/Chị vui lòng thử lại sau ít phút ạ.'});
    }
    $('#content').scrollTop=$('#content').scrollHeight;
   }
