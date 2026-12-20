@@ -278,7 +278,6 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
     return null;
   }
   return requestId ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review") : persistAndRespond(env.DB, sessionId, reply, "identity_review");}
-
 async function completeAIRequest(db, requestId, sessionId, reply, route = null) {
   const beforeD1 = String(reply || "");
   reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
@@ -407,6 +406,8 @@ async function handleAIChat(request, env, sessionId) {
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
   const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
+  // Chỉ hiển thị bảng XSMB một lần trong phiên, kể cả khi khách bổ sung mã vé.
+  const hasSentXSMBDrawTable = caseRows.some(row => row.sender === "bot" && /Kết quả XSMB ngày\s*\d{4}-\d{2}-\d{2}/i.test(String(row.body || "")));
   // Chỉ nhận mã vé có nhãn rõ ràng hoặc chuỗi mã viết HOA có cả chữ và số.
   // Chọn lần xuất hiện MỚI NHẤT để mã vé khách gửi sau ghi đè mã cũ/sai.
   const ticketReferenceMatches = [...visitorCaseText.matchAll(/mã\s*(?:vé|cược|tham chiếu|giao dịch)\s*(?:(?:là|đây là|đây|:|：)\s*)?([A-Z0-9_-]{5,32})/giu)];
@@ -557,8 +558,7 @@ async function handleAIChat(request, env, sessionId) {
           (complaintNumber ? "\nĐối chiếu lô "+complaintNumber+": "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện (0 lần).") : "\nKhách chưa nêu rõ số lô để đếm.")+
           "\nNguồn: "+draw.source_url+" | Đối chiếu: "+draw.cross_check_url+
           "\nBảng kết quả công khai không thay thế dữ liệu vé cược hoặc giao dịch thanh toán.";      } else {
-        drawBlock = "Chưa có bảng kết quả đã lưu cho ngày "+drawDate+"; không tự tạo hoặc đoán kết quả.";
-      }
+        drawBlock = "Chưa có bảng kết quả đã lưu cho ngày "+drawDate+"; không tự tạo hoặc đoán kết quả.";      }
     }
     let nextQuestion = "";
     if (!fullDateMatch) {
@@ -578,7 +578,7 @@ async function handleAIChat(request, env, sessionId) {
       "• Số điểm: "+(complaintPoints ? complaintPoints+" điểm" : "chưa được cung cấp")+"\n"+
       "• Mã vé: "+(ticketReference || "chưa được cung cấp")+"\n"+
       "• Số tiền đã nhận: "+(receivedAmount ? receivedAmount+"đ (theo khách báo)" : "chưa được cung cấp")+"\n\n"+
-      (drawDate && /(?:ngày\s*)?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}/i.test(message) ? drawBlock+"\n\n" : "")+
+      (drawDate && !hasSentXSMBDrawTable && /(?:ngày\s*)?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}/i.test(message) ? drawBlock+"\n\n" : "")+
       "LƯU Ý: LiveChat chưa kết nối dữ liệu vé cược và lịch sử thanh toán nội bộ. Vì vậy không thể xác nhận vé hợp lệ hoặc kết luận khoản trả thưởng đúng/sai chỉ từ bảng kết quả công khai.\n\n"+
       (nextQuestion || "Thông tin đã được ghi nhận trong phiên này. Anh/Chị không cần gửi lại các dữ kiện đã cung cấp. Mã vé, nếu có, được dùng làm tham chiếu để nhân viên tra cứu đúng lượt cược.");
     return requestId
@@ -837,8 +837,7 @@ async function handleAIChat(request, env, sessionId) {
       choice?.text ??
       result?.response ??      result?.result?.response ??
       result?.result?.choices?.[0]?.message?.content ??
-      result?.output_text ??
-      result?.generated_text ??
+      result?.output_text ??      result?.generated_text ??
       ""
     );
     if (Array.isArray(reply)) reply = reply.map(part => typeof part === "string" ? part : (part?.text || "")).join("");
