@@ -1015,7 +1015,21 @@ async function handleApi(request, env, url) {
     const session=await env.DB.prepare("SELECT id,display_name,status,created_at FROM chat_sessions WHERE id=?").bind(sid).first();
     if(!session)return json({error:'Không tìm thấy cuộc trò chuyện.'},404);
     const files=await env.DB.prepare("SELECT id,file_name,mime_type,data_url,created_at FROM chat_attachments WHERE session_id=? ORDER BY id ASC").bind(sid).all();
-    return json({session,messages:await messages(env.DB,sid),attachments:files.results||[]});
+    const chatMessages=await messages(env.DB,sid);
+    const identityText=normalizeReviewText([session.display_name,...chatMessages.map(m=>m.body||"")].join(" "));
+    const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )353867322($| )/.test(" "+identityText+" ");
+    const staffReview=hasFlaggedIdentity?{
+      level:"needs_manual_verification",
+      title:"CẢNH BÁO TÀI KHOẢN – CẦN XÁC MINH",
+      account:"DINHVANTHUY",
+      gameId:"353867322",
+      flagLabel:"NGHI VẤN GIAN LẬN – CHỜ XÁC MINH",
+      reportedHeldAmount:2475000,
+      amountLabel:"2.475.000 VNĐ",
+      holdStatus:"Thông tin được cung cấp cho biết khoản tiền đang bị giữ; chưa có kết nối dữ liệu giao dịch để xác nhận trạng thái thực tế.",
+      instruction:"Nhân viên cần kiểm tra nguồn gắn cờ, căn cứ giữ tiền, số tiền thực tế đang giữ và trạng thái xử lý trước khi phản hồi khách."
+    }:null;
+    return json({session,messages:chatMessages,attachments:files.results||[],staffReview});
   }
   if(path==='/api/admin/reply'&&request.method==='POST'){
     if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);
