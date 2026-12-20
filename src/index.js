@@ -817,13 +817,17 @@ async function handleAIChat(request, env, sessionId) {
   }
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
-  const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"")
-    // Huy hiệu là metadata hiển thị, không phải một phần của ID. Loại bỏ nhãn dù
-    // giao diện gửi lại liền sau ID, có khoảng trắng, emoji hoặc xuống dòng.
+  const rawLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"")
+    // Badge có thể bị frontend ghép sát ID hoặc gửi thành phần chữ rời.
     .replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu/giu,"")
-    .split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|ạ)$/i.test(line)).join(" ")
+    .replace(/\bcần\b/giu," ")
+    .replace(/^\s*\d+\s*[.)、-]\s*/,"")
     .replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"")
-    .replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").replace(/\s+/g," ").trim();
+    .replace(/\s+/g," ").trim();
+  // Khi bot đang hỏi ID, lấy token định danh đầu tiên; phần badge/chữ giao diện
+  // phía sau không được nhập vào ID và không khiến bot hỏi lại.
+  const loginToken = rawLoginReply.match(/^([a-z0-9_.-]{3,40})(?=$|\s|[^a-z0-9_.-])/i);
+  const cleanLoginReply = loginToken?.[1] || rawLoginReply.replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){
@@ -835,7 +839,8 @@ async function handleAIChat(request, env, sessionId) {
     const knownTicket = ticketReference ? " và mã vé **"+ticketReference+"**" : "";
     const knownBet = knownNumber ? " lô "+String(knownNumber).padStart(2,"0") : " nội dung cược";
     const knownStake = knownPoints ? ", "+knownPoints+" điểm" : "";
-    let reply = "Dạ, em đã ghi nhận ID game **" + cleanLoginReply + "**" + warningBadge + " cho"+knownBet+knownStake+knownTicket+". Huy hiệu chỉ đánh dấu cần đối chiếu, không phải kết luận tài khoản vi phạm. Em sẽ không tự xác nhận kết quả trả thưởng khi chưa có dữ liệu vé và giao dịch nội bộ.";
+    const knownDate = visitorCaseText.match(/ngày\s*(\d{1,2}[/. -]\d{1,2}(?:[/. -]\d{2,4})?)/i)?.[1] || "";
+    let reply = "Dạ, em nhận được ID game **" + cleanLoginReply + "**" + warningBadge + " rồi ạ. Em đã giữ lại thông tin khiếu nại" + (knownBet ? " lô " + String(knownNumber).padStart(2,"0") : "") + (knownDate ? " ngày " + knownDate : "") + (ticketReference ? ", mã vé **" + ticketReference + "**" : "") + ". Anh/Chị không cần gửi lại những thông tin này. Huy hiệu chỉ là dấu cần đối chiếu, không phải kết luận vi phạm. Hiện hệ thống chưa có dữ liệu vé và giao dịch nội bộ để xác nhận số tiền trả thưởng.";
     if (isReviewIdentity) {
       // Chỉ lưu cờ rà soát trong dữ liệu nội bộ; tuyệt đối không nối ghi chú Admin vào chat khách.
       await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
