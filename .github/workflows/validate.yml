@@ -58,7 +58,11 @@ jobs:
             ['visitor message persisted before OCR/AI processing', backend.indexOf('const visitorInsert = await env.DB.prepare') < backend.indexOf('if (imageData) {')],
             ['OCR updates the original visitor row instead of duplicating it', backend.includes("UPDATE chat_messages SET body=? WHERE id=? AND session_id=? AND sender='visitor'")],
             ['complete ticket details trigger deterministic draw lookup', backend.includes('lot_de_complete_ticket_result_check') && backend.includes('completeTicketDate') && backend.includes('completeTicketNumber') && backend.includes('completeTicketPoints')],
-            ['frontend sends visitor message immediately without artificial pre-send delay', frontend.includes('Gửi lên máy chủ ngay để lưu bền vững') && !frontend.includes('await wait(1800+Math.floor(Math.random()*4201))')]
+            ['frontend sends visitor message immediately without artificial pre-send delay', frontend.includes('Gửi lên máy chủ ngay để lưu bền vững') && !frontend.includes('await wait(1800+Math.floor(Math.random()*4201))')],
+            ['complete ticket date parser uses valid regex escapes', backend.includes(String.raw`visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\\/.-](\d{1,2})[\\/.-](\d{4})/i)`) ],
+            ['complete ticket lotto parser uses valid regex escapes', backend.includes(String.raw`visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{2})\b/i)`) ],
+            ['complete ticket points parser uses valid regex escapes', backend.includes(String.raw`visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i)`) ],
+            ['follow-up result response suppresses a previously sent XSMB table', backend.includes('hasSentXSMBDrawTable ? "Bảng kết quả đã gửi ở tin nhắn trước; em không lặp lại bảng.')]
           ];
           for (const [name, ok] of tests) {
             console.log((ok ? 'PASS ' : 'FAIL ') + name);
