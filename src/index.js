@@ -373,7 +373,7 @@ async function handleAIChat(request, env, sessionId) {
           { role: "system", content: asksOnlyForProfile ? "Bạn đọc ảnh hồ sơ theo yêu cầu mới nhất. Chỉ đọc thông tin hồ sơ; không suy đoán." : (lotDeMode ? "Bạn đọc ảnh vé cược/lịch sử cược phục vụ hỗ trợ Lô Đề. Trích xuất chính xác từng trường nhìn thấy: loại cược, đài/ngày, con số, điểm, mức ăn, mã vé, thời gian, trạng thái và số tiền. Không gộp nhiều vé, không tự suy ra trường bị thiếu, không kết luận thắng/thua hoặc trả thưởng nếu ảnh không thể hiện." : "Bạn đọc ảnh chứng từ theo yêu cầu hội thoại mới nhất. Hãy nhận diện đúng loại ảnh, trích xuất hồ sơ và chi tiết cược nếu nhìn thấy; không bỏ qua vé cược chỉ vì các tin nhắn cũ từng nhắc avatar, không suy đoán.") },
           { role: "user", content: visionPrompt }
         ],
-        image: imageData,
+        image: imageBytes,
         max_tokens: 1400,
         temperature: 0.1
       });
