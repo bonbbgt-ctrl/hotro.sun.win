@@ -434,12 +434,15 @@ async function handleAIChat(request, env, sessionId) {
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
     const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\*/g,"").trim();
-    const explicit=raw.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
-    const badge=raw.match(/\b([a-z0-9_.-]{3,40})(?:[\s\S]{0,40}cần\s*đối\s*chiếu)/i);
+    // Huy hiệu có thể bị giao diện ghép sát vào ID (ví dụ 353867322CẦN ĐỐI CHIẾU).
+    // Loại bỏ nhãn trước khi trích xuất để không lưu chữ C của "CẦN" vào ID.
+    const identityText=raw.replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu(?:\s*ạ)?/giu," ").replace(/\s+/g," ").trim();
+    const explicit=identityText.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
+    const badge=identityText.match(/\b([a-z0-9_.-]{3,40})\b/i);
     const previousBot=caseRows.slice(Math.max(0,i-6),i).filter(row=>row.sender==="bot").map(row=>String(row.body||"")).join(" ");
-    const cleanedLines=raw.split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line));
+    const cleanedLines=identityText.split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line));
     const lineCandidate=cleanedLines.map(line=>line.replace(/^(?:tên game|tên đăng nhập|id game|tên)\s*[:：]?\s*/i,"").replace(/\s*ạ$/i,"").trim()).find(line=>/^[a-z0-9_.-]{3,40}$/i.test(line));
-    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
+    const plain=identityText.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
     // mã tham chiếu mẫu là mã tham chiếu khách cung cấp trong hồ sơ này,
     // tuyệt đối không phân loại thành tên đăng nhập hoặc ID game.
     const isCustomerReference = /(?:mã\s*(?:vé|cược|tham chiếu|giao dịch)|\b[A-Z]{2,8}[A-Z0-9_-]{2,24}\b)/i.test(raw);
@@ -722,7 +725,7 @@ async function handleAIChat(request, env, sessionId) {
   }
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
-  const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
+  const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu(?:\s*ạ)?/giu," ").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|ạ)$/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){
