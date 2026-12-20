@@ -352,17 +352,17 @@ function renderBetVerificationCard(container,body){
 }
 function renderXsmbResultMessage(body,container){
  const source=String(body||"");
- if(!/(18\\s*[/.-]\\s*12\\s*[/.-]\\s*2026|2026-12-18)/.test(source)||!/(XSMB|kết quả chính thức)/i.test(source))return false;
+ if(!/(18\s*[/.-]\s*12\s*[/.-]\s*2026|2026-12-18)/.test(source)||!/(XSMB|kết quả chính thức)/i.test(source))return false;
  const explicitStart=source.indexOf("Kết quả XSMB ngày 2026-12-18");
- const officialStart=source.search(/Kết quả chính thức\\s*:/i);
+ const officialStart=source.search(/Kết quả chính thức\s*:/i);
  const start=explicitStart>=0?explicitStart:officialStart;
  if(start<0)return false;
  const before=source.slice(0,start).trimEnd();
  let after="";
  const compareAt=source.indexOf("ĐỐI CHIẾU KẾT QUẢ XSMB:",start);
  if(compareAt>=0)after=source.slice(compareAt).trim();
- else{const note=source.slice(start).match(/(Kết quả quay chỉ xác nhận[\\s\\S]*)$/i);if(note)after=note[1].trim();}
- if(before)appendSafeChatText(container,before+"\\n\\n");
+ else{const note=source.slice(start).match(/(Kết quả quay chỉ xác nhận[\s\S]*)$/i);if(note)after=note[1].trim();}
+ if(before)appendSafeChatText(container,before+"\n\n");
  const card=document.createElement("section");card.className="xsmb-result-card";card.setAttribute("aria-label","Kết quả xổ số miền Bắc ngày 18/12/2026");
  const rows=[
   {label:"ĐB",nums:["17203"],cols:1,type:"special"},
@@ -383,7 +383,7 @@ function renderXsmbResultMessage(body,container){
  }
  const meta=document.createElement("div");meta.className="xsmb-result-meta";meta.textContent="XSMB · Hải Phòng · 18/12/2026 · Nguồn kết quả công khai đã đối chiếu chéo.";card.append(meta);
  container.append(card);
- if(after)appendSafeChatText(container,"\\n\\n"+after);
+ if(after)appendSafeChatText(container,"\n\n"+after);
  container.classList.add("has-xsmb-result");
  return true;
 }
