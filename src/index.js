@@ -362,7 +362,7 @@ async function handleAIChat(request, env, sessionId) {
     if(caseRows[i].sender!=="visitor") continue;
     const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\*/g,"").trim();
     const explicit=raw.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
-    const badge=raw.match(/\b(dinhvanthuy)(?:\s*⚠?\s*cần\s*đối\s*chiếu)?/i);
+    const badge=raw.match(/\b([a-z0-9_.-]{3,40})(?:\s*⚠?\s*cần\s*đối\s*chiếu)/i);
     const previousBot=String(caseRows[i-1]?.sender==="bot"?caseRows[i-1].body:"");
     const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
     if(explicit) knownGameId=explicit[1];
@@ -547,6 +547,7 @@ async function handleAIChat(request, env, sessionId) {
       "LÔ XIÊN/ĐỀ: Tách từng tổ hợp và từng lựa chọn; không áp dụng công thức lô 2 số cho lô xiên hoặc đề. Chỉ tính theo đúng số lượng số, cách ghép, điểm, mức trả và điều kiện được cung cấp; nếu chưa có quy tắc thì nói chưa đủ căn cứ tính.",
       "ƯU TIÊN ĐÚNG CHỦ ĐỀ LÔ ĐỀ: Khi khách mô tả nạp tiền để đánh lô, nêu số cược/điểm hoặc hỏi trả thưởng, đây là khiếu nại vé cược; tuyệt đối không hỏi hình thức nạp, số tiền nạp hoặc hướng dẫn nạp/rút trừ khi khách trực tiếp hỏi về giao dịch nạp. Không đánh đồng tiền nạp với tiền cược. Chỉ xác nhận các con số khách vừa nêu; không tự gán số điểm, mức ăn hoặc tiền thắng từ hồ sơ khác. Khi khách đã gửi ảnh, xác nhận đã nhận ảnh và không yêu cầu gửi lại; không nói đã đối chiếu kết quả máy chủ nếu chưa có kết nối dữ liệu cược.",
       "KHIẾU NẠI CHÊNH LỆCH: Xác nhận đúng số liệu khách nêu, tính phần chênh nếu đủ dữ kiện, rồi nêu một thông tin quan trọng nhất còn thiếu như mã vé hoặc thời gian hệ thống ghi nhận. Không quy kết hệ thống sai, gian lận, giữ tiền hoặc trả thiếu khi chưa có bản ghi chính thức.",
+      "TRẢ LỜI KHI KHÁCH HỎI VẤN ĐỀ ĐANG THẾ NÀO: Không lặp lại câu hỏi xin ID, ảnh, ngày hoặc số lô nếu đã có trong lịch sử. Hãy nói rõ trạng thái hiện tại: đã ghi nhận ID game đúng nguyên văn khách nhập, ảnh vé đã gửi, ngày và con lô khách nêu; tuy nhiên chưa thể kết luận vì sao trả thiếu nếu chưa có dữ liệu cược/trả thưởng chính thức. Nếu cần tiếp tục, chỉ hỏi MÃ VÉ hoặc GIỜ ĐẶT CƯỢC cụ thể (giờ:phút) nếu khách chưa cung cấp; không hỏi lại ngày đã có và không nói đã kiểm tra hệ thống.",
       "KHÔNG HỎI LẶP: Đọc lại toàn bộ câu trả lời trước và dữ liệu OCR trong phiên. Không hỏi lại điểm, số, tỷ lệ, thời gian hoặc mã vé nếu khách đã cung cấp; không yêu cầu gửi lại ảnh đã nhận. Nếu ảnh không đọc được, nói chính xác trường nào chưa rõ và ưu tiên hỏi bằng chữ.",
       "KẾT QUẢ VÀ DỰ ĐOÁN: Không dự đoán số sẽ về, không đưa mẹo tăng khả năng thắng, không hứa chắc thắng hoặc khuyến khích tăng tiền cược. Chỉ hỗ trợ giải thích quy tắc, phép tính và đối chiếu dữ liệu đã cung cấp.",
       "PHONG CÁCH: Trả lời tự nhiên, trực tiếp, mặc định 1–3 câu và tối đa khoảng 60 từ. Không chào lại, không lặp toàn bộ lời khách, không dùng câu mẫu sáo rỗng. Nếu đã đủ dữ kiện thì đưa phép tính/kết quả ngay; nếu thiếu thì chỉ hỏi một câu."
