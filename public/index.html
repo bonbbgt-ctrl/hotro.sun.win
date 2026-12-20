@@ -773,6 +773,12 @@ async function startNewChat(){
   aiReplyQueue=[];
   aiReplyBusy=false;
   lotDeModeActive=false;
+  lotDeReviewActive=false;
+  lotDeReviewStage=0;
+  lastQueuedSignature='';
+  lastQueuedAt=0;
+  lastSubmitSignature='';
+  lastSubmitAt=0;
   // Phiên mới bắt đầu với khung hội thoại sạch; không phát lại câu trả lời của phiên trước.
   $('#thread').innerHTML='';
   seenConversationMessageIds=new Set((d.messages||[]).map(m=>String(m.id)));
