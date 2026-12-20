@@ -764,7 +764,7 @@ async function handleApi(request, env, url) {
   if (request.method === "GET" && path === "/api/lottery/result") {
     const drawDate = String(url.searchParams.get("date") || "").trim();
     const region = String(url.searchParams.get("region") || "MB").trim().toUpperCase();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(drawDate) || region !== "MB") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(drawDate) || region !== "MB") {
       return json({error:"Ngày hoặc miền không hợp lệ.",code:"INVALID_LOTTERY_QUERY"},400);
     }
     const draw = await env.DB.prepare("SELECT id,region,draw_date,station,status,source_name,source_url,cross_check_url,published_at FROM lottery_draws WHERE region=? AND draw_date=?").bind(region,drawDate).first();
