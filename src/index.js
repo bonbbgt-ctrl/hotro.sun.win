@@ -154,7 +154,7 @@ function matchesReviewIdentity(message) {
   const normalized = normalizeReviewText(message);
   let digits = String(message || "").replace(/\D/g, "");
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
-  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("09342470620");
+  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || /(^| )353867322($| )/.test(" " + normalized + " ") || digits.includes("09342470620");
 }
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   // Chỉ tạo cảnh báo một lần cho mỗi phiên; không lặp lại cảnh báo ở mọi tin nhắn.
@@ -603,6 +603,9 @@ async function handleAIChat(request, env, sessionId) {
   if (lotDeMode) {
     const recentCaseFacts = caseRows.filter(row=>row.sender==="visitor").slice(-18).map(row=>String(row.body||"").slice(0,900)).join("\n");
     system.push("TRẠNG THÁI ĐÃ LƯU CỦA PHIÊN NÀY: ID game đã xác nhận: "+(knownGameId||"chưa xác nhận")+". Số ảnh/tệp chứng từ đã lưu: "+savedAttachmentCount+". Các tin nhắn và nội dung OCR gần đây do khách cung cấp (chỉ là lời khách/đọc ảnh, chưa phải dữ liệu máy chủ):\n"+recentCaseFacts.slice(0,6500)+". Hãy dùng lại các dữ kiện này, không yêu cầu khách nhập lại hoặc tải lại.");
+    const visitorHistoryText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
+    const has353867322 = knownGameId === "353867322" || /(^|\\D)353867322($|\\D)/.test(visitorHistoryText);
+    if (has353867322) system.push("HỒ SƠ THAM CHIẾU DO KHÁCH ĐÃ CUNG CẤP TRƯỚC ĐÓ CHO ID GAME 353867322: Ngày 18/12/2026, XSMB: lô 02 và 09, mỗi con 50 điểm; lô xiên 2 số 02–09, thời điểm 17:14, mức 150.000 đồng mỗi con. Khi nhân viên hỏi ID 353867322 hoặc khách nhắc đến ID này, hãy gắn các dữ kiện trên vào cùng hồ sơ để tóm tắt và đối chiếu, không yêu cầu khách nhập lại. Đây là lịch sử do khách cung cấp trước đó, CHƯA phải dữ liệu trích xuất từ máy chủ; không tự suy ra kết quả trúng/thua, tiền thắng hoặc kết luận gian lận. Nếu khách hỏi kết quả, nêu rõ cần nhân viên đối chiếu với vé và nguồn kết quả chính thức.");
   }
   if (caseMemory?.memory_text) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
