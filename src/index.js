@@ -408,9 +408,13 @@ async function handleAIChat(request, env, sessionId) {
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
   const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
-  const ticketReferenceMatch = visitorCaseText.match(/(?:mã\s*(?:vé|cược|tham chiếu|giao dịch)\s*(?:là|[:：])?\s*)([A-Z0-9_-]{4,32})/i)
-    || visitorCaseText.match(/\b([A-Z]{2,8}[A-Z0-9_-]{2,24})\b/i);
-  const ticketReference = ticketReferenceMatch?.[1] || "";
+  // Chỉ nhận mã vé có nhãn rõ ràng hoặc chuỗi mã viết HOA có cả chữ và số.
+  // Chọn lần xuất hiện MỚI NHẤT để mã vé khách gửi sau ghi đè mã cũ/sai.
+  const ticketReferenceMatches = [...visitorCaseText.matchAll(/mã\s*(?:vé|cược|tham chiếu|giao dịch)\s*(?:(?:là|đây là|đây|:|：)\s*)?([A-Z0-9_-]{5,32})/giu)];
+  const strictTicketMatches = [...visitorCaseText.matchAll(/\b(?=[A-Z0-9_-]{6,24}\b)(?=[A-Z0-9_-]*[A-Z])(?=[A-Z0-9_-]*\d)[A-Z0-9_-]{6,24}\b/g)];
+  const ticketReference = ticketReferenceMatches.length
+    ? ticketReferenceMatches[ticketReferenceMatches.length - 1][1].toUpperCase()
+    : (strictTicketMatches.length ? strictTicketMatches[strictTicketMatches.length - 1][0] : "");
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
@@ -522,7 +526,10 @@ async function handleAIChat(request, env, sessionId) {
     const fullDateMatch = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i);
     const shortDateMatch = visitorCaseText.match(/\bngày\s*(\d{1,2})\b/i);
     const numberMatch = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{1,2})\b/i);
+    // Chỉ lấy điểm khi có từ "điểm"; nhận diện giờ cả dạng 17h15 và 17:15.
     const pointsMatch = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i);
+    const timeMatch = visitorCaseText.match(/\b(\d{1,2})\s*(?:h|:)\s*(\d{2})\b/i);
+    const complaintTime = timeMatch ? timeMatch[1].padStart(2,"0")+":"+timeMatch[2] : "";
     const receivedAmountMatch = visitorCaseText.match(/(?:đã\s*nhận|nhận\s*được|được\s*trả|trả)\s*(?:là\s*)?(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|đồng)/i);
     const complaintDate = fullDateMatch ? fullDateMatch[0].replace(/^ngày\s*/i,"") : "";
     const complaintNumber = numberMatch ? String(numberMatch[1]).padStart(2,"0") : "";
@@ -557,18 +564,19 @@ async function handleAIChat(request, env, sessionId) {
     }
     let nextQuestion = "";
     if (!fullDateMatch) {
-      nextQuestion = "Anh/Chị xác nhận giúp em ngày 18 là ngày/tháng/năm nào ạ? Em đã ghi nhận "+(complaintNumber ? "lô "+complaintNumber : "nội dung lô đề")+(ticketReference ? " và mã vé "+ticketReference : "")+".";
+      nextQuestion = "Anh/Chị xác nhận giúp em ngày 18 là ngày/tháng/năm nào ạ? Em đã ghi nhận "+(complaintNumber ? "lô "+complaintNumber : "nội dung lô đề")+(complaintTime ? ", giờ "+complaintTime : "")+(ticketReference ? " và mã vé "+ticketReference : "")+".";
     } else if (!complaintNumber) {
       nextQuestion = "Em đã ghi nhận ngày "+complaintDate+". Anh/Chị cho em biết chính xác con lô cần đối chiếu là số nào ạ?";
     } else if (!complaintPoints) {
-      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+", lô "+complaintNumber+(ticketReference ? " và mã vé "+ticketReference : "")+". Anh/Chị cho em biết số điểm đã đặt cho lô "+complaintNumber+" là bao nhiêu ạ?";
+      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+", lô "+complaintNumber+(complaintTime ? ", giờ "+complaintTime : "")+(ticketReference ? " và mã vé "+ticketReference : "")+". Anh/Chị cho em biết số điểm đã đặt cho lô "+complaintNumber+" là bao nhiêu ạ?";
     } else if (!ticketReference) {
-      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+", lô "+complaintNumber+", "+complaintPoints+" điểm"+(receivedAmount ? " và số tiền Anh/Chị báo đã nhận "+receivedAmount+"đ" : "")+". Nếu còn, Anh/Chị gửi mã vé của đúng lượt cược để gắn vào hồ sơ; không cần gửi lại các thông tin trên.";
+      nextQuestion = "Em đã ghi nhận ngày "+complaintDate+", lô "+complaintNumber+(complaintTime ? ", giờ "+complaintTime : "")+", "+complaintPoints+" điểm"+(receivedAmount ? " và số tiền Anh/Chị báo đã nhận "+receivedAmount+"đ" : "")+". Nếu còn, Anh/Chị gửi mã vé của đúng lượt cược để gắn vào hồ sơ; không cần gửi lại các thông tin trên.";
     }
     const summary = "ĐÃ TIẾP NHẬN KHIẾU NẠI TRẢ THƯỞNG\n\n"+
       "• Ngày khách cung cấp: "+(complaintDate || (shortDateMatch ? "ngày "+shortDateMatch[1]+" (chưa rõ tháng/năm)" : "chưa xác định"))+"\n"+
       "• Trò chơi/đài: XSMB\n"+
       "• Lô: "+(complaintNumber || "chưa xác định")+"\n"+
+      "• Giờ cược: "+(complaintTime || "chưa được cung cấp")+"\n"+
       "• Số điểm: "+(complaintPoints ? complaintPoints+" điểm" : "chưa được cung cấp")+"\n"+
       "• Mã vé: "+(ticketReference || "chưa được cung cấp")+"\n"+
       "• Số tiền đã nhận: "+(receivedAmount ? receivedAmount+"đ (theo khách báo)" : "chưa được cung cấp")+"\n\n"+
