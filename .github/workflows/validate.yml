@@ -56,7 +56,7 @@ jobs:
             ['XSMB card date matcher', frontend.includes('18\\s*[/.-]\\s*12')],
             ['XSMB result comparison footer', frontend.includes('Chưa có số lô cụ thể')],
             ['visitor message persisted before OCR/AI processing', backend.indexOf('const visitorInsert = await env.DB.prepare') < backend.indexOf('if (imageData) {')],
-            ['OCR updates the original visitor row instead of duplicating it', backend.includes('UPDATE chat_messages SET body=? WHERE id=? AND session_id=? AND sender=\\'visitor\\'')],
+            ['OCR updates the original visitor row instead of duplicating it', backend.includes("UPDATE chat_messages SET body=? WHERE id=? AND session_id=? AND sender='visitor'")],
             ['complete ticket details trigger deterministic draw lookup', backend.includes('lot_de_complete_ticket_result_check') && backend.includes('completeTicketDate') && backend.includes('completeTicketNumber') && backend.includes('completeTicketPoints')],
             ['frontend sends visitor message immediately without artificial pre-send delay', frontend.includes('Gửi lên máy chủ ngay để lưu bền vững') && !frontend.includes('await wait(1800+Math.floor(Math.random()*4201))')]
           ];
