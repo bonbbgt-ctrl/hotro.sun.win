@@ -335,10 +335,16 @@ async function handleAIChat(request, env, sessionId) {
   const agentName = String(body.agentName || "Trợ lý").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 30) || "Trợ lý";
   // Tự nhận diện hội thoại Lô Đề từ nội dung khách gửi, không phụ thuộc frontend
   // có giữ trạng thái menu topicMode hay không (mỗi tin nhắn có thể là một request riêng).
-  const lotDeMode = body.topicMode === "lot_de" || /(?:mã\s*(?:vé|cược|tham chiếu)|\bXSMB\b|\blô\s*\d{1,2}\b|\bđánh\s*lô\b|vé\s*cược\s*ngày)/i.test(message.normalize("NFKC"));
+  let lotDeMode = body.topicMode === "lot_de" || /(?:mã\s*(?:vé|cược|tham chiếu)|\bXSMB\b|\blô\s*\d{1,2}\b|\bđánh\s*lô\b|vé\s*cược\s*ngày)/i.test(message.normalize("NFKC"));
   if (!message && !imageData) return json({ error: "Tin nhắn đang trống." }, 400);
   const session = await env.DB.prepare("SELECT id,display_name FROM chat_sessions WHERE id=?").bind(sessionId).first();
   if (!session) return json({ error: "Không tìm thấy cuộc trò chuyện." }, 404);
+  // Khôi phục topic Lô Đề từ lịch sử đúng session nếu frontend bỏ sót topicMode ở lượt nhập ID.
+  if (!lotDeMode) {
+    const topicHistory = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 20").bind(sessionId).all();
+    const priorTopicText = (topicHistory.results || []).map(row => String(row.body || "")).join("\n");
+    lotDeMode = /(?:đã gửi|tiếp nhận)\s*(?:mục\s*)?lô\s*đề|hỗ trợ\s*mục\s*lô\s*đề|chọn\s*(?:lô\s*đề)/i.test(priorTopicText);
+  }
   const requestId = String(body.requestId || "").trim().slice(0,80);
   if (requestId) {
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO chat_ai_requests(request_id,session_id,status) VALUES(?,?,'processing')").bind(requestId,sessionId).run();
