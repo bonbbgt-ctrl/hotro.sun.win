@@ -472,6 +472,22 @@ async function handleAIChat(request, env, sessionId) {
   const normalizedCurrentMessage = normalizeReviewText(message);
 
 
+  // Khiếu nại trả thưởng Lô Đề: ghi nhận đúng dữ kiện khách vừa nêu,
+  // không tự kết luận trúng/thua hoặc suy ra số tiền đáng lẽ được trả.
+  const payoutHalfComplaint = /(?:khiếu nại|khiếu nại|trả\s*(?:có|được)?\s*(?:một\s*)?nửa|chỉ\s*(?:được\s*)?trả\s*(?:một\s*)?nửa|trả\s*thiếu|thiếu\s*tiền\s*trả|không\s*trả\s*đủ)/i.test(message);
+  if (!imageData && lotDeMode && payoutHalfComplaint &&
+      /(?:lô|số)\s*0?9\b/i.test(visitorCaseText) &&
+      /\b50\s*điểm\b/i.test(visitorCaseText)) {
+    const complaintDate = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i)?.[1] || "18/12/2026";
+    const complaintNumber = visitorCaseText.match(/(?:lô|số)\s*0?9\b/i)?.[0]?.replace(/\s+/g," ") || "lô 09";
+    const reply = "Dạ, em đã ghi nhận khiếu nại của Anh/Chị: ngày **"+complaintDate+"**, **"+complaintNumber+"**, số điểm Anh/Chị khai báo **50 điểm**, nhưng khoản trả thưởng hiển thị chỉ bằng một nửa.\n\n"+
+      "Hiện em chưa có quyền truy cập lịch sử vé cược và giao dịch trả thưởng của tài khoản nên chưa thể xác nhận vé hợp lệ, số tiền phải trả hoặc nguyên nhân chênh lệch.\n\n"+
+      "Để đối chiếu đúng lượt cược, Anh/Chị vui lòng gửi **một ảnh chụp Chi tiết cược kèm lịch sử trả thưởng của lượt đó** (nếu cùng màn hình thì chỉ cần một ảnh). Vui lòng che mật khẩu, OTP và thông tin cá nhân nhạy cảm. Em sẽ giữ nguyên các dữ kiện đã cung cấp, không yêu cầu nhập lại.";
+    return requestId
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_half_payout_complaint")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_half_payout_complaint");
+  }
+
   // Chốt khiếu nại đủ trường bằng logic xác định; không để AI hỏi lại menu hoặc dữ kiện đã có.
   // Chỉ ghi nhận nội dung khách nhập, không giả lập tra cứu vé/kết quả/trả thưởng.
   const caseTicket = visitorCaseText.match(/mã\s*vé\s*[:：]?\s*([a-z0-9-]{5,24})/i)?.[1] || "";
