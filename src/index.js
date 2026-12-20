@@ -503,7 +503,7 @@ async function handleAIChat(request, env, sessionId) {
   }
   // Trả lời trạng thái khiếu nại dựa trên hồ sơ đã có; không hỏi lại giờ/mã vé/ảnh/ID.
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
-  const asksForBetResult = /(?:có|đã có|ra)\\s*(?:kết quả|ket qua)\\s*(?:chưa|chưa ạ|chưa vậy)?|(?:kết quả|ket qua).{0,45}(?:ngày|xsmb|đâu|ở đâu|có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|ra số nào|(?:có|xuất hiện|về)\\s*\\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\\d+\\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\\d+\\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
+  const asksForBetResult = /(?:có|đã có|ra)\s*(?:kết quả|ket qua)\s*(?:chưa|chưa ạ|chưa vậy)?|(?:kết quả|ket qua).{0,45}(?:ngày|xsmb|đâu|ở đâu|có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|ra số nào|(?:có|xuất hiện|về)\s*\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\d+\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\d+\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
   if (!imageData && lotDeMode && asksForBetResult && (knownGameId || savedAttachmentCount > 0 || visitorCaseText.length > 0)) {
     const providedFacts = visitorCaseText.replace(/\s+/g, " ").trim().slice(0, 420);
     const dateMatch = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?/i);
