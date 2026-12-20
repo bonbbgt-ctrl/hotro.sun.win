@@ -65,7 +65,7 @@ async function messages(db, sessionId) {
     row.body = normalizeRepeatedReply(row.body);
     // Hide the obsolete timeout template from legacy D1 history. It falsely
     // claimed an uploaded image was retained and told customers to continue.
-    const legacyTimeout = String(row.body || "").normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").replace(/\\s+/g, " ").trim().toLowerCase();
+    const legacyTimeout = String(row.body || "").normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
     if (row.sender === "bot" && legacyTimeout.includes("yêu cầu xử lý quá thời gian") &&
         legacyTimeout.includes("không cần gửi lại ảnh") &&
         legacyTimeout.includes("em vẫn giữ nội dung")) continue;
@@ -362,11 +362,11 @@ async function handleAIChat(request, env, sessionId) {
     if(caseRows[i].sender!=="visitor") continue;
     const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\*/g,"").trim();
     const explicit=raw.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
-    const badge=raw.match(/\b([a-z0-9_.-]{3,40})(?:[\\s\\S]{0,40}cần\\s*đối\\s*chiếu)/i);
+    const badge=raw.match(/\b([a-z0-9_.-]{3,40})(?:[\s\S]{0,40}cần\s*đối\s*chiếu)/i);
     const previousBot=String(caseRows[i-1]?.sender==="bot"?caseRows[i-1].body:"");
-    const cleanedLines=raw.split(/\\r?\\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\\s*đối\\s*chiếu/i.test(line));
-    const lineCandidate=cleanedLines.map(line=>line.replace(/^(?:tên game|tên đăng nhập|id game|tên)\\s*[:：]?\\s*/i,"").replace(/\\s*ạ$/i,"").trim()).find(line=>/^[a-z0-9_.-]{3,40}$/i.test(line));
-    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\\s*ạ)?[.!]?$/i);
+    const cleanedLines=raw.split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line));
+    const lineCandidate=cleanedLines.map(line=>line.replace(/^(?:tên game|tên đăng nhập|id game|tên)\s*[:：]?\s*/i,"").replace(/\s*ạ$/i,"").trim()).find(line=>/^[a-z0-9_.-]{3,40}$/i.test(line));
+    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
     if(explicit) knownGameId=explicit[1];
     else if(badge) knownGameId=badge[1];
     else if((plain || lineCandidate) && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=(plain||[null,lineCandidate])[1];
