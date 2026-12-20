@@ -852,10 +852,12 @@ async function send(message){
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
  $('#message').value='';
  restartChatInactivity();
- const topic=detectTopic(value);
+ // Một bản tường trình đủ trường không phải yêu cầu mở lại menu "Tài khoản".
+ const structuredBetCase=/(?:tài khoản|id game)\s*[:：]/i.test(value)&&/ngày cược\s*[:：]/i.test(value)&&/giờ cược\s*[:：]/i.test(value)&&/(?:lô|số cược)\s*[:：]/i.test(value)&&/(?:số điểm|điểm cược)\s*[:：]/i.test(value)&&/mã vé\s*[:：]/i.test(value);
+ const topic=structuredBetCase?null:detectTopic(value);
  if(topic){localMessage(value,'visitor');if(topic!=='Rút Tiền')withdrawalConversationActive=false;handleQuick(topic,true);return}
- if(withdrawalConversationActive){withdrawalAutoReply(value);return}
- queueAIReply(value);
+ if(withdrawalConversationActive&&!structuredBetCase){withdrawalAutoReply(value);return}
+ queueAIReply(value,null,structuredBetCase?'lot_de':undefined);
 }
 $('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
 $('#attachImage').onclick=()=>$('#imageUpload').click();
