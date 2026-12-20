@@ -767,7 +767,20 @@ async function getHumanQueueInfo(db,sid){const row=await db.prepare("SELECT stat
 function isAdmin(request,env){return Boolean(env.ADMIN_TOKEN&&request.headers.get('authorization')==='Bearer '+env.ADMIN_TOKEN);}
 async function handleApi(request, env, url) {
   if (!env.DB) return json({ error: "D1 chưa được cấu hình." }, 503);
-  await ensureSchema(env.DB);
+  try {
+    await ensureSchema(env.DB);
+  } catch (error) {
+    console.error("[SUNWIN_SCHEMA_INIT]", JSON.stringify({
+      errorName: error?.name || "Error",
+      error: error?.message || String(error)
+    }));
+    return json({
+      error: "Dữ liệu chat chưa khởi tạo được.",
+      code: "SCHEMA_INIT_FAILED",
+      stage: "ensure_schema",
+      diagnostic: String(error?.message || error).slice(0, 300)
+    }, 503);
+  }
   const path = url.pathname;
   if (request.method === "GET" && path === "/api/lottery/result") {
     const drawDate = String(url.searchParams.get("date") || "").trim();
