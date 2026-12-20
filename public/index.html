@@ -745,6 +745,7 @@ async function processAIQueue(){
     const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
     await wait(humanTypingDelay(answer));
+    lotDeReviewActive=false;lotDeReviewStage=0;
     removeTyping();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:answer});
