@@ -213,7 +213,7 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
   const normalized = normalizeReviewText(message);
   // Hồ sơ rà soát được khai báo tĩnh trong code theo yêu cầu vận hành.
   // Đây là dữ liệu gắn cờ nội bộ, không phải bằng chứng đã xác nhận gian lận.
-  const firstMatch = !existing && Boolean(matchCandidate);
+  const firstMatch = Boolean(matchCandidate);
   if (firstMatch) {
     await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
       .bind(sessionId, "dinh-van-thuy-0934270620", "needs_review").run();
@@ -261,7 +261,38 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
       reportedReason: "Hồ sơ khiếu nại phản ánh khoản 2.475.000 VNĐ đang bị giữ và có chênh lệch với số tiền 4.950.000 VNĐ khách cho biết mình dự kiến nhận. Chưa có dữ liệu giao dịch nội bộ xác nhận khoản giữ hoặc nguyên nhân.",
       checks: ["Mã vé SW27AVAE và cược ngày 18/12/2026", "Lịch sử trả thưởng và biến động số dư", "Căn cứ/quyết định tạm giữ khoản tiền", "Nhật ký đăng nhập, IP và thiết bị nếu hệ thống có lưu"]
     };
-    reply = "⚠️ **THÔNG BÁO RÀ SOÁT TÀI KHOẢN**\\nTài khoản: **" + reviewCase.account + "**\\nID game: **" + reviewCase.gameId + "**\\nTrạng thái: **" + reviewCase.status + "**\\nKhoản tiền được phản ánh cần đối chiếu: **2.475.000 VNĐ**.\\n\\n**Lý do hồ sơ bị đưa vào diện rà soát:** khiếu nại có phản ánh chênh lệch giữa khoản 2.475.000 VNĐ đang được báo là bị giữ và khoản 4.950.000 VNĐ khách cho biết dự kiến nhận. Vì vậy cần đối chiếu mã vé **SW27AVAE**, cược ngày **18/12/2026**, lịch sử trả thưởng, biến động số dư và căn cứ tạm giữ. Đây là lý do mở rà soát, **không phải bằng chứng đã xác nhận gian lận**; hệ thống hiện chưa có nhật ký IP/thiết bị hoặc giao dịch nội bộ để kết luận.\\n\\n**Thẩm quyền xử lý:** SUN.WIN là bên chịu trách nhiệm đưa ra kết luận cuối cùng sau khi kiểm tra hồ sơ và dữ liệu gốc. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân. Vui lòng không gửi mật khẩu hay OTP.";
+    reply = [
+      "⚠️ **THÔNG BÁO RÀ SOÁT TÀI KHOẢN**",
+      "",
+      "Hệ thống đã tiếp nhận ID và mở hồ sơ cần đối chiếu.",
+      "",
+      "━━━━━━━━━━━━━━━━━━",
+      "**THÔNG TIN TÀI KHOẢN**",
+      "• Tài khoản: **" + reviewCase.account + "**",
+      "• ID game: **" + reviewCase.gameId + "**",
+      "• Mã vé: **SW27AVAE**",
+      "• Ngày cược: **18/12/2026**",
+      "",
+      "**TRẠNG THÁI HỒ SƠ**",
+      "🟠 **NGHI VẤN – CHỜ XÁC MINH**",
+      "",
+      "**KHOẢN TIỀN CẦN ĐỐI CHIẾU**",
+      "• Khoản được phản ánh đang bị giữ: **2.475.000 VNĐ**",
+      "• Khoản khách cho biết dự kiến nhận: **4.950.000 VNĐ**",
+      "",
+      "**NỘI DUNG CẦN KIỂM TRA**",
+      "1. Vé cược và kết quả ngày 18/12/2026.",
+      "2. Lịch sử trả thưởng và biến động số dư.",
+      "3. Căn cứ, trạng thái tạm giữ khoản tiền.",
+      "4. Nhật ký IP/thiết bị nếu hệ thống có lưu.",
+      "",
+      "**KẾT LUẬN HIỆN TẠI**",
+      "Đây là hồ sơ cần rà soát, **không phải bằng chứng đã xác nhận gian lận**. Hiện chưa có dữ liệu giao dịch nội bộ để xác nhận khoản tiền hoặc nguyên nhân tạm giữ.",
+      "",
+      "SUN.WIN chịu trách nhiệm kiểm tra dữ liệu gốc và đưa ra kết luận cuối cùng. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân.",
+      "",
+      "🔒 Không cung cấp mật khẩu hoặc OTP."
+    ].join("\\n");
 
   } else if (/(game xoa|bi xoa|xoa roi|xoa mat|mat cuoc|khong con cuoc|bi huy|bi mat)/.test(normalized)) {
     reply = "Dạ, em hiểu là Anh/Chị thấy vé cược hoặc kết quả cược không còn hiển thị vì game báo đã xóa. Anh/Chị cho em hỏi vé cược biến mất khỏi mục lịch sử, hay game thông báo hủy cược? Vui lòng cung cấp mã cược (nếu còn), thời gian đặt và tên game/đài để đối chiếu. Em chưa thể xác nhận game đã xóa cược hoặc số điểm bị mất khi chưa có lịch sử giao dịch chính thức.";
