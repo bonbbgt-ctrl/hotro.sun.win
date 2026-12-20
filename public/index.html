@@ -123,6 +123,10 @@
 .lottery-cell b{font-size:10px;color:#667085;flex:none}.lottery-cell span{font-size:12px;font-weight:800;letter-spacing:.04em;color:#263445;overflow-wrap:anywhere;text-align:right}
 .lottery-cell.match{border:2px solid #e11d48;background:#fff1f2;animation:lotteryMatchFlash .85s ease-in-out infinite}
 .lottery-cell.match span,.lottery-cell.match b{color:#be123c}
+.bet-verification-details{display:grid;gap:7px;margin-top:10px}
+.bet-verification-line{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;font-size:11px}
+.bet-verification-line span{color:#667085}.bet-verification-line b{text-align:right;color:#263445}
+.bet-verification-match{margin-top:10px;padding:13px;text-align:center;border:1px solid #f59e0b;border-radius:11px;background:#fffbeb;color:#92400e;font-weight:900;letter-spacing:.08em;animation:lotteryMatchFlash .9s ease-in-out infinite}
 @keyframes lotteryMatchFlash{0%,100%{box-shadow:0 0 0 0 #fb718533;transform:scale(1)}50%{box-shadow:0 0 0 4px #fb718544;transform:scale(1.025)}}
 .lottery-verdict{margin-top:9px;padding:9px;border-radius:9px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:11px;line-height:1.45;font-weight:750}
 .lottery-disclaimer{margin-top:7px;color:#7b8492;font-size:9px;line-height:1.4}
@@ -313,6 +317,22 @@ function renderLotteryResult(container){
  const note=document.createElement('div');note.className='lottery-disclaimer';note.textContent='Đối chiếu theo hai chữ số cuối của từng kết quả. Bảng do người dùng cung cấp; chưa xác thực nguồn chính thức. Kết quả này không tự xác nhận việc trả thưởng hoặc trạng thái tài khoản.';
  root.append(note);container.append(root);
 }
+function renderBetVerificationCard(container,body){
+  const ticket=String(body||'').match(/\\bSW27AVAE\\b/i);
+  if(!ticket)return false;
+  const root=document.createElement('section');root.className='lottery-card bet-verification-card';
+  const head=document.createElement('div');head.className='lottery-head';
+  const title=document.createElement('strong');title.textContent='🔎 PHIẾU ĐỐI CHIẾU KHIẾU NẠI';
+  const source=document.createElement('span');source.className='lottery-source';source.textContent='Trạng thái hồ sơ';
+  head.append(title,source);root.append(head);
+  const details=document.createElement('div');details.className='bet-verification-details';
+  [['Mã vé','SW27AVAE'],['Nội dung khiếu nại','Lô 09'],['Trạng thái','Đang chờ dữ liệu xác minh']].forEach(([k,v])=>{const line=document.createElement('div');line.className='bet-verification-line';const label=document.createElement('span');label.textContent=k;const value=document.createElement('b');value.textContent=v;line.append(label,value);details.append(line)});
+  root.append(details);
+  const match=document.createElement('div');match.className='bet-verification-match';match.textContent='09 · ĐANG ĐỐI CHIẾU';root.append(match);
+  const verdict=document.createElement('div');verdict.className='lottery-verdict';verdict.textContent='CHƯA CÓ KẾT LUẬN VỀ GIAN LẬN. Chưa có dữ liệu vé cược và trả thưởng xác thực để xác nhận 09 trúng hoặc xác định trạng thái tài khoản.';root.append(verdict);
+  const note=document.createElement('div');note.className='lottery-disclaimer';note.textContent='Mã vé và số lô được liên kết theo nội dung khiếu nại trong cuộc trò chuyện; đây chưa phải kết quả tra cứu từ máy chủ SUN.WIN.';root.append(note);
+  container.append(root);return true;
+}
 function appendSafeChatText(target,text){text=normalizeRepeatedMessage(text);const tokenPattern=/(dinhvanthuy(?:\s*⚠?\s*cần\s+đối\s+chiếu)?|https:\/\/sun\.win\/?)/gi;let last=0,match;while((match=tokenPattern.exec(text))){target.append(document.createTextNode(text.slice(last,match.index)));if(/^dinhvanthuy/i.test(match[0])){const badge=document.createElement('span');badge.className='game-id-alert';badge.title='ID game được đánh dấu cần đối chiếu';const idText=document.createElement('strong');idText.textContent='DINHVANTHUY';const flag=document.createElement('small');flag.textContent='CẦN ĐỐI CHIẾU';badge.append(idText,flag);target.append(badge)}else{const link=document.createElement('a');link.href='https://sun.win/';link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.className='chat-link';target.append(link)}last=tokenPattern.lastIndex}target.append(document.createTextNode(text.slice(last)))}
 function splitMarkdownCells(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim())}
 function renderChatFinancialTable(body,container){
@@ -409,7 +429,7 @@ function normalizeRepeatedMessage(value){
  }
  return lines.join('\n').trim();
 }
-function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else appendSafeChatText(el,body);if(m.sender==='visitor'){const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
+function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else{appendSafeChatText(el,body);if(m.sender==='bot')renderBetVerificationCard(el,body)}if(m.sender==='visitor'){const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
 function renderMessages(list){
  $('#thread').innerHTML='';
  // Normalize and collapse identical adjacent bot records before creating DOM nodes.
