@@ -445,7 +445,7 @@ async function handleAIChat(request, env, sessionId) {
   const looksLikeBetReference = /^[a-z0-9-]{5,24}$/i.test(cleanBetReference)
     && /[a-z]/i.test(cleanBetReference) && /\d/.test(cleanBetReference);
   if (lotDeMode && latestBotAskedBetReference && looksLikeBetReference) {
-    const reply = "Dạ, em đã ghi nhận **mã vé " + cleanBetReference + "** cho khiếu nại lô 09. Anh/Chị không cần gửi lại mã này. Mã mới chỉ được ghi nhận trong cuộc trò chuyện; hiện chưa có kết nối dữ liệu vé/trả thưởng để xác nhận nguyên nhân khoản thanh toán.";
+    const reply = "Dạ, em đã ghi nhận **mã vé " + cleanBetReference + "** cho khiếu nại vé cược. Anh/Chị không cần gửi lại mã này. Mã mới chỉ được ghi nhận trong cuộc trò chuyện; hiện chưa có kết nối dữ liệu vé/trả thưởng để xác nhận nguyên nhân khoản thanh toán.";
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_bet_reference") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_bet_reference");
   }
   const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
