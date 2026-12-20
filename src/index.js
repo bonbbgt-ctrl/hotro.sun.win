@@ -528,9 +528,9 @@ async function handleAIChat(request, env, sessionId) {
   }
   // Khi khách đã cung cấp đủ mã vé + ngày + lô + điểm, đối chiếu kết quả ngay.
   // Không đợi khách hỏi "kết quả đâu" và không trả lời sai rằng kỳ quay còn chờ.
-  const completeTicketDate = visitorCaseText.match(/(?:ngày\\s*)?(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})/i);
-  const completeTicketNumber = visitorCaseText.match(/(?:lô(?:\\s*con)?|số)\\s*[:：-]?\\s*(\\d{2})\\b/i);
-  const completeTicketPoints = visitorCaseText.match(/\\b(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/i);
+  const completeTicketDate = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i);
+  const completeTicketNumber = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{2})\b/i);
+  const completeTicketPoints = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i);
   if (!imageData && lotDeMode && ticketReference && completeTicketDate && completeTicketNumber && completeTicketPoints) {
     const completeDrawDate = completeTicketDate[3]+"-"+completeTicketDate[2].padStart(2,"0")+"-"+completeTicketDate[1].padStart(2,"0");
     const completeDraw = await env.DB.prepare("SELECT id,draw_date,station,source_name,source_url,cross_check_url FROM lottery_draws WHERE region='MB' AND draw_date=?").bind(completeDrawDate).first();
