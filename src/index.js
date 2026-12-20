@@ -408,7 +408,9 @@ async function handleAIChat(request, env, sessionId) {
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
   const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
-  const ticketReference = visitorCaseText.match(/\bSW27AVAE\b/i)?.[0] || "";
+  const ticketReferenceMatch = visitorCaseText.match(/(?:mã\\s*(?:vé|cược|tham chiếu|giao dịch)\\s*(?:là|[:：])?\\s*)([A-Z0-9_-]{4,32})/i)
+    || visitorCaseText.match(/\\b([A-Z]{2,8}[A-Z0-9_-]{2,24})\\b/i);
+  const ticketReference = ticketReferenceMatch?.[1] || "";
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
@@ -421,7 +423,7 @@ async function handleAIChat(request, env, sessionId) {
     const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
     // SW27AVAE là mã tham chiếu khách cung cấp trong hồ sơ này,
     // tuyệt đối không phân loại thành tên đăng nhập hoặc ID game.
-    const isCustomerReference = /\bSW27AVAE\b/i.test(raw);
+    const isCustomerReference = /(?:mã\\s*(?:vé|cược|tham chiếu|giao dịch)|\\b[A-Z]{2,8}[A-Z0-9_-]{2,24}\\b)/i.test(raw);
     if(!isCustomerReference && explicit) knownGameId=explicit[1];
     else if(!isCustomerReference && badge) knownGameId=badge[1];
     else if((plain || lineCandidate) && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=(plain||[null,lineCandidate])[1];
@@ -431,8 +433,8 @@ async function handleAIChat(request, env, sessionId) {
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
   // Menu selection is only a topic choice. Never inherit facts from an old case or hard-coded examples.
-  const selectedTwoDigitLotto = /^(?:lô\\s*2\\s*số|lo\\s*2\\s*so)$/i.test(message.normalize("NFKC").trim());
-  const currentSessionHasBetFacts = /(?:ngày\\s*\\d{1,2}[\\/.-]\\d{1,2}(?:[\\/.-]\\d{2,4})?|\\b(?:lô|số)\\s*[:：-]?\\s*\\d{2}\\b|\\b\\d+(?:[.,]\\d+)?\\s*điểm\\b|\\b\\d{1,2}[:h]\\d{2}\\b)/i.test(visitorCaseText);
+  const selectedTwoDigitLotto = /^(?:lô\s*2\s*số|lo\s*2\s*so)$/i.test(message.normalize("NFKC").trim());
+  const currentSessionHasBetFacts = /(?:ngày\s*\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?|\b(?:lô|số)\s*[:：-]?\s*\d{2}\b|\b\d+(?:[.,]\d+)?\s*điểm\b|\b\d{1,2}[:h]\d{2}\b)/i.test(visitorCaseText);
   if (!imageData && lotDeMode && selectedTwoDigitLotto && !currentSessionHasBetFacts) {
     const reply = "Dạ, Anh/Chị muốn đối chiếu lô 2 số cho ngày nào, số lô nào và bao nhiêu điểm ạ? Em sẽ chỉ ghi nhận đúng thông tin Anh/Chị cung cấp, không tự điền dữ liệu."; 
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_select_two_digit_lotto") : persistAndRespond(env.DB,sessionId,reply,"lot_de_select_two_digit_lotto");
@@ -441,7 +443,7 @@ async function handleAIChat(request, env, sessionId) {
   // Không tự gán trạng thái quên mã chỉ vì khách hỏi mã vé là gì.
   const asksWhichTicketCode = /(?:mã vé nào|mã cược nào|mã nào|mã vé là gì|mã cược là gì|lấy mã vé ở đâu|mã vé tìm ở đâu|mã giao dịch nào)/i.test(message);
   if (!imageData && lotDeMode && asksWhichTicketCode) {
-    const reply = "Dạ, mã vé/mã cược là mã định danh của đúng lượt đặt cược, không phải ID đăng nhập game ạ. Anh/Chị mở mục **Lịch sử cược** → chọn lượt lô 09 ngày 18/12 → **Chi tiết cược**; mã thường hiển thị trong thông tin lượt cược. Anh/Chị có thể gửi mã đó hoặc ảnh chụp trang Chi tiết cược (che thông tin cá nhân, số dư). Nếu không tìm thấy mã thì cứ nói em biết, em vẫn ghi nhận theo ngày, giờ, số cược và số điểm đã cung cấp; em không tự tạo hay đoán mã vé.";
+    const reply = "Dạ, mã vé/mã cược là mã định danh của đúng lượt đặt cược, không phải ID đăng nhập game ạ. Anh/Chị mở mục **Lịch sử cược** → chọn đúng lượt cược cần kiểm tra → **Chi tiết cược**; mã thường hiển thị trong thông tin lượt cược. Anh/Chị có thể gửi mã đó hoặc ảnh chụp trang Chi tiết cược (che thông tin cá nhân, số dư). Nếu không tìm thấy mã thì cứ nói em biết, em vẫn ghi nhận theo ngày, giờ, số cược và số điểm đã cung cấp; em không tự tạo hay đoán mã vé.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_explain_ticket_code")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_explain_ticket_code");
@@ -799,7 +801,6 @@ async function handleAIChat(request, env, sessionId) {
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
   if (lotDeMode) system.push('PHÂN BIỆT HỎI MÃ VÉ: Nếu khách hỏi \"mã vé nào\", \"mã cược là gì\", \"lấy mã ở đâu\" thì giải thích đó là mã định danh của lượt cược và hướng dẫn mở Lịch sử cược → chọn lượt cược → Chi tiết cược. KHÔNG suy diễn rằng khách đã quên mã vé, không nói khách đã báo quên, và không hỏi lặp lại mã ngay trong cùng câu trả lời. Chỉ ghi nhận trạng thái quên khi khách thực sự nói không nhớ/quên/mất mã. Mã khách tự gửi (ví dụ chuỗi chữ-số như SW27AVAE) chỉ được ghi là mã khách cung cấp, không xác nhận mã hợp lệ hoặc đã tìm thấy trên hệ thống nếu chưa có API vé cược chính thức.\nKHÓA MÃ VÉ ĐÃ QUÊN: Nếu bất kỳ tin nhắn nào trong phiên cho biết khách không nhớ, quên, mất hoặc không còn mã vé/mã giao dịch, tuyệt đối không hỏi lại mã vé ở các lượt sau, kể cả khi khách hỏi cần cung cấp gì. Xác nhận đã tiếp nhận theo ngày, giờ, loại cược, số và điểm khách đã nêu; chỉ giải thích rằng nhân viên cần đối chiếu hồ sơ hiện có. Không tự thêm số cược hoặc dữ kiện từ ví dụ/hồ sơ khác.');
-  if (lotDeMode) system.push("KẾT QUẢ XSMB NGÀY 18/12/2026 — DỮ LIỆU ĐÃ ĐỐI CHIẾU CHÉO VỚI NGUỒN CÔNG KHAI: Đài Hải Phòng. ĐB 17203; G1 95700; G2 14788, 39539; G3 87110, 17094, 79174, 94441, 82241, 39073; G4 5109, 7739, 5715, 9422; G5 6439, 6440, 0194, 8148, 1964, 3397; G6 819, 417, 554; G7 64, 66, 18, 25. Nguồn đối chiếu: https://www.minhngoc.com.vn/ket-qua-xo-so/mien-bac/18-12-2026.html và https://vtcnews.vn/xsmb-19-12-ket-qua-xo-so-kien-thiet-mien-bac-hom-nay-19-12-2026-ar1058482.html. Khi khách hỏi kết quả, trình bày đúng bảng trên, không thay bằng dữ liệu cũ hoặc bảng khách tự nhập trước đó. Lô 09 xuất hiện đúng 1 lần ở G4 số 5109 (hai số cuối là 09). Kết quả công khai chỉ xác nhận số quay; không tự kết luận vé SW27AVAE hợp lệ, số điểm trúng hoặc số tiền phải trả nếu chưa có bản ghi vé và giao dịch thanh toán. Phải tách riêng kết quả quay, chi tiết vé cược và lịch sử trả thưởng.");
   if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Khi cả ảnh và ID game đã có, mọi câu xác nhận ngắn như vâng ạ/đúng rồi/ok phải được hiểu là xác nhận tiếp tục hồ sơ; chỉ thông báo hồ sơ đang chờ đối chiếu, không hỏi lại ảnh, mã vé hoặc ID. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
