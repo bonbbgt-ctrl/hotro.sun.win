@@ -853,7 +853,7 @@ async function send(message){
  $('#message').value='';
  restartChatInactivity();
  // Một bản tường trình đủ trường không phải yêu cầu mở lại menu "Tài khoản".
- const structuredBetCase=/(?:tài khoản|id game)\s*[:：]/i.test(value)&&/ngày cược\s*[:：]/i.test(value)&&/giờ cược\s*[:：]/i.test(value)&&/(?:lô|số cược)\s*[:：]/i.test(value)&&/(?:số điểm|điểm cược)\s*[:：]/i.test(value)&&/mã vé\s*[:：]/i.test(value);
+ const structuredBetCase=/ngày cược\s*[:：]/i.test(value)&&/giờ cược\s*[:：]/i.test(value)&&/(?:lô|số cược)\s*[:：]/i.test(value)&&/(?:số điểm|điểm cược)\s*[:：]/i.test(value)&&/mã vé\s*[:：]/i.test(value);
  const topic=structuredBetCase?null:detectTopic(value);
  if(topic){localMessage(value,'visitor');if(topic!=='Rút Tiền')withdrawalConversationActive=false;handleQuick(topic,true);return}
  if(withdrawalConversationActive&&!structuredBetCase){withdrawalAutoReply(value);return}
