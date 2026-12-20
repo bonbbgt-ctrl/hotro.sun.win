@@ -57,27 +57,34 @@ async function ensureSchema(db) {
       await db.prepare(`INSERT OR IGNORE INTO lottery_draws
         (id,region,draw_date,station,status,source_name,source_url,cross_check_url,published_at)
         VALUES(?,?,?,?,?,?,?,?,?)`).bind(
-          xsmbDrawId,"MB","2026-12-18","Hải Phòng","published_reference",
-          "XoSoMB.vn; đối chiếu KQXS.vn",
-          "https://xosomb.vn/xsmb/2026-12-18",
-          "https://www.m.kqxs.vn/mien-bac/ngay-18-12-2026",
-          "2026-12-18 18:45:00"
+          xsmbDrawId,"MB","2026-12-18","XSMB","user_provided_unverified",
+          "Bảng kết quả do khách hàng cung cấp",
+          "user-provided://xsmb-2026-12-18",
+          "not-independently-verified",
+          null
         ).run();
-      const xsmbResults = [
-        ["DB","Đặc biệt","17203"],["G1","Giải nhất","95700"],
-        ["G2-1","Giải nhì","14788"],["G2-2","Giải nhì","39539"],
-        ["G3-1","Giải ba","87110"],["G3-2","Giải ba","17094"],["G3-3","Giải ba","79174"],
-        ["G3-4","Giải ba","94441"],["G3-5","Giải ba","82241"],["G3-6","Giải ba","39073"],
-        ["G4-1","Giải tư","5109"],["G4-2","Giải tư","7739"],["G4-3","Giải tư","5715"],["G4-4","Giải tư","9422"],
-        ["G5-1","Giải năm","6439"],["G5-2","Giải năm","6440"],["G5-3","Giải năm","0194"],
-        ["G5-4","Giải năm","8148"],["G5-5","Giải năm","1964"],["G5-6","Giải năm","3397"],
-        ["G6-1","Giải sáu","819"],["G6-2","Giải sáu","417"],["G6-3","Giải sáu","554"],
-        ["G7-1","Giải bảy","64"],["G7-2","Giải bảy","66"],["G7-3","Giải bảy","18"],["G7-4","Giải bảy","25"]
-      ];
-      for (const [prizeCode,prizeName,resultNumber] of xsmbResults) {
-        await db.prepare(`INSERT OR IGNORE INTO lottery_result_numbers
-          (draw_id,prize_code,prize_name,result_number,last_two) VALUES(?,?,?,?,?)`)
-          .bind(xsmbDrawId,prizeCode,prizeName,resultNumber,resultNumber.slice(-2).padStart(2,"0")).run();
+      const xsmbTableVersion = await db.prepare("SELECT value FROM chat_settings WHERE key='xsmb_2026_12_18_user_table_v1'").first();
+      if (!xsmbTableVersion) {
+        await db.prepare("UPDATE lottery_draws SET station='XSMB',status='user_provided_unverified',source_name=?,source_url=?,cross_check_url=?,published_at=NULL WHERE id=?")
+          .bind("Bảng kết quả do khách hàng cung cấp","user-provided://xsmb-2026-12-18","not-independently-verified",xsmbDrawId).run();
+        await db.prepare("DELETE FROM lottery_result_numbers WHERE draw_id=?").bind(xsmbDrawId).run();
+        const xsmbResults = [
+          ["DB","Đặc biệt","67795"],["G1","Giải nhất","40002"],
+          ["G2-1","Giải nhì","35191"],["G2-2","Giải nhì","03575"],
+          ["G3-1","Giải ba","00615"],["G3-2","Giải ba","18343"],["G3-3","Giải ba","70142"],
+          ["G3-4","Giải ba","84401"],["G3-5","Giải ba","41797"],["G3-6","Giải ba","61339"],
+          ["G4-1","Giải tư","8588"],["G4-2","Giải tư","0804"],["G4-3","Giải tư","1114"],["G4-4","Giải tư","8611"],
+          ["G5-1","Giải năm","4932"],["G5-2","Giải năm","3205"],["G5-3","Giải năm","8443"],
+          ["G5-4","Giải năm","2423"],["G5-5","Giải năm","6138"],["G5-6","Giải năm","6349"],
+          ["G6-1","Giải sáu","481"],["G6-2","Giải sáu","784"],["G6-3","Giải sáu","603"],
+          ["G7-1","Giải bảy","04"],["G7-2","Giải bảy","93"],["G7-3","Giải bảy","48"],["G7-4","Giải bảy","62"]
+        ];
+        for (const [prizeCode,prizeName,resultNumber] of xsmbResults) {
+          await db.prepare(`INSERT INTO lottery_result_numbers
+            (draw_id,prize_code,prize_name,result_number,last_two) VALUES(?,?,?,?,?)`)
+            .bind(xsmbDrawId,prizeCode,prizeName,resultNumber,resultNumber.slice(-2).padStart(2,"0")).run();
+        }
+        await db.prepare("INSERT INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_user_table_v1','1')").run();
       }
       const defaults = [
         ['brand','SUN.WIN'],
@@ -447,7 +454,7 @@ async function handleAIChat(request, env, sessionId) {
     const providedFacts = visitorCaseText.replace(/\s+/g, " ").trim().slice(0, 420);
     const dateMatch = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?/i);
     const lotteryDate = dateMatch ? String(dateMatch[3] || new Date().getFullYear()).padStart(4,"0")+"-"+String(dateMatch[2]).padStart(2,"0")+"-"+String(dateMatch[1]).padStart(2,"0") : "";
-    const numberMatch = visitorCaseText.match(/(?:lô|số)\s*[:：-]?\s*(\d{2})\b/i);
+    const numberMatch = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{2})\b/i);
     const lotteryNumber = numberMatch ? numberMatch[1] : "";
     let publishedDraw = null;
     let publishedMatches = [];
@@ -463,7 +470,14 @@ async function handleAIChat(request, env, sessionId) {
       const matchText = publishedMatches.length
         ? "Số **"+lotteryNumber+"** xuất hiện **"+publishedMatches.length+" lần** trong bảng kết quả công khai: "+publishedMatches.map(row=>row.prize_name+" ("+row.result_number+")").join("; ")+"."
         : "Số **"+lotteryNumber+"** không xuất hiện trong 27 kết quả của bảng XSMB ngày "+publishedDraw.draw_date+".";
-      resultStatusReply = "Dạ, em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" cùng thông tin cược đã nêu. Theo bảng kết quả XSMB ngày "+publishedDraw.draw_date+" do "+publishedDraw.source_name+" đăng tải, "+matchText+" Đây chỉ là đối chiếu riêng kết quả xổ số công khai; chưa có dữ liệu vé gắn mã tham chiếu và giao dịch trả thưởng để xác minh khoản thanh toán. Nguồn: "+publishedDraw.source_url+"; đối chiếu chéo: "+publishedDraw.cross_check_url+".";
+      const allResultRows = await env.DB.prepare("SELECT prize_name,result_number FROM lottery_result_numbers WHERE draw_id=? ORDER BY id ASC").bind(publishedDraw.id).all();
+      const grouped = new Map();
+      for (const row of (allResultRows.results || [])) {
+        if (!grouped.has(row.prize_name)) grouped.set(row.prize_name, []);
+        grouped.get(row.prize_name).push(row.result_number);
+      }
+      const fullTable = [...grouped.entries()].map(([prize,nums]) => prize+": "+nums.join(" – ")).join("\\n");
+      resultStatusReply = "Bảng kết quả XSMB ngày "+publishedDraw.draw_date+" theo đúng dữ liệu Anh/Chị đã cung cấp (chưa xác minh độc lập):\\n"+fullTable+"\\n\\nĐối chiếu số "+lotteryNumber+": "+(publishedMatches.length ? "xuất hiện "+publishedMatches.length+" lần ("+publishedMatches.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không thấy xuất hiện trong bảng này.")+"\\nMã tham chiếu "+(ticketReference || "khách đã cung cấp")+" vẫn cần đối chiếu riêng với vé cược và giao dịch trả thưởng; bảng kết quả không tự xác nhận khoản thanh toán.";
     } else {
       resultStatusReply = "Em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" và thông tin cược đã nêu"+(savedAttachmentCount > 0 ? "; ảnh chứng từ cũng đã được nhận" : "")+". Hiện chưa có dữ liệu kết quả đúng kỳ để đối chiếu; đồng thời chưa có bản ghi vé gắn mã tham chiếu hoặc giao dịch trả thưởng. Vì vậy chưa thể xác minh vé và khoản thanh toán. Anh/Chị không cần gửi lại ngày, giờ, đài, số lô, điểm hoặc mã đã cung cấp.";
     }
@@ -729,7 +743,7 @@ async function handleAIChat(request, env, sessionId) {
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
   if (lotDeMode) system.push('PHÂN BIỆT HỎI MÃ VÉ: Nếu khách hỏi \"mã vé nào\", \"mã cược là gì\", \"lấy mã ở đâu\" thì giải thích đó là mã định danh của lượt cược và hướng dẫn mở Lịch sử cược → chọn lượt cược → Chi tiết cược. KHÔNG suy diễn rằng khách đã quên mã vé, không nói khách đã báo quên, và không hỏi lặp lại mã ngay trong cùng câu trả lời. Chỉ ghi nhận trạng thái quên khi khách thực sự nói không nhớ/quên/mất mã. Mã khách tự gửi (ví dụ chuỗi chữ-số như SW27AVAE) chỉ được ghi là mã khách cung cấp, không xác nhận mã hợp lệ hoặc đã tìm thấy trên hệ thống nếu chưa có API vé cược chính thức.\nKHÓA MÃ VÉ ĐÃ QUÊN: Nếu bất kỳ tin nhắn nào trong phiên cho biết khách không nhớ, quên, mất hoặc không còn mã vé/mã giao dịch, tuyệt đối không hỏi lại mã vé ở các lượt sau, kể cả khi khách hỏi cần cung cấp gì. Xác nhận đã tiếp nhận theo ngày, giờ, loại cược, số và điểm khách đã nêu; chỉ giải thích rằng nhân viên cần đối chiếu hồ sơ hiện có. Không tự thêm số cược hoặc dữ kiện từ ví dụ/hồ sơ khác.');
-  if (lotDeMode) system.push("BẢNG KẾT QUẢ XSMB NGÀY 18/12/2026 — DỮ LIỆU THAM CHIẾU ĐÃ LƯU TRONG lottery_draws/lottery_result_numbers. ĐB: 17203 | G1: 95700 | G2: 14788, 39539 | G3: 87110, 17094, 79174, 94441, 82241, 39073 | G4: 5109, 7739, 5715, 9422 | G5: 6439, 6440, 0194, 8148, 1964, 3397 | G6: 819, 417, 554 | G7: 64, 66, 18, 25. LÔ TÔ 2 SỐ (giữ số lần xuất hiện): 00×1, 03×1, 09×1, 10×1, 15×1, 17×1, 18×1, 19×1, 22×1, 25×1, 39×3, 40×1, 41×2, 48×1, 54×1, 64×2, 66×1, 73×1, 74×1, 88×1, 94×2, 97×1. SỐ 09 CÓ XUẤT HIỆN 1 LẦN, tại giải tư 5109 (đuôi 09). Khi khách hỏi kết quả hoặc khiếu nại, đối chiếu ngày cược và số với bảng này; không nhầm số lần xuất hiện với số điểm/vé. Đây chỉ là kết quả quay công khai, KHÔNG chứng minh khách có vé hợp lệ và KHÔNG thay thế lịch sử trả thưởng. Muốn kết luận tiền thiếu phải có bản ghi vé cược và giao dịch thanh toán khớp cùng mã vé.");
+  if (lotDeMode) system.push("BẢNG XSMB 18/12/2026 DO CHÍNH KHÁCH CUNG CẤP — PHẢI GIỮ NGUYÊN, KHÔNG ĐƯỢC THAY BẰNG BẢNG TỰ TÌM HOẶC TỰ BỊA: ĐB 67795; G1 40002; G2 35191, 03575; G3 00615, 18343, 70142, 84401, 41797, 61339; G4 8588, 0804, 1114, 8611; G5 4932, 3205, 8443, 2423, 6138, 6349; G6 481, 784, 603; G7 04, 93, 48, 62. Mã đầu bảng khách cung cấp: 2MY7MY8MY9MY12MY14MY. Khi khách hỏi 'kết quả đâu' hoặc yêu cầu xem bảng, phải trình bày đầy đủ đúng các giải trên, đúng thứ tự, giữ số 0 ở đầu, không thêm số, không lặp số, không gọi đây là kết quả chính thức đã xác minh. Nếu khách hỏi riêng lô 09 thì phải kiểm tra bảng này: không được lấy bảng seed cũ (trong đó có 5109) hoặc tự kết luận 09 xuất hiện. Dữ liệu này là bảng khách cung cấp, chưa xác minh độc lập. Tách riêng việc so bảng kết quả với việc xác minh vé cược và thanh toán; không suy ra tiền phải trả nếu chưa có bản ghi vé/giao dịch.");
   if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Khi cả ảnh và ID game đã có, mọi câu xác nhận ngắn như vâng ạ/đúng rồi/ok phải được hiểu là xác nhận tiếp tục hồ sơ; chỉ thông báo hồ sơ đang chờ đối chiếu, không hỏi lại ảnh, mã vé hoặc ID. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
