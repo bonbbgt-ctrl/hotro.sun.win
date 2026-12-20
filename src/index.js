@@ -379,7 +379,7 @@ async function handleAIChat(request, env, sessionId) {
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
   const asksForBetResult = /(?:kết quả|ket qua).{0,30}(?:có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ)|(?:đối chiếu|doi chieu).{0,25}(?:xong chưa|có chưa|kết quả)/i.test(message);
   if (!imageData && lotDeMode && asksForBetResult && (knownGameId || savedAttachmentCount > 0 || visitorCaseText.length > 0)) {
-    const providedFacts = visitorCaseText.replace(/\\s+/g, " ").trim().slice(0, 420);
+    const providedFacts = visitorCaseText.replace(/\s+/g, " ").trim().slice(0, 420);
     const resultStatusReply = "Dạ, em đã giữ các thông tin Anh/Chị cung cấp trong hồ sơ phiên chat"+(knownGameId ? ", ID game **"+knownGameId+"**" : "")+(savedAttachmentCount > 0 ? " và ảnh chứng từ đã gửi" : "")+". Thông tin khách cung cấp: "+providedFacts+". Hiện chat chưa nhận được kết quả đối chiếu chính thức vì chưa kết nối dữ liệu vé cược/trả thưởng. Anh/Chị không cần gửi lại ảnh, ID hoặc giờ đặt; nhân viên cần đối chiếu hồ sơ hiện có với bản ghi chính thức.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,resultStatusReply,"lot_de_result_status_from_existing_case")
