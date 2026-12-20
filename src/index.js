@@ -298,9 +298,9 @@ async function handleAIChat(request, env, sessionId) {
   let imageDescription = "";
   if (imageData) {
     const match = imageData.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match) return json({ error: "Ảnh phải ở định dạng PNG, JPEG hoặc WebP." }, 400);
-    if (imageData.length > 4_200_000) return json({ error: "Ảnh quá lớn. Vui lòng chọn ảnh dưới khoảng 3 MB." }, 413);
-    if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI chưa được liên kết." }, 503);
+    if (!match) { if(requestId) await env.DB.prepare("UPDATE chat_ai_requests SET status='failed',updated_at=datetime('now') WHERE request_id=? AND session_id=?").bind(requestId,sessionId).run(); return json({ error: "Ảnh phải ở định dạng PNG, JPEG hoặc WebP." }, 400); }
+    if (imageData.length > 4_200_000) { if(requestId) await env.DB.prepare("UPDATE chat_ai_requests SET status='failed',updated_at=datetime('now') WHERE request_id=? AND session_id=?").bind(requestId,sessionId).run(); return json({ error: "Ảnh quá lớn. Vui lòng chọn ảnh dưới khoảng 3 MB." }, 413); }
+    if (!env.AI || typeof env.AI.run !== "function") { if(requestId) await env.DB.prepare("UPDATE chat_ai_requests SET status='failed',updated_at=datetime('now') WHERE request_id=? AND session_id=?").bind(requestId,sessionId).run(); return json({ error: "Workers AI chưa được liên kết." }, 503); }
     try {
       const binary = atob(match[2]);
       const imageBytes = new Uint8Array(binary.length);
@@ -575,6 +575,7 @@ async function handleAIChat(request, env, sessionId) {
     }
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply) : persistAndRespond(env.DB,sessionId,reply);
   } catch (error) {
+    if(requestId) await env.DB.prepare("UPDATE chat_ai_requests SET status='failed',updated_at=datetime('now') WHERE request_id=? AND session_id=? AND status='processing'").bind(requestId,sessionId).run().catch(()=>{});
     console.error("[SUN.WIN Workers AI]", error?.name || "Error", error?.message || String(error));
     return json({
       error: "Em đang gặp gián đoạn khi xử lý tin nhắn. Anh/Chị vui lòng nhắn lại sau ít phút.",
@@ -659,6 +660,8 @@ async function handleApi(request, env, url) {
   }
   if(path==='/api/admin/queue'&&request.method==='GET'){if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);const rows=await env.DB.prepare("SELECT q.session_id,q.lucky,q.state,q.assigned_to,q.created_at,s.display_name FROM chat_human_queue q JOIN chat_sessions s ON s.id=q.session_id WHERE q.state IN ('waiting','assigned') ORDER BY CASE q.state WHEN 'assigned' THEN 0 ELSE 1 END,q.lucky DESC,q.created_at ASC LIMIT 200").all();const total=await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();return json({waiting:Number(total?.total||0),items:rows.results||[]});}
   if(path==='/api/admin/queue/action'&&request.method==='POST'){if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);const b=await request.json().catch(()=>({}));const sid=String(b.sessionId||'').trim(),action=String(b.action||''),agent=String(b.agent||'Nhân viên hỗ trợ').trim().slice(0,60);if(!sid||!['claim','release','finish'].includes(action))return json({error:'Thao tác không hợp lệ.'},400);if(action==='claim'){const r=await env.DB.prepare("UPDATE chat_human_queue SET state='assigned',assigned_to=?,updated_at=datetime('now') WHERE session_id=? AND state='waiting'").bind(agent,sid).run();if(!(r.meta?.changes>0))return json({error:'Lượt này đã được nhận hoặc không còn chờ.'},409);await env.DB.prepare("UPDATE chat_sessions SET status='assigned',updated_at=datetime('now') WHERE id=?").bind(sid).run();}else if(action==='release'){await env.DB.prepare("UPDATE chat_human_queue SET state='waiting',assigned_to=NULL,updated_at=datetime('now') WHERE session_id=? AND state='assigned'").bind(sid).run();await env.DB.prepare("UPDATE chat_sessions SET status='waiting',updated_at=datetime('now') WHERE id=?").bind(sid).run();}else{await env.DB.prepare("UPDATE chat_human_queue SET state='closed',updated_at=datetime('now') WHERE session_id=? AND state IN ('waiting','assigned')").bind(sid).run();await env.DB.prepare("UPDATE chat_sessions SET status='closed',updated_at=datetime('now') WHERE id=?").bind(sid).run();}return json({ok:true});}
+  const chatStatusMatch=path.match(/^\/api\/session\/([\w-]+)\/chat-status\/([\w-]+)$/);
+  if(request.method==='GET'&&chatStatusMatch){const row=await env.DB.prepare("SELECT status,reply,route FROM chat_ai_requests WHERE request_id=? AND session_id=?").bind(chatStatusMatch[2],chatStatusMatch[1]).first();return row?json(row):json({status:'not_found'},404);}
   const aiMatch = path.match(/^\/api\/session\/([\w-]+)\/chat$/);
   if (request.method === "POST" && aiMatch) {
     return handleAIChat(request, env, aiMatch[1]);
