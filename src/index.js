@@ -439,7 +439,7 @@ async function handleAIChat(request, env, sessionId) {
   const foundPoints = extractLatest(/(?:(?:số\s*điểm|điểm\s*(?:cược|đặt)?|đặt)\s*[:：]?\s*)?(\d+(?:[.,]\d+)?)\s*điểm\b/giu);
   const mergedCaseMemory = {
     ticketCode: foundTicket || savedCaseMemory.ticketCode || "",
-    betDate: foundFullDate || savedCaseMemory.betDate || (foundShortDate && savedCaseMemory.betDate ? savedCaseMemory.betDate : ""),
+    betDate: foundFullDate || (foundShortDate ? (savedCaseMemory.betDate && savedCaseMemory.betDate.startsWith(foundShortDate) ? savedCaseMemory.betDate : foundShortDate) : (savedCaseMemory.betDate || "")),
     betTime: foundTime || savedCaseMemory.betTime || "",
     draw: "XSMB",
     lottoNumber: foundLotto || savedCaseMemory.lottoNumber || "",
