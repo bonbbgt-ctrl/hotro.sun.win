@@ -40,7 +40,10 @@ jobs:
           const backend = fs.readFileSync('src/index.js', 'utf8');
           const frontend = fs.readFileSync('public/index.html', 'utf8');
           const tests = [
-            ['SW27AVAE ticket capture', backend.includes('match(/\\bSW27AVAE\\b/i)')],
+            ['session-scoped generic ticket capture', backend.includes('ticketReferenceMatch = visitorCaseText.match')],
+            ['two-digit lotto selection regex', /selectedTwoDigitLotto = \/\^\(\?:lô\\s\*/.test(backend)],
+            ['no hardcoded historical draw prompt', !backend.includes('KẾT QUẢ XSMB NGÀY 18/12/2026')],
+            ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 100')],
             ['short what-is-needed route', backend.includes('lot_de_what_is_needed_with_ticket')],
             ['result query accepts date and XSMB', backend.includes('(?:ngày|xsmb|đâu|ở đâu')],
             ['date-only draw lookup', backend.includes('if (lotteryDate) {')],
