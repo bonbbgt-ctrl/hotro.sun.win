@@ -826,7 +826,8 @@ async function handleAIChat(request, env, sessionId) {
     .replace(/\s+/g," ").trim();
   // Khi bot đang hỏi ID, lấy token định danh đầu tiên; phần badge/chữ giao diện
   // phía sau không được nhập vào ID và không khiến bot hỏi lại.
-  const loginToken = rawLoginReply.match(/^([a-z0-9_.-]{3,40})(?=$|\s|[^a-z0-9_.-])/i);
+  const loginToken = rawLoginReply.match(/^(\d{6,15})(?=cần|$|[^a-z0-9])/i)
+    || rawLoginReply.match(/^([a-z0-9_.-]{3,40})(?=$|\s|[^a-z0-9_.-])/i);
   const cleanLoginReply = loginToken?.[1] || rawLoginReply.replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
