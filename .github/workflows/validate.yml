@@ -41,6 +41,7 @@ jobs:
           const frontend = fs.readFileSync('public/index.html', 'utf8');
           const tests = [
             ['session-scoped generic ticket capture', backend.includes('ticketReferenceMatches = [...visitorCaseText.matchAll') && backend.includes('strictTicketMatches')],
+            ['Lô Đề requires an explicit game ID/account name before any case check and does not trust the chat display name', backend.includes('lot_de_require_game_id_before_check') && backend.includes('Tên hiển thị lúc mở chat không được xem là ID tài khoản đã xác minh.')],
             ['two-digit lotto selection regex', /selectedTwoDigitLotto = \/\^\(\?:lô\\s\*/.test(backend)],
             ['no hardcoded historical draw prompt', !backend.includes('KẾT QUẢ XSMB NGÀY 18/12/2026')],
             ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 200')],
