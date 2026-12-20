@@ -385,7 +385,7 @@ async function handleAIChat(request, env, sessionId) {
   const caseTime = visitorCaseText.match(/giờ\s*cược\s*[:：]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
   const caseNumber = visitorCaseText.match(/(?:lô|số\s*cược)\s*[:：]?\s*(\d{2})/i)?.[1] || "";
   const casePoints = visitorCaseText.match(/(?:số\s*điểm|điểm\s*cược)\s*[:：]?\s*(\d+(?:[.,]\d+)?)/i)?.[1] || "";
-  const caseAccount = visitorCaseText.match(/(?:tài\s*khoản|id\s*game)\s*[:：]?\s*([a-z0-9_. -]{3,40})/i)?.[1]?.trim() || knownGameId || session.display_name;
+  const caseAccount = knownGameId || session.display_name;
   const isCompleteBetComplaint = Boolean(caseTicket && caseDate && caseTime && caseNumber && casePoints &&
     /(?:trúng|trung|trả|tra|thanh toán|thanh toan|thiếu|thieu|khiếu nại|khieu nai)/i.test(visitorCaseText));
   if (!imageData && lotDeMode && isCompleteBetComplaint &&
