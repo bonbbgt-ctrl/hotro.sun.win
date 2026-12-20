@@ -518,10 +518,18 @@ async function handleAIChat(request, env, sessionId) {
       }
     }
     const ticketLabel = ticketReference ? "**"+ticketReference+"**" : "chưa có mã vé/mã tham chiếu trong phiên chat này";
-    const reply = "Em đã ghi nhận khiếu nại: ngày **"+(complaintDate || "chưa xác định")+
-      "**, **"+complaintNumber+"**, **50 điểm**, đài **XSMB**; số tiền khách báo đã nhận: **2.475.000đ**.\\n\\n"+
-      drawBlock+"\\n\\n"+
-      "Mã vé/tham chiếu: "+ticketLabel+". Hiện LiveChat chưa kết nối dữ liệu vé cược và lịch sử trả thưởng của hệ thống game, nên chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả quay số không thay thế việc kiểm tra vé và giao dịch. Em không tự suy ra tiền thưởng và không yêu cầu khách gửi lại thông tin đã có.";
+    const reply = "ĐÃ TIẾP NHẬN KHIẾU NẠI TRẢ THƯỞNG\n\n"+
+      "Thông tin khách cung cấp:\n"+
+      "• Ngày: "+(complaintDate || "chưa xác định")+"\n"+
+      "• Trò chơi/đài: XSMB\n"+
+      "• Lựa chọn: "+complaintNumber+"\n"+
+      "• Số điểm: 50 điểm\n"+
+      "• Số tiền đã nhận (theo khách báo): 2.475.000đ\n\n"+
+      drawBlock+"\n\n"+
+      "KẾT QUẢ ĐỐI CHIẾU: "+(drawDate ? "Bảng kết quả công khai đã được tra cứu." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
+      "Mã vé: "+(ticketReference || "Chưa được cung cấp trong phiên chat này.")+"\n\n"+
+      "LƯU Ý: LiveChat hiện chưa kết nối dữ liệu vé cược và lịch sử thanh toán của SUN.WIN. Vì vậy chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả xổ số không thay thế việc kiểm tra vé và giao dịch.\n\n"+
+      "Bước tiếp theo: Anh/Chị gửi ảnh trang Chi tiết cược hoặc mã vé để bộ phận có thẩm quyền đối chiếu. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_half_payout_complaint_with_draw")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_half_payout_complaint_with_draw");
