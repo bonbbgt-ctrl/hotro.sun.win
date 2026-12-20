@@ -366,20 +366,15 @@ async function handleAIChat(request, env, sessionId) {
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"stop_repeated_questions") : persistAndRespond(env.DB,sessionId,reply,"stop_repeated_questions");
   }
 
-  // Ảnh gửi bổ sung trong khiếu nại Lô Đề: ghi nhận ảnh và tiếp tục đúng bước xác thực,
-  // không để bộ lọc "đã gửi ảnh" hiểu nhầm thao tác đính kèm thành lời phàn nàn.
+  // Ảnh trong luồng Lô Đề: xác nhận đã nhận và không gọi thêm lượt Workers AI
+  // sau bước OCR. Không tự gán số cược hoặc dữ liệu không có trong ảnh.
   if (imageData && lotDeMode) {
-    const intakeRows = await env.DB.prepare(
-      "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 24"
-    ).bind(sessionId).all();
-    const intakeHistory = (intakeRows.results || []).reverse();
-    const visitorText = intakeHistory.filter(row => row.sender === "visitor").map(row => String(row.body || "")).join(" ");
-    const hasGameId = /(?:\bID\b|mã)\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(visitorText) || /(?:là|la|username là|id game là)\s*[a-z0-9_.-]{3,40}/i.test(visitorText);
-    const hasBetComplaint = /(lô|lo|xiên|cược|trả thưởng|nhận được|thanh toán)/i.test(visitorText);
-    if (hasBetComplaint && !hasGameId) {
-      const reply = "Em " + agentName + " đã nhận ảnh chứng từ và ghi nhận khiếu nại của Anh/Chị về con 09, 50 điểm. Để tiếp tục đối chiếu, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ.";
-      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_image_continue_game_id") : persistAndRespond(env.DB,sessionId,reply,"lot_de_image_continue_game_id");
-    }
+    const reply = imageDescription
+      ? "Em " + agentName + " đã nhận ảnh chứng từ và ghi nhận phần nội dung ảnh đọc được. Em chưa xác minh được dữ liệu này với máy chủ cược nên chưa kết luận số tiền trả thưởng. Để gắn đúng vé với tài khoản, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ."
+      : "Em " + agentName + " đã nhận ảnh chứng từ. Hiện phần đọc ảnh chưa thành công nên em chưa thể xác nhận nội dung trên vé; Anh/Chị không cần gửi lại ảnh ngay. Để gắn đúng khiếu nại với tài khoản, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ.";
+    return requestId
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_image_received")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_image_received");
   }
 
   // Chặn vòng lặp yêu cầu gửi thêm ảnh: khi khách đã gửi từ một ảnh trở lên
@@ -530,6 +525,7 @@ async function handleAIChat(request, env, sessionId) {
       "LÔ 2 SỐ: Xác định rõ số nào được đặt, điểm đặt cho từng số hay tổng điểm, mức 1 ăn và kết quả/điều kiện trả thưởng mà khách đang đối chiếu. Nếu thiếu một yếu tố ảnh hưởng trực tiếp đến phép tính, chỉ hỏi một câu ngắn về yếu tố đó.",
       "PHẠM VI TRẢ LỜI THEO TỪNG CON: Mỗi con số là một lựa chọn cược độc lập. Khi khách hỏi riêng về con 09 thì chỉ trả lời/đối chiếu con 09; không tự nhắc thêm con 02 hoặc bất kỳ con nào khác dù chúng xuất hiện ở tin nhắn trước hay cùng vé. Khi khách hỏi con nào, xác định đúng con số mà câu hỏi đang nhắm tới và trả lời riêng con đó. Chỉ liệt kê nhiều con khi khách hỏi rõ về toàn bộ các con hoặc yêu cầu so sánh. Tuyệt đối không gộp số con cược với số điểm: 09 là con cược, 50 là số điểm nếu khách nói 50 điểm; không diễn đạt thành 09–50 hoặc tự biến 50 thành con cược. Nếu câu hỏi chưa rõ đang nói con nào, hỏi lại đúng một câu ngắn thay vì tự chọn hoặc liệt kê cả hai.",
       "LÔ XIÊN/ĐỀ: Tách từng tổ hợp và từng lựa chọn; không áp dụng công thức lô 2 số cho lô xiên hoặc đề. Chỉ tính theo đúng số lượng số, cách ghép, điểm, mức trả và điều kiện được cung cấp; nếu chưa có quy tắc thì nói chưa đủ căn cứ tính.",
+      "ƯU TIÊN ĐÚNG CHỦ ĐỀ LÔ ĐỀ: Khi khách mô tả nạp tiền để đánh lô, nêu số cược/điểm hoặc hỏi trả thưởng, đây là khiếu nại vé cược; tuyệt đối không hỏi hình thức nạp, số tiền nạp hoặc hướng dẫn nạp/rút trừ khi khách trực tiếp hỏi về giao dịch nạp. Không đánh đồng tiền nạp với tiền cược. Chỉ xác nhận các con số khách vừa nêu; không tự gán số điểm, mức ăn hoặc tiền thắng từ hồ sơ khác. Khi khách đã gửi ảnh, xác nhận đã nhận ảnh và không yêu cầu gửi lại; không nói đã đối chiếu kết quả máy chủ nếu chưa có kết nối dữ liệu cược.",
       "KHIẾU NẠI CHÊNH LỆCH: Xác nhận đúng số liệu khách nêu, tính phần chênh nếu đủ dữ kiện, rồi nêu một thông tin quan trọng nhất còn thiếu như mã vé hoặc thời gian hệ thống ghi nhận. Không quy kết hệ thống sai, gian lận, giữ tiền hoặc trả thiếu khi chưa có bản ghi chính thức.",
       "KHÔNG HỎI LẶP: Đọc lại toàn bộ câu trả lời trước và dữ liệu OCR trong phiên. Không hỏi lại điểm, số, tỷ lệ, thời gian hoặc mã vé nếu khách đã cung cấp; không yêu cầu gửi lại ảnh đã nhận. Nếu ảnh không đọc được, nói chính xác trường nào chưa rõ và ưu tiên hỏi bằng chữ.",
       "KẾT QUẢ VÀ DỰ ĐOÁN: Không dự đoán số sẽ về, không đưa mẹo tăng khả năng thắng, không hứa chắc thắng hoặc khuyến khích tăng tiền cược. Chỉ hỗ trợ giải thích quy tắc, phép tính và đối chiếu dữ liệu đã cung cấp.",
