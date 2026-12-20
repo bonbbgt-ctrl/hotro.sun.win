@@ -63,6 +63,12 @@ async function messages(db, sessionId) {
   const output = [];
   for (const row of (rows.results || [])) {
     row.body = normalizeRepeatedReply(row.body);
+    // Hide the obsolete timeout template from legacy D1 history. It falsely
+    // claimed an uploaded image was retained and told customers to continue.
+    const legacyTimeout = String(row.body || "").normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").replace(/\\s+/g, " ").trim().toLowerCase();
+    if (row.sender === "bot" && legacyTimeout.includes("yêu cầu xử lý quá thời gian") &&
+        legacyTimeout.includes("không cần gửi lại ảnh") &&
+        legacyTimeout.includes("em vẫn giữ nội dung")) continue;
     const previous = output[output.length - 1];
     if (previous && previous.sender === row.sender && String(previous.body || '').trim() === String(row.body || '').trim()) continue;
     output.push(row);
