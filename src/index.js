@@ -354,6 +354,23 @@ async function handleAIChat(request, env, sessionId) {
     : "Anh/Chị gửi ảnh chứng từ để kiểm tra.";
   await env.DB.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?,?,?)").bind(sessionId, "visitor", message).run();
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
+  // Snapshot bền vững của đúng phiên hiện tại: ID khách đã trả lời, nội dung đã gửi và số ảnh đã lưu.
+  const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id ASC LIMIT 100").bind(sessionId).all();
+  const caseRows = caseRowsResult.results || [];
+  let knownGameId = "";
+  for (let i=0;i<caseRows.length;i++){
+    if(caseRows[i].sender!=="visitor") continue;
+    const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\\*/g,"").trim();
+    const explicit=raw.match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*([a-z0-9_.-]{3,40})/i);
+    const badge=raw.match(/\\b(dinhvanthuy)(?:\\s*⚠?\\s*cần\\s*đối\\s*chiếu)?/i);
+    const previousBot=String(caseRows[i-1]?.sender==="bot"?caseRows[i-1].body:"");
+    const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\\s*ạ)?[.!]?$/i);
+    if(explicit) knownGameId=explicit[1];
+    else if(badge) knownGameId=badge[1];
+    else if(plain && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=plain[1];
+  }
+  const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
+  const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
   // Chuẩn hóa tin nhắn hiện tại trước khi kiểm tra câu trả lời mơ hồ.
   // Phải khai báo trước khi dùng; nếu không mọi yêu cầu chat đều có thể lỗi 500.
   const normalizedCurrentMessage = normalizeReviewText(message);
@@ -369,12 +386,14 @@ async function handleAIChat(request, env, sessionId) {
   // Ảnh trong luồng Lô Đề: xác nhận đã nhận và không gọi thêm lượt Workers AI
   // sau bước OCR. Không tự gán số cược hoặc dữ liệu không có trong ảnh.
   if (imageData && lotDeMode) {
+    const idNote = knownGameId ? " ID game **"+knownGameId+"** đã được ghi nhận trong chính cuộc trò chuyện này." : "";
+    const photoNote = savedAttachmentCount > 0 ? " Ảnh chứng từ Anh/Chị đã gửi cũng đang được lưu trong phiên; không cần gửi lại." : " Em đã nhận nội dung ảnh vừa gửi.";
     const reply = imageDescription
-      ? "Em " + agentName + " đã nhận ảnh chứng từ và ghi nhận phần nội dung ảnh đọc được. Em chưa xác minh được dữ liệu này với máy chủ cược nên chưa kết luận số tiền trả thưởng. Để gắn đúng vé với tài khoản, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ."
-      : "Em " + agentName + " đã nhận ảnh chứng từ. Hiện phần đọc ảnh chưa thành công nên em chưa thể xác nhận nội dung trên vé; Anh/Chị không cần gửi lại ảnh ngay. Để gắn đúng khiếu nại với tài khoản, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ.";
+      ? "Em "+agentName+" đã tiếp nhận ảnh vé và lưu phần nội dung đọc được vào hồ sơ phiên chat."+idNote+photoNote+(knownGameId ? " Em sẽ dùng lại các thông tin này ở những tin nhắn tiếp theo, không hỏi lại ID hoặc ảnh đã nhận." : " Anh/Chị cho em xin ID game/tên đăng nhập game để gắn ảnh vào đúng tài khoản ạ.")
+      : "Em "+agentName+" đã tiếp nhận ảnh chứng từ; hiện OCR chưa đọc rõ nội dung vé."+idNote+photoNote+(knownGameId ? " Em sẽ giữ ảnh và ID đã cung cấp, không yêu cầu gửi lại. Nếu cần làm rõ trường trên vé, em sẽ hỏi đúng một thông tin còn thiếu." : " Anh/Chị cho em xin ID game/tên đăng nhập game để gắn ảnh vào đúng tài khoản ạ.");
     return requestId
-      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_image_received")
-      : persistAndRespond(env.DB,sessionId,reply,"lot_de_image_received");
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_image_received_with_session_context")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_image_received_with_session_context");
   }
 
   // Chặn vòng lặp yêu cầu gửi thêm ảnh: khi khách đã gửi từ một ảnh trở lên
@@ -534,12 +553,15 @@ async function handleAIChat(request, env, sessionId) {
     );
   }
   system.push("QUY TẮC CHỐT ĐỘ DÀI ƯU TIÊN CAO NHẤT: Mặc định 1-2 câu, tối đa 35 từ. Chỉ dùng bảng khi khách yêu cầu hoặc cần đối chiếu nhiều dòng. Không chào lại, không nhắc lại toàn bộ lời khách, không lặp phép tính, không thêm lời mời hỗ trợ chung chung. Khi khách đã xác nhận thông tin, chỉ xác nhận ngắn gọn và nêu bước tiếp theo; tuyệt đối không hỏi lại điều đã được trả lời.");
+  if (lotDeMode) {
+    const recentCaseFacts = caseRows.filter(row=>row.sender==="visitor").slice(-18).map(row=>String(row.body||"").slice(0,900)).join("\\n");
+    system.push("TRẠNG THÁI ĐÃ LƯU CỦA PHIÊN NÀY: ID game đã xác nhận: "+(knownGameId||"chưa xác nhận")+". Số ảnh/tệp chứng từ đã lưu: "+savedAttachmentCount+". Các tin nhắn và nội dung OCR gần đây do khách cung cấp (chỉ là lời khách/đọc ảnh, chưa phải dữ liệu máy chủ):\\n"+recentCaseFacts.slice(0,6500)+". Hãy dùng lại các dữ kiện này, không yêu cầu khách nhập lại hoặc tải lại.");
+  }
   if (caseMemory?.memory_text) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
   }
-  if (lotDeMode) system.push("QUY TRÌNH TIẾP NHẬN KHIẾU NẠI THEO THỨ TỰ: Tuyệt đối không suy đoán hoặc tự lấy dữ liệu từ tên hiển thị, bộ nhớ, phiên chat khác hay hồ sơ do quản trị viên cung cấp. Không tự nêu số lô, cặp số, ngày cược, số điểm, mức ăn, số tiền hoặc mã vé nếu khách chưa cung cấp trong chính phiên hiện tại. Khi khách vừa nêu khiếu nại mà chưa có ID game, hỏi ID game/tên đăng nhập game trước. Sau khi nhận ID game, chỉ hỏi tên hiển thị nếu chưa có trong phiên; nếu tên hiển thị đã được cung cấp ở bước mở chat thì không hỏi lại. Sau khi đủ ID game và tên hiển thị mới hỏi mã cược/ID vé hoặc ảnh chi tiết cược. Mỗi lượt chỉ hỏi một thông tin, chờ khách trả lời rồi mới chuyển bước. Không đưa ra bất kỳ chi tiết cược nào trước khi khách tự cung cấp hoặc ảnh vé thể hiện rõ. Chỉ xác nhận đã ghi nhận thông tin vừa nhận; không giả vờ đã tra cứu hoặc chuyển kỹ thuật.");
-  if (lotDeMode) system.push("HỒ SƠ KHIẾU NẠI ĐÃ ĐƯỢC KHÁCH CUNG CẤP TRƯỚC ĐÓ CHO ID GAME dinhvanthuy (chỉ sử dụng khi ID này được nhắc trong phiên hiện tại): Có các dữ kiện riêng biệt, không được gộp thành một vé hoặc tự cộng thành tổng chung. (1) Ngày 18/12/2026, miền Bắc, lô số 09, 50 điểm; tiền thắng khách cho biết đáng ra là 4.950.000đ, thực nhận 2.475.000đ, chênh lệch 2.475.000đ. (2) Một nội dung khiếu nại khác nêu lô 2 số 09–02, tổng cộng 50 điểm, mức 99.000đ/điểm, thực nhận 2.475.000đ; chưa rõ 50 điểm chia cho từng số thế nào, không được tự gán 50 điểm cho mỗi số hoặc tự tính tổng tiền. (3) Một khoản lô xiên có tiền thắng dự kiến 5.100.000đ nhưng thiếu ngày, mã vé, điểm và số tiền thực nhận; không gộp vào khoản (1) hoặc (2). Khi khách yêu cầu tổng hợp và ID dinhvanthuy đã xuất hiện trong phiên, trình bày bảng có cột STT, ngày, loại cược, số, điểm, mức ăn, tiền dự kiến, tiền thực nhận, chênh lệch và nguồn; ghi “Chưa có dữ liệu” cho trường thiếu, ghi rõ đây là thông tin khách đã cung cấp trước đó/chưa xác minh từ máy chủ. Không tự khẳng định các khoản trên là dữ liệu giao dịch chính thức, không kết luận tài khoản gian lận và không bịa kết quả kiểm tra SUN.WIN. Không hướng dẫn liên hệ CSKH khác; mọi giải thích tiếp tục ngay trong cuộc trò chuyện hiện tại.");
+  if (lotDeMode) system.push("BỘ NHỚ PHIÊN LÔ ĐỀ: Chỉ dùng dữ liệu được lưu trong đúng session_id hiện tại. Trước khi hỏi, rà soát toàn bộ lịch sử visitor/bot và OCR. Nếu ID game đã có thì tuyệt đối không hỏi lại; nếu ảnh đã đính kèm thì tuyệt đối không yêu cầu gửi lại. Tên hiển thị lúc mở chat không tự động được coi là ID game, trừ khi khách đã trả lời ID hoặc ghi rõ đó là ID. Không hỏi lại số cược, điểm, ngày, tiền hoặc mã vé đã được khách cung cấp; chỉ hỏi một trường còn thiếu thực sự cần thiết. Không tuyên bố đã tra cứu máy chủ cược khi chưa có backend xác minh.");
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages: [{ role: "system", content: system.join("\n") }, ...conversation],
