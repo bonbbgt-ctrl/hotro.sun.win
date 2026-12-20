@@ -374,7 +374,7 @@ async function handleAIChat(request, env, sessionId) {
     ).bind(sessionId).all();
     const intakeHistory = (intakeRows.results || []).reverse();
     const visitorText = intakeHistory.filter(row => row.sender === "visitor").map(row => String(row.body || "")).join(" ");
-    const hasGameId = /(?:\\bID\\b|mã)\\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(visitorText) || /(?:là|la|username là|id game là)\\s*[a-z0-9_.-]{3,40}/i.test(visitorText);
+    const hasGameId = /(?:\bID\b|mã)\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(visitorText) || /(?:là|la|username là|id game là)\s*[a-z0-9_.-]{3,40}/i.test(visitorText);
     const hasBetComplaint = /(lô|lo|xiên|cược|trả thưởng|nhận được|thanh toán)/i.test(visitorText);
     if (hasBetComplaint && !hasGameId) {
       const reply = "Em " + agentName + " đã nhận ảnh chứng từ và ghi nhận khiếu nại của Anh/Chị về con 09, 50 điểm. Để tiếp tục đối chiếu, Anh/Chị cho em xin ID game hoặc tên đăng nhập game ạ.";
@@ -411,7 +411,7 @@ async function handleAIChat(request, env, sessionId) {
     const visitorMessages = orderedHistory.filter(item => item.sender === "visitor").map(item => String(item.body || ""));
     const botMessages = orderedHistory.filter(item => item.sender === "bot").map(item => String(item.body || ""));
     const latestBot = botMessages[botMessages.length - 1] || "";
-    const hasGameId = visitorMessages.some(value => /(?:id|mã)\\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(value) || /(?:là|la|username là|id game là)\\s*[a-z0-9_.-]{3,40}/i.test(value));
+    const hasGameId = visitorMessages.some(value => /(?:id|mã)\s*(?:game|tài khoản)|tên đăng nhập game|username game/i.test(value) || /(?:là|la|username là|id game là)\s*[a-z0-9_.-]{3,40}/i.test(value));
     const confirmsPreviousDetails = /^(?:đúng rồi(?: ạ)?|đúng ạ|chính xác(?: ạ)?|vâng(?: ạ)?|đúng)$/i.test(message.trim());
     const botAskedToConfirmBet = /(xác nhận lại|đúng.*không ạ|phải không ạ)/i.test(latestBot) && /(lô|điểm|ngày)/i.test(latestBot);
     if (confirmsPreviousDetails && botAskedToConfirmBet && !hasGameId) {
