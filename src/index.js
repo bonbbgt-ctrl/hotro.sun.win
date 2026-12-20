@@ -408,7 +408,7 @@ async function handleAIChat(request, env, sessionId) {
   const caseRowsResult = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 100").bind(sessionId).all();
   const caseRows = (caseRowsResult.results || []).reverse();
   const visitorCaseText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
-  const ticketReference = visitorCaseText.match(/\\bSW27AVAE\\b/i)?.[0] || "";
+  const ticketReference = visitorCaseText.match(/\bSW27AVAE\b/i)?.[0] || "";
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
@@ -421,7 +421,7 @@ async function handleAIChat(request, env, sessionId) {
     const plain=raw.match(/^([a-z0-9_.-]{3,40})(?:\s*ạ)?[.!]?$/i);
     // SW27AVAE là mã tham chiếu khách cung cấp trong hồ sơ này,
     // tuyệt đối không phân loại thành tên đăng nhập hoặc ID game.
-    const isCustomerReference = /\\bSW27AVAE\\b/i.test(raw);
+    const isCustomerReference = /\bSW27AVAE\b/i.test(raw);
     if(!isCustomerReference && explicit) knownGameId=explicit[1];
     else if(!isCustomerReference && badge) knownGameId=badge[1];
     else if((plain || lineCandidate) && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=(plain||[null,lineCandidate])[1];
@@ -441,7 +441,7 @@ async function handleAIChat(request, env, sessionId) {
   }
   // Khi khách đã nói không nhớ/quên mã vé, khóa yêu cầu mã vé trong toàn bộ phiên.
   const ticketForgotten = /(?:không nhớ|quên|không còn|mất).{0,24}(?:mã vé|mã giao dịch)|(?:mã vé|mã giao dịch).{0,24}(?:không nhớ|quên|không còn|mất)/i.test(visitorCaseText);
-  const asksWhatToProvide = /(?:em cần cung cấp gì|cần cung cấp gì|cần gửi gì|phải cung cấp gì|em phải làm gì|còn thiếu gì)/i.test(message);
+  const asksWhatToProvide = /(?:cần cái gì|cần gì(?: nữa)?|cần thêm gì|em cần cung cấp gì|cần cung cấp gì|cần gửi gì|phải cung cấp gì|em phải làm gì|còn thiếu gì)/i.test(message);
   if (!imageData && lotDeMode && ticketForgotten && asksWhatToProvide) {
     const facts = visitorCaseText.replace(/\s+/g," ").trim().slice(0,360);
     const reply = "Dạ, Anh/Chị không cần tìm lại mã vé ạ. Em đã lưu thông tin Anh/Chị cung cấp: "+facts+". Nếu còn nhớ thông tin nào khác, Anh/Chị có thể bổ sung giờ đặt cược, số lô/loại cược, số điểm hoặc gửi ảnh chứng từ; thông tin nào đã gửi thì không cần gửi lại. Nhân viên sẽ đối chiếu hồ sơ hiện có; hiện chat chưa kết nối dữ liệu vé/trả thưởng chính thức nên chưa thể kết luận nguyên nhân chênh lệch.";
@@ -449,9 +449,20 @@ async function handleAIChat(request, env, sessionId) {
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ticket_forgotten_followup")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_ticket_forgotten_followup");
   }
+  // Khi mã vé đã có trong phiên, câu hỏi ngắn "cần cái gì" phải được xử lý theo hồ sơ hiện có,
+  // không yêu cầu khách gửi lại mã hoặc ảnh và không đẩy sang AI trả lời lạc đề.
+  if (!imageData && lotDeMode && asksWhatToProvide && ticketReference) {
+    const knownDate = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i)?.[1] || "";
+    const knownNumber = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{2})\b/i)?.[1] || "";
+    const knownPoints = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i)?.[1] || "";
+    const knownAmount = visitorCaseText.match(/(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|đồng)/i)?.[0] || "";
+    const details = [knownDate ? "ngày " + knownDate : "", "XSMB", knownNumber ? "lô " + knownNumber : "", knownPoints ? knownPoints + " điểm" : "", knownAmount ? "số tiền đã nhận theo Anh/Chị phản ánh " + knownAmount : ""].filter(Boolean).join(" · ");
+    const reply = "Em đã có mã vé **" + ticketReference + "** và thông tin " + (details || "khiếu nại") + " trong cuộc trò chuyện. Anh/Chị không cần gửi lại mã vé hoặc thông tin đã cung cấp. Hiện LiveChat chưa kết nối dữ liệu vé cược và giao dịch thanh toán nội bộ, nên chưa thể xác nhận vé hoặc kết luận khoản trả thưởng đúng/sai; cần tra cứu hai bản ghi đó mới có thể kết luận.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_what_is_needed_with_ticket") : persistAndRespond(env.DB,sessionId,reply,"lot_de_what_is_needed_with_ticket");
+  }
   // Trả lời trạng thái khiếu nại dựa trên hồ sơ đã có; không hỏi lại giờ/mã vé/ảnh/ID.
   // Đây chỉ là trạng thái tiếp nhận của chat, không giả lập kết quả tra cứu cược.
-  const asksForBetResult = /(?:kết quả|ket qua).{0,45}(?:đâu|ở đâu|có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|ra số nào|(?:có|xuất hiện|về)\s*\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\d+\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\d+\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
+  const asksForBetResult = /(?:kết quả|ket qua).{0,45}(?:ngày|xsmb|đâu|ở đâu|có chưa|chưa|thế nào|ra chưa|có rồi|bao giờ|sao chưa|ra số nào|(?:có|xuất hiện|về)\s*\d{2})|(?:đối chiếu|doi chieu).{0,35}(?:xong chưa|có chưa|kết quả|bao lâu)|(?:bao lâu|mấy phút|vài phút|\d+\s*phút).{0,35}(?:kết quả|phản hồi|trả lời|chưa có|chưa thấy)|(?:\d+\s*phút rồi|đợi.{0,15}(?:lâu|mãi)|sao.{0,20}(?:chưa có|chưa thấy|chưa trả lời))/i.test(message);
   if (!imageData && lotDeMode && asksForBetResult && (knownGameId || savedAttachmentCount > 0 || visitorCaseText.length > 0)) {
     const providedFacts = visitorCaseText.replace(/\s+/g, " ").trim().slice(0, 420);
     const dateMatch = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?/i);
@@ -537,7 +548,7 @@ async function handleAIChat(request, env, sessionId) {
       "ĐỐI CHIẾU KẾT QUẢ XSMB: "+(drawDate ? "Đã tra cứu bảng kết quả công khai và đếm từ 27 kết quả." : "Chưa có bảng kết quả được lưu cho ngày cược.")+"\n"+
       "Mã vé: "+(ticketReference || "Chưa được cung cấp trong phiên chat này.")+"\n\n"+
       "LƯU Ý: LiveChat hiện chưa kết nối dữ liệu vé cược và lịch sử thanh toán của SUN.WIN. Vì vậy chưa thể xác nhận vé hợp lệ hoặc kết luận khoản 2.475.000đ trả thiếu. Kết quả xổ số không thay thế việc kiểm tra vé và giao dịch.\n\n"+
-      "Bước tiếp theo: Anh/Chị gửi ảnh trang Chi tiết cược hoặc mã vé để bộ phận có thẩm quyền đối chiếu. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.";
+      (ticketReference ? "Mã vé **"+ticketReference+"** đã được ghi nhận; Anh/Chị không cần gửi lại. Để kết luận cần đối chiếu bản ghi vé và giao dịch trả thưởng nội bộ." : "Bước tiếp theo: Anh/Chị cung cấp mã vé hoặc ảnh trang Chi tiết cược để nhận diện đúng lượt cược. Vui lòng che thông tin cá nhân; không gửi mật khẩu hoặc OTP.");
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_half_payout_complaint_with_draw")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_half_payout_complaint_with_draw");
@@ -638,7 +649,7 @@ async function handleAIChat(request, env, sessionId) {
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
   const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
-    && !/\\bSW27AVAE\\b/i.test(cleanLoginReply);
+    && !/\bSW27AVAE\b/i.test(cleanLoginReply);
   if(lotDeMode && looksLikeLoginReply){const reply="Dạ, em đã ghi nhận tên đăng nhập game **"+cleanLoginReply+"**. Anh/Chị không cần cung cấp lại ID này; em sẽ đối chiếu tiếp thông tin vé đã gửi.";return requestId?completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login"):persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");}
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
