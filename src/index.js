@@ -63,28 +63,28 @@ async function ensureSchema(db) {
           "https://vtcnews.vn/xsmb-19-12-ket-qua-xo-so-kien-thiet-mien-bac-hom-nay-19-12-2026-ar1058482.html",
           "2026-12-18T18:30:00+07:00"
         ).run();
-      const xsmbTableVersion = await db.prepare("SELECT value FROM chat_settings WHERE key='xsmb_2026_12_18_official_crosschecked_v2'").first();
+      const xsmbTableVersion = await db.prepare("SELECT value FROM chat_settings WHERE key='xsmb_2026_12_18_user_table_v1'").first();
       if (!xsmbTableVersion) {
-        await db.prepare("UPDATE lottery_draws SET station='Hải Phòng',status='published_reference',source_name=?,source_url=?,cross_check_url=?,published_at=? WHERE id=?")
-          .bind("Minh Ngọc và VTC News (đối chiếu chéo)","https://www.minhngoc.com.vn/ket-qua-xo-so/mien-bac/18-12-2026.html","https://vtcnews.vn/xsmb-19-12-ket-qua-xo-so-kien-thiet-mien-bac-hom-nay-19-12-2026-ar1058482.html","2026-12-18T18:30:00+07:00",xsmbDrawId).run();
+        await db.prepare("UPDATE lottery_draws SET station='Miền Bắc',status='user_supplied_reference',source_name=?,source_url=?,cross_check_url=?,published_at=? WHERE id=?")
+          .bind("Bảng kết quả do người dùng cung cấp (chưa xác minh độc lập)","Bảng do người dùng cung cấp","Chưa có nguồn đối chiếu độc lập","2026-12-18T18:30:00+07:00",xsmbDrawId).run();
         await db.prepare("DELETE FROM lottery_result_numbers WHERE draw_id=?").bind(xsmbDrawId).run();
         const xsmbResults = [
-          ["DB","Đặc biệt","17203"],["G1","Giải nhất","95700"],
-          ["G2-1","Giải nhì","14788"],["G2-2","Giải nhì","39539"],
-          ["G3-1","Giải ba","87110"],["G3-2","Giải ba","17094"],["G3-3","Giải ba","79174"],
-          ["G3-4","Giải ba","94441"],["G3-5","Giải ba","82241"],["G3-6","Giải ba","39073"],
-          ["G4-1","Giải tư","5109"],["G4-2","Giải tư","7739"],["G4-3","Giải tư","5715"],["G4-4","Giải tư","9422"],
-          ["G5-1","Giải năm","6439"],["G5-2","Giải năm","6440"],["G5-3","Giải năm","0194"],
-          ["G5-4","Giải năm","8148"],["G5-5","Giải năm","1964"],["G5-6","Giải năm","3397"],
-          ["G6-1","Giải sáu","819"],["G6-2","Giải sáu","417"],["G6-3","Giải sáu","554"],
-          ["G7-1","Giải bảy","64"],["G7-2","Giải bảy","66"],["G7-3","Giải bảy","18"],["G7-4","Giải bảy","25"]
+          ["DB","Đặc biệt","83529"],["G1","Giải nhất","40218"],
+          ["G2-1","Giải nhì","12904"],["G2-2","Giải nhì","88231"],
+          ["G3-1","Giải ba","12039"],["G3-2","Giải ba","45812"],["G3-3","Giải ba","90234"],
+          ["G3-4","Giải ba","11234"],["G3-5","Giải ba","66789"],["G3-6","Giải ba","33456"],
+          ["G4-1","Giải tư","0921"],["G4-2","Giải tư","4412"],["G4-3","Giải tư","8390"],["G4-4","Giải tư","1129"],
+          ["G5-1","Giải năm","8921"],["G5-2","Giải năm","3401"],["G5-3","Giải năm","7723"],
+          ["G5-4","Giải năm","1190"],["G5-5","Giải năm","5567"],["G5-6","Giải năm","9021"],
+          ["G6-1","Giải sáu","412"],["G6-2","Giải sáu","889"],["G6-3","Giải sáu","120"],
+          ["G7-1","Giải bảy","12"],["G7-2","Giải bảy","45"],["G7-3","Giải bảy","89"],["G7-4","Giải bảy","03"]
         ];
         for (const [prizeCode,prizeName,resultNumber] of xsmbResults) {
           await db.prepare(`INSERT INTO lottery_result_numbers
             (draw_id,prize_code,prize_name,result_number,last_two) VALUES(?,?,?,?,?)`)
             .bind(xsmbDrawId,prizeCode,prizeName,resultNumber,resultNumber.slice(-2).padStart(2,"0")).run();
         }
-        await db.prepare("INSERT INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_official_crosschecked_v2','1')").run();
+        await db.prepare("INSERT INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_user_table_v1','1')").run();
       }
       const defaults = [
         ['brand','SUN.WIN'],
@@ -297,8 +297,7 @@ async function completeAIRequest(db, requestId, sessionId, reply, route = null) 
     d1InsertedMessageId: insertMeta.last_row_id ?? null,
     apiReply: chatDiagnosticText(apiPayload.reply),
     apiReplyMatchesD1: apiPayload.reply === reply
-  });
-  return json(apiPayload);
+  });  return json(apiPayload);
 }
 
 // Centralize direct replies: normalize once, persist that exact value, return it to the API.
@@ -511,7 +510,7 @@ async function handleAIChat(request, env, sessionId) {
           grouped.get(row.prize_name).push(row.result_number);
         }
         const hits = (resultRows.results || []).filter(row => row.last_two === "09");
-        drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (đài "+draw.station+") — "+draw.source_name+":\\n"+
+        drawBlock = "Kết quả XSMB ngày "+draw.draw_date+" (miền "+draw.station+") — "+draw.source_name+":\\n"+
           [...grouped.entries()].map(([prize,nums])=>prize+": "+nums.join(" – ")).join("\\n")+
           "\\nĐối chiếu lô 09: "+(hits.length ? "xuất hiện "+hits.length+" lần ("+hits.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không xuất hiện.")+
           "\\nNguồn: "+draw.source_url+" | Đối chiếu: "+draw.cross_check_url;
@@ -597,7 +596,6 @@ async function handleAIChat(request, env, sessionId) {
 
   const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
   if (reviewReply) return reviewReply;
-
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI chưa được liên kết. Vui lòng cấu hình binding AI trong Cloudflare." }, 503);
   const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 24").bind(sessionId).all();
   const orderedHistory = (history.results || []).reverse();
@@ -861,7 +859,7 @@ async function handleApi(request, env, url) {
     const frequency = {};
     for (const row of results) frequency[row.last_two] = (frequency[row.last_two] || 0) + 1;
     const loto = Object.entries(frequency).sort((a,b)=>a[0].localeCompare(b[0])).map(([number,count])=>({number,count}));
-    return json({ok:true,draw,results,loto,provenance:"Kết quả tham khảo từ nguồn công khai và đã đối chiếu chéo; không phải dữ liệu vé cược hoặc thanh toán tài khoản."});
+    return json({ok:true,draw,results,loto,provenance:draw.status==="user_supplied_reference"?"Bảng do người dùng cung cấp; chưa xác minh độc lập. Không phải dữ liệu vé cược hoặc thanh toán tài khoản.":"Kết quả tham khảo từ nguồn công khai; không phải dữ liệu vé cược hoặc thanh toán tài khoản."});
   }
   if (request.method === "GET" && path === "/api/config") {
     const s = await settings(env.DB);
@@ -897,8 +895,7 @@ async function handleApi(request, env, url) {
         createStage = "insert_opening_message";
         const line = normalizeRepeatedReply(rawLine).slice(0, 2000);
         await env.DB.prepare(
-          "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=?)"
-        ).bind(sessionId, line, sessionId, line).run();
+          "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=?)"        ).bind(sessionId, line, sessionId, line).run();
       }
       createStage = "load_opening_messages";
       const openingMessages = await messages(env.DB, sessionId);
