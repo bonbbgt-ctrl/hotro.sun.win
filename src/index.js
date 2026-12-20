@@ -292,7 +292,7 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
       "SUN.WIN chịu trách nhiệm kiểm tra dữ liệu gốc và đưa ra kết luận cuối cùng. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân.",
       "",
       "🔒 Không cung cấp mật khẩu hoặc OTP."
-    ].join("\\n");
+    ].join("\n");
 
   } else if (/(game xoa|bi xoa|xoa roi|xoa mat|mat cuoc|khong con cuoc|bi huy|bi mat)/.test(normalized)) {
     reply = "Dạ, em hiểu là Anh/Chị thấy vé cược hoặc kết quả cược không còn hiển thị vì game báo đã xóa. Anh/Chị cho em hỏi vé cược biến mất khỏi mục lịch sử, hay game thông báo hủy cược? Vui lòng cung cấp mã cược (nếu còn), thời gian đặt và tên game/đài để đối chiếu. Em chưa thể xác nhận game đã xóa cược hoặc số điểm bị mất khi chưa có lịch sử giao dịch chính thức.";
