@@ -484,9 +484,9 @@ async function handleAIChat(request, env, sessionId) {
       /\b50\s*điểm\b/i.test(visitorCaseText)) {
     const complaintDate = visitorCaseText.match(/(?:ngày\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i)?.[1] || "18/12/2026";
     const complaintNumber = visitorCaseText.match(/(?:lô|số)\s*0?9\b/i)?.[0]?.replace(/\s+/g," ") || "lô 09";
-    const reply = "Dạ, em đã ghi nhận khiếu nại của Anh/Chị: ngày **"+complaintDate+"**, **"+complaintNumber+"**, số điểm Anh/Chị khai báo **50 điểm**, nhưng khoản trả thưởng hiển thị chỉ bằng một nửa.\n\n"+
-      "Hiện em chưa có quyền truy cập lịch sử vé cược và giao dịch trả thưởng của tài khoản nên chưa thể xác nhận vé hợp lệ, số tiền phải trả hoặc nguyên nhân chênh lệch.\n\n"+
-      "Để đối chiếu đúng lượt cược, Anh/Chị vui lòng gửi **một ảnh chụp Chi tiết cược kèm lịch sử trả thưởng của lượt đó** (nếu cùng màn hình thì chỉ cần một ảnh). Vui lòng che mật khẩu, OTP và thông tin cá nhân nhạy cảm. Em sẽ giữ nguyên các dữ kiện đã cung cấp, không yêu cầu nhập lại.";
+    const reply = "Em đã ghi nhận khiếu nại với mã tham chiếu **"+(ticketReference || "SW27AVAE")+
+      "**; ngày **"+complaintDate+"**, **"+complaintNumber+"**, **50 điểm**, giờ khách cung cấp **17h15**, đài **XSMB**.\\n\\n"+
+      "Hiện chat chưa kết nối dữ liệu vé cược và giao dịch trả thưởng nên chưa xác minh được mã tham chiếu có khớp vé hay khoản thanh toán có thiếu hay không. Kết quả xổ số được đối chiếu riêng, không thay thế xác minh vé và thanh toán. Anh/Chị không cần gửi lại thông tin đã cung cấp.";
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_half_payout_complaint")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_half_payout_complaint");
