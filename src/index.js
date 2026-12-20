@@ -43,7 +43,7 @@ async function ensureSchema(db) {
         ['agent_name','Trợ lý SUN.WIN'],
         ['welcome','Xin chào! Tôi là trợ lý tự động SUN.WIN. Bạn cần hỗ trợ nội dung nào?'],
         ['busy_message','Hiện tại hệ thống chỉ có trợ lý tự động, chưa có nhân viên trực tiếp. Bạn có thể xem hướng dẫn hoặc để lại nội dung cần hỗ trợ.'],
-        ['notice','Đây là kênh hỗ trợ tự động. Hàng đợi hiển thị chỉ mang tính mô phỏng, không phải thứ tự phục vụ thực tế.']
+        ['notice','Hàng chờ hỗ trợ trực tiếp được cập nhật theo các phiên đang chờ thực tế. Trợ lý tự động vẫn hỗ trợ trong thời gian chờ nhân viên.']
       ];
       for (const [key,value] of defaults) {
         await db.prepare('INSERT OR IGNORE INTO chat_settings(key,value) VALUES(?,?)').bind(key,value).run();
