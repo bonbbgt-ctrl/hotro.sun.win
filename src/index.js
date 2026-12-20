@@ -535,6 +535,16 @@ async function handleAIChat(request, env, sessionId) {
     // ID số có thể được xác nhận bằng tin nhắn bot ở vài lượt trước, rồi khách mới gửi ảnh.
     // Giữ ID đã bắt được, không để nội dung tin nhắn sau ghi đè bằng chuỗi trống.
   }
+  // Fallback: bot vừa hỏi ID và khách gửi ID số độc lập.
+  if (lotDeMode && !knownGameId) {
+    const lastVisitorIndex = caseRows.map(row=>row.sender).lastIndexOf("visitor");
+    const lastVisitor = lastVisitorIndex >= 0 ? String(caseRows[lastVisitorIndex].body||"").normalize("NFKC").replace(/\*/g,"").trim() : "";
+    const previousBot = lastVisitorIndex >= 0
+      ? String(caseRows.slice(0,lastVisitorIndex).reverse().find(row=>row.sender==="bot")?.body||"")
+      : "";
+    const numericId = lastVisitor.match(/^\s*(\d{6,15})(?:\s|$)/);
+    if (numericId && /(?:id\s*game|tên đăng nhập|username)/i.test(previousBot)) knownGameId = numericId[1];
+  }
   // Gắn cờ hồ sơ ngay khi ID đã được nhận diện, kể cả đang ở luồng Lô Đề.
   const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
   if (reviewReply) return reviewReply;
