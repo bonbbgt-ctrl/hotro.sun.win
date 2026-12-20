@@ -476,8 +476,8 @@ async function handleAIChat(request, env, sessionId) {
         if (!grouped.has(row.prize_name)) grouped.set(row.prize_name, []);
         grouped.get(row.prize_name).push(row.result_number);
       }
-      const fullTable = [...grouped.entries()].map(([prize,nums]) => prize+": "+nums.join(" – ")).join("\\n");
-      resultStatusReply = "Bảng kết quả XSMB ngày "+publishedDraw.draw_date+" theo đúng dữ liệu Anh/Chị đã cung cấp (chưa xác minh độc lập):\\n"+fullTable+"\\n\\nĐối chiếu số "+lotteryNumber+": "+(publishedMatches.length ? "xuất hiện "+publishedMatches.length+" lần ("+publishedMatches.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không thấy xuất hiện trong bảng này.")+"\\nMã tham chiếu "+(ticketReference || "khách đã cung cấp")+" vẫn cần đối chiếu riêng với vé cược và giao dịch trả thưởng; bảng kết quả không tự xác nhận khoản thanh toán.";
+      const fullTable = [...grouped.entries()].map(([prize,nums]) => prize+": "+nums.join(" – ")).join("\n");
+      resultStatusReply = "Bảng kết quả XSMB ngày "+publishedDraw.draw_date+" theo đúng dữ liệu Anh/Chị đã cung cấp (chưa xác minh độc lập):\n"+fullTable+"\n\nĐối chiếu số "+lotteryNumber+": "+(publishedMatches.length ? "xuất hiện "+publishedMatches.length+" lần ("+publishedMatches.map(row=>row.prize_name+" "+row.result_number).join("; ")+")." : "không thấy xuất hiện trong bảng này.")+"\nMã tham chiếu "+(ticketReference || "khách đã cung cấp")+" vẫn cần đối chiếu riêng với vé cược và giao dịch trả thưởng; bảng kết quả không tự xác nhận khoản thanh toán.";
     } else {
       resultStatusReply = "Em đã ghi nhận mã tham chiếu "+(ticketReference ? "**"+ticketReference+"**" : "khách cung cấp")+" và thông tin cược đã nêu"+(savedAttachmentCount > 0 ? "; ảnh chứng từ cũng đã được nhận" : "")+". Hiện chưa có dữ liệu kết quả đúng kỳ để đối chiếu; đồng thời chưa có bản ghi vé gắn mã tham chiếu hoặc giao dịch trả thưởng. Vì vậy chưa thể xác minh vé và khoản thanh toán. Anh/Chị không cần gửi lại ngày, giờ, đài, số lô, điểm hoặc mã đã cung cấp.";
     }
