@@ -214,9 +214,11 @@ const agentProfiles=[
  {name:'Lan',avatar:'https://static.thairath.co.th/media/Dtbezn3nNUxytg04ayx5qwUilW78QRgvq6rD5RCItYET4C.jpg'}
 ];
 let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
+let seenConversationMessageIds=new Set();
 function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;}
 async function refreshHumanQueue(){if(!sessionId)return;try{const q=await api('/api/session/'+sessionId+'/queue');const box=$('#queue');if(q.state==='waiting'){box.classList.remove('hidden');box.innerHTML='<b>🎟️ HÀNG CHỜ HỖ TRỢ TRỰC TIẾP</b><br>Vị trí của bạn: <b>#'+q.position+'</b> · Đang chờ: <b>'+q.waiting+'</b> khách'+(q.lucky?'<br>🍀 Bạn được ưu tiên may mắn!':'')+'<br><small>Vị trí cập nhật theo lượt chờ thực tế. Trợ lý tự động vẫn hỗ trợ trong lúc chờ.</small>';}else if(q.state==='assigned'){box.classList.remove('hidden');box.textContent='🎉 Đã đến lượt! Nhân viên '+(q.assignedTo||'hỗ trợ')+' đã nhận phiên của bạn.';}else if(q.state==='closed'){box.classList.remove('hidden');box.textContent='Phiên chờ hỗ trợ trực tiếp đã kết thúc.';}}catch(e){console.warn('[SUNWIN_QUEUE]',e.message);}}
-function startQueuePolling(){stopQueuePolling();refreshHumanQueue();queuePollTimer=setInterval(refreshHumanQueue,12000);}
+async function refreshAgentMessages(){if(!sessionId||chatEnded)return;try{const d=await api('/api/session/'+sessionId+'/messages');for(const m of d.messages||[]){const key=String(m.id);if(seenConversationMessageIds.has(key))continue;seenConversationMessageIds.add(key);if(m.sender==='agent'){addMessage(m);$('#content').scrollTop=$('#content').scrollHeight;}}}catch(e){console.warn('[SUNWIN_AGENT_SYNC]',e.message);}}
+function startQueuePolling(){stopQueuePolling();seenConversationMessageIds=new Set();refreshHumanQueue();refreshAgentMessages();queuePollTimer=setInterval(()=>{refreshHumanQueue();refreshAgentMessages();},5000);}
 function applyAgent(){
  $('#agentName').textContent=currentAgent.name;
  document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
@@ -633,6 +635,7 @@ async function startNewChat(){
   lotDeModeActive=false;
   // Phiên mới bắt đầu với khung hội thoại sạch; không phát lại câu trả lời của phiên trước.
   $('#thread').innerHTML='';
+  seenConversationMessageIds=new Set((d.messages||[]).map(m=>String(m.id)));
   withdrawalConversationActive=false;
   withdrawalReplyQueue=[];
   withdrawalReplyBusy=false;
@@ -672,7 +675,7 @@ $('#start').onclick=async()=>{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
   sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
   const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Vui lòng cung cấp tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);
-  const existingMessages=d.messages||[];renderMessages(existingMessages);$('#thread').prepend(visitorCard);$('#content').scrollTop=$('#content').scrollHeight;
+  const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#thread').prepend(visitorCard);$('#content').scrollTop=$('#content').scrollHeight;
   // Backend là nguồn duy nhất tạo/lưu lời chào mở đầu trong D1.
   // Frontend chỉ render d.messages, tuyệt đối không gửi lại cùng lời chào qua /events.
   if(existingMessages.length){
@@ -775,7 +778,7 @@ $('#imageUpload').addEventListener('change',async e=>{
  if(!sessionId||chatEnded)return;
  restartChatInactivity();
  const reader=new FileReader();
- reader.onload=()=>{const dataUrl=String(reader.result||'');const caption=$('#message').value.trim();$('#message').value='';queueAIReply((caption?caption+' · ':'')+'📎 Đã gửi ảnh chứng từ: '+file.name,dataUrl)};
+ reader.onload=async()=>{try{const source=String(reader.result||'');const image=new Image();image.onload=async()=>{try{const scale=Math.min(1,1200/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL('image/jpeg',.68);await api('/api/session/'+sessionId+'/attachments',{method:'POST',body:JSON.stringify({fileName:file.name,mimeType:'image/jpeg',dataUrl})});const caption=$('#message').value.trim();$('#message').value='';queueAIReply((caption?caption+' · ':'')+'📎 Đã gửi ảnh chứng từ: '+file.name,dataUrl);}catch(err){alert('Không lưu được ảnh chứng từ: '+err.message)}};image.onerror=()=>alert('Không đọc được ảnh.');image.src=source;}catch(err){alert(err.message)}};
  reader.onerror=()=>alert('Không đọc được tệp ảnh. Vui lòng thử lại.');
  reader.readAsDataURL(file);
 });
