@@ -725,7 +725,13 @@ async function handleAIChat(request, env, sessionId) {
   const cleanLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"").split(/\r?\n/).map(line=>line.trim()).filter(line=>line && !/^(?:tên|id|id game|tên đăng nhập|cần đối chiếu|ạ)$/i.test(line) && !/^cần\s*đối\s*chiếu/i.test(line)).join(" ").replace(/^(?:là|la|tên|tên game|tên đăng nhập|username|id game)\s*[:：]?\s*/i,"").replace(/\s*(?:⚠\s*)?cần\s*đối\s*chiếu\s*ạ?$/i,"").replace(/\s+ạ$/i,"").replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
-  if(lotDeMode && looksLikeLoginReply){const reply="Dạ, em đã ghi nhận tên đăng nhập game **"+cleanLoginReply+"**. Anh/Chị không cần cung cấp lại ID này; em sẽ đối chiếu tiếp thông tin vé đã gửi.";return requestId?completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login"):persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");}
+  if(lotDeMode && looksLikeLoginReply){
+    const normalizedLogin = normalizeReviewText(cleanLoginReply);
+    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "353867322";
+    const warningBadge = isReviewIdentity ? " **⚠ CẦN ĐỐI CHIẾU**" : "";
+    const reply = "Dạ, em đã ghi nhận tài khoản **" + cleanLoginReply + "**" + warningBadge + ". Anh/Chị không cần cung cấp lại ID này; em sẽ tiếp nhận thông tin cược lô 09, 50 điểm và mã vé đã gửi. Huy hiệu là dấu hiệu cần nhân viên rà soát, không phải kết luận tài khoản vi phạm.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");
+  }
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
   if (lotDeMode && !imageData && savedAttachmentCount > 0 && knownGameId && shortAcknowledgement) {
