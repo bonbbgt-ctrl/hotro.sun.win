@@ -740,8 +740,8 @@ async function handleAIChat(request, env, sessionId) {
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
     const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\D/g,"") === "353867322";
     const warningBadge = isReviewIdentity ? " **⚠ CẦN ĐỐI CHIẾU**" : "";
-    const knownNumber = visitorCaseText.match(/(?:lô(?:\\s*con)?|số)\\s*[:：-]?\\s*(\\d{1,2})\\b/i)?.[1] || "";
-    const knownPoints = visitorCaseText.match(/\\b(\\d+(?:[.,]\\d+)?)\\s*điểm\\b/i)?.[1] || "";
+    const knownNumber = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{1,2})\b/i)?.[1] || "";
+    const knownPoints = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i)?.[1] || "";
     const knownTicket = ticketReference ? " và mã vé **"+ticketReference+"**" : "";
     const knownBet = knownNumber ? " lô "+String(knownNumber).padStart(2,"0") : " nội dung cược";
     const knownStake = knownPoints ? ", "+knownPoints+" điểm" : "";
