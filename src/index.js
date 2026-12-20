@@ -38,6 +38,47 @@ async function ensureSchema(db) {
         account_key TEXT PRIMARY KEY, memory_text TEXT NOT NULL,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS lottery_draws (
+        id TEXT PRIMARY KEY, region TEXT NOT NULL, draw_date TEXT NOT NULL,
+        station TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'published_reference',
+        source_name TEXT NOT NULL, source_url TEXT NOT NULL, cross_check_url TEXT NOT NULL,
+        published_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(region,draw_date)
+      )`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS lottery_result_numbers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, draw_id TEXT NOT NULL,
+        prize_code TEXT NOT NULL, prize_name TEXT NOT NULL,
+        result_number TEXT NOT NULL, last_two TEXT NOT NULL,
+        FOREIGN KEY(draw_id) REFERENCES lottery_draws(id) ON DELETE CASCADE,
+        UNIQUE(draw_id,prize_code,result_number)
+      )`).run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_lottery_result_lookup ON lottery_result_numbers(draw_id,last_two)").run();
+      const xsmbDrawId = "xsmb-2026-12-18";
+      await db.prepare(`INSERT OR IGNORE INTO lottery_draws
+        (id,region,draw_date,station,status,source_name,source_url,cross_check_url,published_at)
+        VALUES(?,?,?,?,?,?,?,?,?)`).bind(
+          xsmbDrawId,"MB","2026-12-18","Hải Phòng","published_reference",
+          "XoSoMB.vn; đối chiếu KQXS.vn",
+          "https://xosomb.vn/xsmb/2026-12-18",
+          "https://www.m.kqxs.vn/mien-bac/ngay-18-12-2026",
+          "2026-12-18 18:45:00"
+        ).run();
+      const xsmbResults = [
+        ["DB","Đặc biệt","17203"],["G1","Giải nhất","95700"],
+        ["G2-1","Giải nhì","14788"],["G2-2","Giải nhì","39539"],
+        ["G3-1","Giải ba","87110"],["G3-2","Giải ba","17094"],["G3-3","Giải ba","79174"],
+        ["G3-4","Giải ba","94441"],["G3-5","Giải ba","82241"],["G3-6","Giải ba","39073"],
+        ["G4-1","Giải tư","5109"],["G4-2","Giải tư","7739"],["G4-3","Giải tư","5715"],["G4-4","Giải tư","9422"],
+        ["G5-1","Giải năm","6439"],["G5-2","Giải năm","6440"],["G5-3","Giải năm","0194"],
+        ["G5-4","Giải năm","8148"],["G5-5","Giải năm","1964"],["G5-6","Giải năm","3397"],
+        ["G6-1","Giải sáu","819"],["G6-2","Giải sáu","417"],["G6-3","Giải sáu","554"],
+        ["G7-1","Giải bảy","64"],["G7-2","Giải bảy","66"],["G7-3","Giải bảy","18"],["G7-4","Giải bảy","25"]
+      ];
+      for (const [prizeCode,prizeName,resultNumber] of xsmbResults) {
+        await db.prepare(`INSERT OR IGNORE INTO lottery_result_numbers
+          (draw_id,prize_code,prize_name,result_number,last_two) VALUES(?,?,?,?,?)`)
+          .bind(xsmbDrawId,prizeCode,prizeName,resultNumber,resultNumber.slice(-2).padStart(2,"0")).run();
+      }
       const defaults = [
         ['brand','SUN.WIN'],
         ['agent_name','Trợ lý SUN.WIN'],
@@ -698,6 +739,21 @@ async function handleApi(request, env, url) {
   if (!env.DB) return json({ error: "D1 chưa được cấu hình." }, 503);
   await ensureSchema(env.DB);
   const path = url.pathname;
+  if (request.method === "GET" && path === "/api/lottery/result") {
+    const drawDate = String(url.searchParams.get("date") || "").trim();
+    const region = String(url.searchParams.get("region") || "MB").trim().toUpperCase();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(drawDate) || region !== "MB") {
+      return json({error:"Ngày hoặc miền không hợp lệ.",code:"INVALID_LOTTERY_QUERY"},400);
+    }
+    const draw = await env.DB.prepare("SELECT id,region,draw_date,station,status,source_name,source_url,cross_check_url,published_at FROM lottery_draws WHERE region=? AND draw_date=?").bind(region,drawDate).first();
+    if (!draw) return json({error:"Chưa có dữ liệu kết quả cho ngày này.",code:"LOTTERY_RESULT_NOT_FOUND"},404);
+    const rows = await env.DB.prepare("SELECT prize_code,prize_name,result_number,last_two FROM lottery_result_numbers WHERE draw_id=? ORDER BY id ASC").bind(draw.id).all();
+    const results = rows.results || [];
+    const frequency = {};
+    for (const row of results) frequency[row.last_two] = (frequency[row.last_two] || 0) + 1;
+    const loto = Object.entries(frequency).sort((a,b)=>a[0].localeCompare(b[0])).map(([number,count])=>({number,count}));
+    return json({ok:true,draw,results,loto,provenance:"Kết quả tham khảo từ nguồn công khai và đã đối chiếu chéo; không phải dữ liệu vé cược hoặc thanh toán tài khoản."});
+  }
   if (request.method === "GET" && path === "/api/config") {
     const s = await settings(env.DB);
     return json({ brand: s.brand || "SUN.WIN", agentName: s.agent_name || "Trợ lý tự động", welcome: s.welcome || "", busyMessage: s.busy_message || "", notice: s.notice || "", buttons: [
