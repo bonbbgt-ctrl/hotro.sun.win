@@ -277,12 +277,24 @@ async function handleAIChat(request, env, sessionId) {
   if (!message && !imageData) return json({ error: "Tin nhắn đang trống." }, 400);
   const session = await env.DB.prepare("SELECT id,display_name FROM chat_sessions WHERE id=?").bind(sessionId).first();
   if (!session) return json({ error: "Không tìm thấy cuộc trò chuyện." }, 404);
-  // Khôi phục topic Lô Đề từ lịch sử đúng session nếu frontend bỏ sót topicMode ở lượt nhập ID.
+  // Khôi phục topic Lô Đề từ lịch sử đầy đủ của đúng session nếu frontend bỏ sót topicMode.
+  // Câu menu thực tế có thể xen từ "đang tiếp nhận hỗ trợ" giữa các cụm, vì vậy không
+  // chỉ dựa vào một mẫu câu cố định.
+  let restoredLotDeFromHistory = false;
   if (!lotDeMode) {
-    const topicHistory = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 20").bind(sessionId).all();
+    const topicHistory = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 60").bind(sessionId).all();
     const priorTopicText = (topicHistory.results || []).map(row => String(row.body || "")).join("\n");
-    lotDeMode = /(?:đã gửi|tiếp nhận)\s*(?:mục\s*)?lô\s*đề|hỗ trợ\s*mục\s*lô\s*đề|chọn\s*(?:lô\s*đề)|\blô\s*(?:miền\s*bắc|miền\s*nam|miền\s*trung|tô)\b|\bmiền\s*bắc\b.{0,80}(?:cược|đánh|trả\s*thưởng)|\b(?:cược|đánh)\b.{0,80}\bmiền\s*bắc\b/i.test(priorTopicText);
+    restoredLotDeFromHistory = /(?:lô\s*đề|lô\s*2\s*số|lô\s*xiên)/i.test(priorTopicText) &&
+      /(?:đang\s+tiếp\s+nhận|tiếp\s+nhận\s+hỗ\s+trợ|đã\s+gửi|chọn\s+chủ\s+đề|khiếu\s+nại|trả\s+thưởng|đối\s+chiếu)/i.test(priorTopicText);
+    lotDeMode = restoredLotDeFromHistory;
   }
+  chatDiagnostic("lot_de_mode_resolution", {
+    sessionId,
+    explicitTopicMode: body.topicMode === "lot_de",
+    inferredFromCurrentMessage: /(?:mã\s*(?:vé|cược|tham chiếu)|\bXSMB\b|\blô\s*\d{1,2}\b|\blô\s*(?:miền\s*bắc|miền\s*nam|miền\s*trung|tô)\b|\bmiền\s*bắc\b.{0,50}(?:cược|đánh|trả\s*thưởng)|\b(?:cược|đánh)\b.{0,50}\bmiền\s*bắc\b|\bđánh\s*lô\b|vé\s*cược\s*ngày)/i.test(message.normalize("NFKC")),
+    restoredFromHistory: restoredLotDeFromHistory,
+    lotDeMode
+  });
   const requestId = String(body.requestId || "").trim().slice(0,80);
   if (requestId) {
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO chat_ai_requests(request_id,session_id,status) VALUES(?,?,'processing')").bind(requestId,sessionId).run();
