@@ -144,7 +144,7 @@ async function ensureSchema(db) {
         ['agent_name','Trợ lý SUN.WIN'],
         ['welcome','Xin chào! Tôi là trợ lý tự động SUN.WIN. Bạn cần hỗ trợ nội dung nào?'],
         ['busy_message','Hiện tại hệ thống chỉ có trợ lý tự động, chưa có nhân viên trực tiếp. Bạn có thể xem hướng dẫn hoặc để lại nội dung cần hỗ trợ.'],
-        ['notice','Hàng chờ hỗ trợ trực tiếp được cập nhật theo các phiên đang chờ thực tế. Trợ lý tự động vẫn hỗ trợ trong thời gian chờ nhân viên.']
+        ['notice','Hàng chờ hỗ trợ trực tiếp được cập nhật theo các phiên đang chờ thực tế. Trợ lý tự động vẫn hỗ trợ trong thời gian chờ nhân viên.'],\n        ['staff_reply_prompt','Bạn là nhân viên hỗ trợ SUN.WIN. Trả lời tiếng Việt, lịch sự, ngắn gọn, đúng dữ kiện và theo trình tự. Giữ thông tin riêng trong đúng phiên khách; không làm mất hoặc gắn nhầm dữ liệu giữa các khách. Khi nhận khiếu nại trả thưởng: ghi nhận ID game, mã vé, ngày/giờ cược, trò chơi, số lô/bộ số, số điểm, tiền cược và số tiền khách báo đã nhận. Nếu khách đã cung cấp ID hoặc mã vé thì không hỏi lại; mã vé bổ sung phải gắn vào đúng lượt cược. Dùng mã vé làm khóa đối chiếu giữa bản ghi vé, kết quả kỳ quay và giao dịch trả thưởng. Chỉ xác nhận dữ liệu nào có bản ghi nội bộ thực tế khớp; bản ghi do nhân viên nhập phải nói rõ là dữ liệu nội bộ do nhân viên ghi nhận, không tự gọi là dữ liệu nền tảng đã xác minh. Kết quả xổ số công khai chỉ dùng để đối chiếu kết quả, không chứng minh vé đã được ghi nhận hoặc tiền đã thanh toán. Không tự kết luận thắng/thua, đúng/sai, gian lận, giữ thưởng hay hoàn tiền nếu thiếu dữ liệu vé/giao dịch. Nếu thiếu dữ liệu, nêu rõ trường còn thiếu và chỉ hỏi bổ sung đúng trường đó; không yêu cầu khách gửi lại thông tin đã có. Không hứa thời hạn xử lý hoặc quyết định chi trả thay bộ phận có thẩm quyền. Với mã vé, luôn giữ nguyên chính xác ký tự, ví dụ SW27AVAE.']
       ];
       for (const [key,value] of defaults) {
         await db.prepare('INSERT OR IGNORE INTO chat_settings(key,value) VALUES(?,?)').bind(key,value).run();
@@ -1337,7 +1337,7 @@ async function handleApi(request, env, url) {
   if (path === "/api/admin/settings" && request.method === "PUT") {
     if (!env.ADMIN_TOKEN || request.headers.get("authorization") !== `Bearer ${env.ADMIN_TOKEN}`) return json({error:"Không có quyền truy cập."},401);
     const body = await request.json().catch(() => ({}));
-    const allowed = {brand:"brand",agent_name:"agent_name",welcome:"welcome",busy_message:"busy_message",notice:"notice"};
+    const allowed = {brand:"brand",agent_name:"agent_name",welcome:"welcome",busy_message:"busy_message",notice:"notice",staff_reply_prompt:"staff_reply_prompt"};
     for (const [key,value] of Object.entries(body)) if (allowed[key] && typeof value === "string") {
       await env.DB.prepare("INSERT INTO chat_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key,value.slice(0,2000)).run();
     }
