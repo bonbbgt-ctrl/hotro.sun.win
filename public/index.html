@@ -52,7 +52,7 @@
 .message code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;padding:1px 4px;border-radius:4px;background:#f1f5f9;overflow-wrap:anywhere}
 .message a.chat-link{color:#2563eb;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .message-row{min-width:0}
-@media(max-width:480px){.message{max-width:calc(100% - 34px);padding:13px 14px;line-height:1.55}.message .chat-message-list{padding-left:21px;margin:6px 0}.message .chat-message-list li{margin:4px 0}.message>p+p{margin-top:9px}}
+@media(max-width:480px){.message{padding:13px 14px;line-height:1.55}.message-row.bot .message{max-width:calc(100% - 34px)}.message-row.user .message{max-width:100%}.message .chat-message-list{padding-left:21px;margin:6px 0}.message .chat-message-list li{margin:4px 0}.message>p+p{margin-top:9px}}
 
 .typing-bubble{display:flex;align-items:center;gap:4px;min-height:37px;padding:9px 12px;background:#fff;border:1px solid #ededed;border-radius:5px 13px 13px 13px;box-shadow:0 2px 6px #00000005}
 .typing-bubble span{width:6px;height:6px;border-radius:50%;background:#9a9a9a;animation:typingPulse 1.15s infinite ease-in-out}
