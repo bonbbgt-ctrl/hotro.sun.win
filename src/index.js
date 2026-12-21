@@ -1145,7 +1145,7 @@ async function handleApi(request, env, url) {
     const rows = await env.DB.prepare(`SELECT id,source_event_id,account_id,event_type,occurred_at,amount,currency,status,reference,payload_json,source_name,received_at
       FROM transaction_events WHERE account_id=? ORDER BY occurred_at DESC LIMIT ?`).bind(accountId,limit).all();
     const items = (rows.results||[]).map(row=>({...row,payload:JSON.parse(row.payload_json||"{}"),payload_json:undefined}));
-    return json({ok:true,accountId,sourceConnected:items.length>0,verifiedFromSource:items.length>0,items,total:items.length,
+    return json({ok:true,accountId,sourceConnected:items.length>0,receivedFromSource:items.length>0,items,total:items.length,
       notice:items.length?"Dữ liệu được tiếp nhận từ webhook hệ thống nguồn; cần đối chiếu nghiệp vụ theo sourceName và reference.":"Chưa có sự kiện từ hệ thống giao dịch nguồn cho tài khoản này."});
   }
 
