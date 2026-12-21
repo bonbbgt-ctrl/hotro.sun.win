@@ -208,115 +208,22 @@ function matchesReviewIdentity(message) {
   return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
 }
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
-  // Chỉ tạo cảnh báo một lần cho mỗi phiên; không lặp lại cảnh báo ở mọi tin nhắn.
-  const existing = await env.DB.prepare("SELECT status FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
-  const normalized = normalizeReviewText(message);
-  // Hồ sơ rà soát được khai báo tĩnh trong code theo yêu cầu vận hành.
-  // Đây là dữ liệu gắn cờ nội bộ, không phải bằng chứng đã xác nhận gian lận.
-  const firstMatch = Boolean(matchCandidate);
-  if (firstMatch) {
+  const existing = await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
+  if (matchCandidate && !existing) {
     await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
-      .bind(sessionId, "dinh-van-thuy-0934270620", "needs_review").run();
+      .bind(sessionId, "explicit_identity_match", "needs_review").run();
   }
-  const flag = existing || await env.DB.prepare("SELECT status FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
+  const flag = existing || await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
   if (!flag) return null;
-  // Lấy vài lượt gần nhất để hiểu câu trả lời ngắn theo câu hỏi bot vừa hỏi.
-  const recent = await env.DB.prepare(
-    "SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 8"
-  ).bind(sessionId).all();
-  const recentMessages = (recent.results || []).reverse();
-  const previousBot = [...recentMessages].reverse().find((item, index) => item.sender === "bot" && String(item.body || "").trim());
-  const previousBotText = normalizeReviewText(previousBot?.body || "");
-  const isReviewTopic = /(ra soat|xac minh|gian lan|vi pham|dinh danh|canh bao tai khoan|ho so can xac minh)/.test(normalized);
-  const previousBotWasReview = /(ra soat|xac minh|gian lan|vi pham|ho so can xac minh)/.test(previousBotText);
-  // Cờ rà soát cũ không được chiếm quyền điều khiển các chủ đề độc lập như cược, nạp/rút.
-  if (!firstMatch && !isReviewTopic && !previousBotWasReview) return null;
-  const isShortConfirmation = /^(dung roi|dung vay|chinh xac|uh|uk|ok|oke|phai roi|dung)$/.test(normalized);
-  const isNextStepQuestion = /(gio.*sao|giow.*tin.*sao|tin.*sao|tinh sao|lam sao|bay gio|gio phai|tiep theo|xu ly sao)/.test(normalized);
-  let reply;
-  // Nhận diện mã giao dịch/mã cược dạng số khi khách gửi trực tiếp sau lời nhắc.
-  const messageText = String(message || "").trim();
-  const idMatch = messageText.match(/mã\s*(?:giao\s*dịch|cược|vé)\s*(?:là|:)?\s*([A-Za-z0-9-]{4,24})/i)
-    || messageText.match(/^([A-Za-z0-9-]{4,24})$/);
-  const suppliedId = idMatch?.[1] || "";
-  const looksLikeReferenceId = Boolean(suppliedId && /\d/.test(suppliedId));
-  const contextAskedForReference = /(ma giao dich|ma cuoc|id giao dich|id lenh|ma ve)/.test(
-    normalizeReviewText(recentMessages.slice(-4).map(item => item.body || "").join(" "))
-  );
-  const alreadyRecordedSameId = recentMessages.slice(0, -1).some(item =>
-    item.sender === "visitor" && String(item.body || "").includes(suppliedId)
-  );
-  if (!firstMatch && looksLikeReferenceId && contextAskedForReference) {
-    if (alreadyRecordedSameId) {
-      reply = `Dạ, mã **${suppliedId}** đã được Anh/Chị gửi ở trên, em đã ghi nhận rồi ạ. Mình không cần gửi lại. Anh/Chị gửi thêm ảnh Chi tiết cược/Lịch sử cược (che thông tin cá nhân) hoặc thời gian đặt cược để có dữ liệu đối chiếu nhé.`;
-    } else {
-      reply = `Dạ, em đã ghi nhận mã giao dịch **${suppliedId}** rồi ạ. Mã này giúp nhận diện giao dịch, nhưng chưa chắc là mã cược của lượt lô 50 điểm. Anh/Chị không cần gửi lại mã này. Anh/Chị có thể gửi thêm ảnh phần Chi tiết cược/Lịch sử cược (che thông tin cá nhân), hoặc cho em biết thời gian đặt cược để bên hỗ trợ đối chiếu.`;
-    }
-  } else if (firstMatch) {
-    const reviewCase = {
-      account: "DINH VAN THUY",
-      gameId: "353867322",
-      status: "NGHI VẤN VI PHẠM – CHỜ XÁC MINH",
-      amount: 2475000,
-      reportedReason: "Hồ sơ khiếu nại phản ánh khoản 2.475.000 VNĐ đang bị giữ và có chênh lệch với số tiền 4.950.000 VNĐ khách cho biết mình dự kiến nhận. Chưa có dữ liệu giao dịch nội bộ xác nhận khoản giữ hoặc nguyên nhân.",
-      checks: ["Mã vé SW27AVAE và cược ngày 18/12/2026", "Lịch sử trả thưởng và biến động số dư", "Căn cứ/quyết định tạm giữ khoản tiền", "Nhật ký đăng nhập, IP và thiết bị nếu hệ thống có lưu"]
-    };
-    reply = [
-      "⚠️ **THÔNG BÁO RÀ SOÁT TÀI KHOẢN**",
-      "",
-      "Hệ thống đã tiếp nhận ID và mở hồ sơ cần đối chiếu.",
-      "",
-      "━━━━━━━━━━━━━━━━━━",
-      "**THÔNG TIN TÀI KHOẢN**",
-      "• Tài khoản: **" + reviewCase.account + "**",
-      "• ID game: **" + reviewCase.gameId + "**",
-      "• Mã vé: **SW27AVAE**",
-      "• Ngày cược: **18/12/2026**",
-      "",
-      "**TRẠNG THÁI HỒ SƠ**",
-      "🟠 **NGHI VẤN – CHỜ XÁC MINH**",
-      "",
-      "**KHOẢN TIỀN CẦN ĐỐI CHIẾU**",
-      "• Khoản được phản ánh đang bị giữ: **2.475.000 VNĐ**",
-      "• Khoản khách cho biết dự kiến nhận: **4.950.000 VNĐ**",
-      "",
-      "**NỘI DUNG CẦN KIỂM TRA**",
-      "1. Vé cược và kết quả ngày 18/12/2026.",
-      "2. Lịch sử trả thưởng và biến động số dư.",
-      "3. Căn cứ, trạng thái tạm giữ khoản tiền.",
-      "4. Nhật ký IP/thiết bị nếu hệ thống có lưu.",
-      "",
-      "**KẾT LUẬN HIỆN TẠI**",
-      "Đây là hồ sơ cần rà soát, **không phải bằng chứng đã xác nhận gian lận**. Hiện chưa có dữ liệu giao dịch nội bộ để xác nhận khoản tiền hoặc nguyên nhân tạm giữ.",
-      "",
-      "SUN.WIN chịu trách nhiệm kiểm tra dữ liệu gốc và đưa ra kết luận cuối cùng. Chatbot không tự quyết định tịch thu, hoàn tiền hoặc giải ngân.",
-      "",
-      "🔒 Không cung cấp mật khẩu hoặc OTP."
-    ].join("\n");
+  const normalized = normalizeReviewText(message);
+  const relevant = /(ra soat|xac minh|gian lan|vi pham|can doi chieu|canh bao|tiep theo|xu ly sao|ket qua|ma ve|ma cuoc)/.test(normalized);
+  if (!matchCandidate && !relevant) return null;
+  const reply = "Em đã ghi nhận yêu cầu đối chiếu cho tài khoản đang trao đổi. Trạng thái hiện tại là **CẦN ĐỐI CHIẾU – CHỜ DỮ LIỆU**; đây không phải kết luận vi phạm. Các thông tin như IP, VPN/Proxy, thiết bị, phần mềm bên thứ ba, nhật ký đăng nhập và giao dịch chỉ được đánh giá khi có bản ghi hệ thống gắn đúng tài khoản. Em vẫn tiếp tục hỗ trợ nội dung vé cược trong phiên này; Anh/Chị không cần gửi lại dữ liệu đã cung cấp.";
+  return requestId
+    ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review_pending_data")
+    : persistAndRespond(env.DB, sessionId, reply, "identity_review_pending_data");
+}
 
-  } else if (/(game xoa|bi xoa|xoa roi|xoa mat|mat cuoc|khong con cuoc|bi huy|bi mat)/.test(normalized)) {
-    reply = "Dạ, em hiểu là Anh/Chị thấy vé cược hoặc kết quả cược không còn hiển thị vì game báo đã xóa. Anh/Chị cho em hỏi vé cược biến mất khỏi mục lịch sử, hay game thông báo hủy cược? Vui lòng cung cấp mã cược (nếu còn), thời gian đặt và tên game/đài để đối chiếu. Em chưa thể xác nhận game đã xóa cược hoặc số điểm bị mất khi chưa có lịch sử giao dịch chính thức.";
-  } else if (/(50 diem|25 diem|thieu diem|sai diem|khong duoc cong|khong nhan du)/.test(normalized)) {
-    reply = "Dạ, em ghi nhận Anh/Chị đặt 50 điểm nhưng chỉ thấy nhận 25 điểm. Để phân biệt điểm cược, điểm trúng và điểm được cộng, Anh/Chị vui lòng cho biết đây là 25 điểm trong lịch sử cược hay 25 điểm đã cộng vào số dư? Nếu có, gửi mã cược và thời gian phát sinh; che thông tin cá nhân trước khi gửi ảnh.";
-  } else if (/(gui ma nao|ma nao|can gui ma|gui cai ma|ma gi|ma cuoc nao|ma giao dich nao|gui ma|ma cuoc|ma gd)/.test(normalized)) {
-    reply = "Dạ, trường hợp đặt lô 50 điểm nhưng chỉ nhận/hiển thị 25 điểm thì Anh/Chị hãy gửi MÃ CƯỢC (còn gọi là mã vé hoặc ID lệnh cược). Mã này nằm trong mục Lịch sử cược → chọn lượt đặt lô đó → Chi tiết cược. Anh/Chị chỉ cần gửi mã cược; nếu không thấy mã thì gửi ảnh chụp phần Chi tiết cược/Lịch sử cược. Không cần gửi mã đăng nhập, mật khẩu hay OTP. Vui lòng che số điện thoại, tên đăng nhập và số dư trên ảnh.";
-  } else if (/(anh hay ma|anh chup hay ma|can anh hay ma|gui anh hay ma|ma gd|ma giao dich hay anh)/.test(normalized)) {
-    reply = "Dạ, Anh/Chị có thể gửi MỘT trong hai thông tin trước: (1) ảnh chụp màn hình lịch sử cược/chi tiết vé cược, hoặc (2) mã cược/mã giao dịch. Nếu tiện, gửi cả hai sẽ giúp đối chiếu rõ hơn. Ảnh vui lòng che tên đăng nhập, số điện thoại, số dư và thông tin cá nhân; tuyệt đối không gửi mật khẩu hoặc OTP. Kèm thời gian đặt cược và tên game/đài nếu nhớ. Em chỉ ghi nhận thông tin, chưa thể tự tra cứu hay xác nhận kết quả.";
-
-  } else if (isShortConfirmation) {
-    // Để AI đọc chính xác câu hỏi bot ngay trước đó và tiếp tục bước tương ứng,
-    // tránh câu xác nhận máy móc hoặc hỏi lại lựa chọn vừa được khách xác nhận.
-    return null;
-  } else if (isNextStepQuestion) {
-    reply = "Dạ, mình làm lần lượt nhé: (1) tạm thời không đặt lại cùng lượt cược; (2) mở Lịch sử cược và chọn lượt lô 50 điểm; (3) chụp trang Chi tiết cược, nơi thể hiện số điểm và trạng thái. Sau đó gửi ảnh hoặc MÃ CƯỢC/ID vé tại đây. Nếu không thấy mã, ảnh là đủ để bắt đầu đối chiếu. Em không thể tự xem dữ liệu tài khoản hoặc tự cộng điểm.";
-  } else if (/(ma giao dich|ma cuoc|bien lai|anh chup|lich su|thoi gian|ngay)/.test(normalized)) {
-    reply = "Dạ, em đã ghi nhận thông tin Anh/Chị vừa cung cấp trong cuộc trò chuyện này. Hồ sơ vẫn ở trạng thái cần xác minh, chưa có kết luận vi phạm. Vui lòng gửi thêm mã cược/mã giao dịch và thời gian phát sinh nếu chưa có. Em không thể tự kiểm tra IP, thiết bị hoặc tự điều chỉnh điểm/số dư; kết quả cần được đối chiếu bằng dữ liệu giao dịch chính thức.";
-  } else {
-    // Không có ý định cụ thể thì chuyển sang AI cùng lịch sử hội thoại;
-    // tránh lặp một câu trả lời mặc định cho mọi tin nhắn trong phiên rà soát.
-    return null;
-  }
-  return requestId ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review") : persistAndRespond(env.DB, sessionId, reply, "identity_review");}
 async function completeAIRequest(db, requestId, sessionId, reply, route = null) {
   const beforeD1 = String(reply || "");
   reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
@@ -489,6 +396,7 @@ async function handleAIChat(request, env, sessionId) {
     draw: "XSMB",
     lottoNumber: foundLotto || savedCaseMemory.lottoNumber || "",
     points: foundPoints || savedCaseMemory.points || "",
+    gameId: savedCaseMemory.gameId || "",
     evidenceReceived: Boolean(savedCaseMemory.evidenceReceived || imageData),
     updatedAt: new Date().toISOString()
   };
@@ -544,6 +452,13 @@ async function handleAIChat(request, env, sessionId) {
       : "";
     const numericId = lastVisitor.match(/^\s*(\d{6,15})(?:\s|$)/);
     if (numericId && /(?:id\s*game|tên đăng nhập|username)/i.test(previousBot)) knownGameId = numericId[1];
+  }
+  if (knownGameId && lotDeMode) {
+    mergedCaseMemory.gameId = knownGameId;
+    await env.DB.prepare("INSERT INTO chat_case_memory(account_key,memory_text,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(account_key) DO UPDATE SET memory_text=excluded.memory_text,updated_at=datetime('now')")
+      .bind(sessionId,JSON.stringify(mergedCaseMemory)).run();
+  } else if (!knownGameId && savedCaseMemory.gameId) {
+    knownGameId = String(savedCaseMemory.gameId);
   }
   // Gắn cờ hồ sơ ngay khi ID đã được nhận diện, kể cả đang ở luồng Lô Đề.
   const reviewReply = lotDeMode ? null : await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);
@@ -843,53 +758,56 @@ async function handleAIChat(request, env, sessionId) {
   const cleanLoginReply = loginToken?.[1] || rawLoginReply.replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
-  if(lotDeMode && looksLikeLoginReply){
+  if (lotDeMode && looksLikeLoginReply) {
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
-    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\D/g,"") === "353867322";
+    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "353867322";
     const warningBadge = isReviewIdentity ? " **⚠ CẦN ĐỐI CHIẾU**" : "";
-    // ID là lượt chat kết thúc bước thu thập định danh: kích hoạt ngay kịch bản demo,
-    // không để nhánh trả lời ID chung return trước khi đến bộ xử lý demo phía dưới.
-    const hasDemoComplaint = cleanLoginReply === "353867322" &&
-      /18\/12\/2026/i.test(visitorCaseText) &&
-      /(?:02\s*[-–—/]\s*09|09\s*[-–—/]\s*02)/i.test(visitorCaseText) &&
-      /(?:trả\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
-    if (hasDemoComplaint) {
-      const demoReply = [
-        "🧾 **ĐỐI CHIẾU HỒ SƠ – DỮ LIỆU MÔ PHỎNG**",
-        "",
-        "Dạ, em đã nhận ID game **353867322**. Các giao dịch dưới đây là dữ liệu mẫu để kiểm thử giao diện, không phải dữ liệu thật lấy từ tài khoản.",
-        "",
-        "**Ngày 18/12/2026**",
-        "• 17:10:21 – Nạp tiền: **3.000.000 VNĐ**",
-        "• 17:25:43 – Lô tô XSMB: **09 – 02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000 VNĐ**",
-        "• 17:27:12 – Xiên 2: **09 – 02**, tổng cược mẫu **300.000 VNĐ**",
-        "",
-        "**Khoản khách phản ánh:** đã nhận **2.475.000 VNĐ**.",
-        "Trạng thái: **CẦN ĐỐI CHIẾU**. Hiện chưa có dữ liệu vé gốc, sổ cái trả thưởng hoặc nhật ký đăng nhập để xác nhận khoản tiền bị giữ hay nguyên nhân.",
-        "",
-        "Dạ, em đã lưu thông tin anh vừa cung cấp trong phiên chat. Anh không cần gửi lại ID, ngày cược hoặc cặp số ạ."
-      ].join("\\n");
-      if (isReviewIdentity) {
-        await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
-          .bind(sessionId,"dinh-van-thuy-0934270620","needs_review").run();
-      }
-      return requestId
-        ? completeAIRequest(env.DB,requestId,sessionId,demoReply,"lot_de_demo_case_353867322")
-        : persistAndRespond(env.DB,sessionId,demoReply,"lot_de_demo_case_353867322");
-    }
-    const knownNumber = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{1,2})\b/i)?.[1] || "";
-    const knownPoints = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i)?.[1] || "";
-    const knownTicket = ticketReference ? " và mã vé **"+ticketReference+"**" : "";
-    const knownBet = knownNumber ? " lô "+String(knownNumber).padStart(2,"0") : " nội dung cược";
-    const knownStake = knownPoints ? ", "+knownPoints+" điểm" : "";
-    const knownDate = visitorCaseText.match(/ngày\s*(\d{1,2}[/. -]\d{1,2}(?:[/. -]\d{2,4})?)/i)?.[1] || "";
-    let reply = "Dạ, em nhận được ID game **" + cleanLoginReply + "**" + warningBadge + " rồi ạ. Em đã giữ lại thông tin khiếu nại" + (knownNumber ? " lô " + String(knownNumber).padStart(2,"0") : "") + (knownDate ? " ngày " + knownDate : "") + (ticketReference ? ", mã vé **" + ticketReference + "**" : "") + ". Anh/Chị không cần gửi lại những thông tin này. Huy hiệu chỉ là dấu cần đối chiếu, không phải kết luận vi phạm. Hiện hệ thống chưa có dữ liệu vé và giao dịch nội bộ để xác nhận số tiền trả thưởng.";
+    const date = mergedCaseMemory.betDate || "Chưa được cung cấp";
+    const time = mergedCaseMemory.betTime || "Chưa được cung cấp";
+    const lotto = mergedCaseMemory.lottoNumber || "Chưa được cung cấp";
+    const points = mergedCaseMemory.points ? mergedCaseMemory.points + " điểm" : "Chưa được cung cấp";
+    const ticket = mergedCaseMemory.ticketCode || "Chưa được cung cấp";
+    const visitorLines = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"").trim()).filter(Boolean);
+    const transactionLines = visitorLines.flatMap(line=>line.split(/\\r?\\n/)).map(line=>line.trim())
+      .filter(line=>line && /(?:\\d{1,2}[:h]\\d{2}|nạp|đặt cược|lô|xiên|trả thưởng|đã nhận)/i.test(line))
+      .slice(-8);
+    const timeline = transactionLines.length
+      ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
+      : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
+    const reply = [
+      "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
+      "",
+      "**THÔNG TIN ĐÃ GHI NHẬN**",
+      "• Tài khoản hiển thị: "+session.display_name,
+      "• Ngày cược: "+date,
+      "• Giờ cược: "+time,
+      "• Đài: "+mergedCaseMemory.draw,
+      "• Lô: "+lotto,
+      "• Điểm: "+points,
+      "• Mã vé: "+ticket,
+      "• Ảnh chứng từ: "+(savedAttachmentCount>0 || imageData ? "Đã nhận trong phiên" : "Chưa có"),
+      "",
+      "**CÁC BƯỚC ĐỐI CHIẾU**",
+      "1. Nhận diện ID game: **Đã ghi nhận**.",
+      "2. Kiểm tra bản ghi vé: **Chờ dữ liệu vé gốc**.",
+      "3. Đối chiếu ngày/giờ và lựa chọn cược: **Chờ dữ liệu vé gốc**.",
+      "4. Đối chiếu kết quả đúng kỳ quay: **Chỉ thực hiện khi xác định đủ ngày/đài**.",
+      "5. Đối chiếu giao dịch trả thưởng/số dư: **Chờ dữ liệu thanh toán nội bộ**.",
+      "6. Rà soát IP, thiết bị và dấu hiệu truy cập: **Chờ nhật ký hệ thống**.",
+      "",
+      "**LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP**",
+      ...timeline,
+      "",
+      "**Trạng thái:** CẦN ĐỐI CHIẾU – CHƯA CÓ KẾT LUẬN.",
+      "Các bước trên là trạng thái tiếp nhận, không phải kết quả tra cứu máy chủ. Hiện chưa có kết nối sổ cái giao dịch, vé cược gốc hoặc nhật ký đăng nhập; em không tự tạo giao dịch, số tiền, thời điểm hay kết luận vi phạm.",
+      "Em đã lưu ID và dữ liệu đã cung cấp trong phiên này; Anh/Chị không cần gửi lại."
+    ].join("\\n");
     if (isReviewIdentity) {
-      // Chỉ lưu cờ rà soát trong dữ liệu nội bộ; tuyệt đối không nối ghi chú Admin vào chat khách.
       await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
-        .bind(sessionId,"dinh-van-thuy-0934270620","needs_review").run();
+        .bind(sessionId,"explicit_identity_match","needs_review").run();
     }
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_game_login") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_game_login");
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_case_intake_and_verification")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_case_intake_and_verification");
   }
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
@@ -1178,13 +1096,14 @@ async function handleApi(request, env, url) {
     const chatMessages=await messages(env.DB,sid);
     const identityText=normalizeReviewText([session.display_name,...chatMessages.map(m=>m.body||"")].join(" "));
     const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )353867322($| )/.test(" "+identityText+" ");
+    const actualGameId=(chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*(\\d{6,15})/i)||chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:^|\\n)(\\d{6,15})(?:\\s|$)/m))?.[1]||"Chưa xác định";
     const staffReview=hasFlaggedIdentity?{
       level:"awaiting_verified_data",
       title:"THÔNG BÁO KIỂM TRA RỦI RO",
       account:session.display_name,
-      gameId:"353867322",
+      gameId:actualGameId,
       flagLabel:"NGHI VẤN CẦN XÁC MINH",
-      transaction:"Rút tiền",
+      transaction:"Chưa xác định",
       status:"Chờ dữ liệu",
       checks:[
         {name:"IP truy cập",status:"Chờ dữ liệu"},
