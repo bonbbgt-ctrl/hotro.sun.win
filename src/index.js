@@ -466,12 +466,15 @@ async function handleAIChat(request, env, sessionId) {
   // Bắt buộc xác nhận ID game/tên tài khoản trước mọi bước phân tích hoặc đối chiếu khiếu nại Lô Đề.
   // Tên hiển thị lúc mở chat không được xem là ID tài khoản đã xác minh.
   if (lotDeMode && !knownGameId) {
-    const reply = imageData
-      ? "Dạ, em đã nhận và lưu ảnh Anh/Chị vừa gửi trong đúng phiên chat. Trước khi nhân viên tiếp nhận và kiểm tra dữ liệu, Anh/Chị vui lòng cung cấp **ID game hoặc tên tài khoản/tên đăng nhập game** để xác định chính xác tài khoản. Hiện hồ sơ chưa được chuyển sang bước đối chiếu; Anh/Chị không cần gửi lại ảnh."
-      : "Dạ, trước khi nhân viên tiếp nhận và kiểm tra dữ liệu cược, Anh/Chị vui lòng cung cấp **ID game hoặc tên tài khoản/tên đăng nhập game**. Đây là thông tin bắt buộc để xác định đúng tài khoản. Em sẽ chưa phân tích hoặc kết luận dữ liệu vé/trả thưởng cho đến khi nhận được thông tin này ạ.";
+    const priorBotAskedId = caseRows.some(row => row.sender === "bot" && /(?:id game|tên đăng nhập game|username game)/i.test(String(row.body || "")));
+    const reply = priorBotAskedId
+      ? "Em đã lưu các thông tin cược và ảnh Anh/Chị vừa bổ sung trong hồ sơ phiên chat. Bước xác định tài khoản vẫn đang chờ ID game; em sẽ không hỏi lặp lại. Khi Anh/Chị gửi ID, em sẽ gắn vào đúng hồ sơ và tiếp tục đối chiếu."
+      : (imageData
+        ? "Em đã nhận và lưu ảnh chứng từ trong phiên chat. Để gắn đúng hồ sơ, Anh/Chị vui lòng cung cấp **ID game hoặc tên đăng nhập game** một lần. Em sẽ giữ ảnh và các thông tin đã gửi, không yêu cầu gửi lại."
+        : "Để gắn đúng hồ sơ khiếu nại, Anh/Chị vui lòng cung cấp **ID game hoặc tên đăng nhập game** một lần. Em sẽ giữ các thông tin cược đã gửi và tiếp tục xử lý theo hồ sơ này.");
     return requestId
-      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_require_game_id_before_check")
-      : persistAndRespond(env.DB,sessionId,reply,"lot_de_require_game_id_before_check");
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,priorBotAskedId?"lot_de_waiting_for_game_id":"lot_de_require_game_id_once")
+      : persistAndRespond(env.DB,sessionId,reply,priorBotAskedId?"lot_de_waiting_for_game_id":"lot_de_require_game_id_once");
   }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
