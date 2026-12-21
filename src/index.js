@@ -778,7 +778,7 @@ async function handleAIChat(request, env, sessionId) {
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if (lotDeMode && looksLikeLoginReply) {
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
-    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "353867322";
+    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\D/g,"") === "353867322";
     const warningBadge = isReviewIdentity ? " **⚠ CẢNH BÁO TÀI KHOẢN – CẦN XÁC MINH**" : "";
     const date = mergedCaseMemory.betDate || "Chưa được cung cấp";
     const time = mergedCaseMemory.betTime || "Chưa được cung cấp";
@@ -786,8 +786,8 @@ async function handleAIChat(request, env, sessionId) {
     const points = mergedCaseMemory.points ? mergedCaseMemory.points + " điểm" : "Chưa được cung cấp";
     const ticket = mergedCaseMemory.ticketCode || "Chưa được cung cấp";
     const visitorLines = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"").trim()).filter(Boolean);
-    const transactionLines = visitorLines.flatMap(line=>line.split(/\\r?\\n/)).map(line=>line.trim())
-      .filter(line=>line && /(?:\\d{1,2}[:h]\\d{2}|nạp|đặt cược|lô|xiên|trả thưởng|đã nhận)/i.test(line))
+    const transactionLines = visitorLines.flatMap(line=>line.split(/\r?\n/)).map(line=>line.trim())
+      .filter(line=>line && /(?:\d{1,2}[:h]\d{2}|nạp|đặt cược|lô|xiên|trả thưởng|đã nhận)/i.test(line))
       .slice(-8);
     const timeline = transactionLines.length
       ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
