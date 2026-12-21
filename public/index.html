@@ -1100,6 +1100,11 @@ function startLotDeDemoSequence(){
     const resultText=String(scenario.result||'').trim();
     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
     localMessage(resultText);
+    // Chỉ mở lượt khách trả lời sau khi toàn bộ kết luận đã hiển thị xong.
+    lotDeDemoActive=true;
+    $('#message').disabled=false;
+    $('#attachImage').disabled=false;
+    restartChatInactivity();
    },Math.max(0,Number(scenario.resultDelayMs)||0));
   }catch(error){
    if(sessionId===sessionAtStart&&!chatEnded)addMessage({sender:'bot',body:'Không thể tải kịch bản Lô Đề từ API: '+error.message});
@@ -1173,7 +1178,10 @@ async function processAIQueue(){
      removeTyping();
      answer=normalizeRepeatedMessage(String(d.reply||'Dạ vâng ạ anh chờ trong giây lát hệ thống đang kiểm tra'));
      addMessage({sender:'bot',body:answer});
-     lotDeDemoActive=true;
+     // Khóa nhập trong lúc chạy tuần tự: lời khách không được làm nhảy lượt khi đang kiểm tra.
+     lotDeDemoActive=false;
+     $('#message').disabled=true;
+     $('#attachImage').disabled=true;
      const scenario=await getLotDeScenario();
      const check=showCaseCheckLoading();
      await check.done;
