@@ -173,14 +173,15 @@ const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
   requestId: "Dạ id của em là **353867322**",
   afterId: "Dạ vâng ạ anh chờ trong giây lát hệ thống đang kiểm tra",
   timeline: [
-    "Ngày 18/12/2026 Vào lúc 17:10:21 Anh có tiến hành nạp số tiền là 3.000.000",
-    "Vào lúc 17:25:43 Anh tiến hành đặt cược Lô tô XSMB là 09-02 mỗi số là 50 điểm = 1.350.000 tổng cược lô tô là 2.700.000, lúc 17:27:12 Anh tiến hành đặt cược tiếp lô xiên 2 số 09-02 mỗi số 150.000 tổng cược 300.000"
+    "18/12/2026 ║ Nạp tiền · 17:10:21 ║ — ║ — ║ 3.000.000 ║ —",
+    "18/12/2026 ║ Lô tô XSMB · 17:25:43 ║ 09-02 ║ 1.350.000 / số ║ 2.700.000 ║ Chưa xác minh",
+    "18/12/2026 ║ Lô xiên 2 · 17:27:12 ║ 09-02 ║ 150.000 / số ║ 300.000 ║ Chưa xác minh"
   ],
   resultDelayMs: 5000,
-  result: "MÔ PHỎNG: Trong dữ liệu minh họa của kịch bản, vé được giả định có kết quả trùng số 09. Đây không phải kết luận trúng thưởng, không phải cảnh báo gian lận và không phản ánh trạng thái giữ hoặc thanh toán tiền thật.",
+  result: "KỊCH BẢN MÔ PHỎNG: Kết quả XSMB ngày 18/12/2026 Có 09 và tài khoản của anh là dinhvanthuy có trúng thưởng, nhưng hệ thống chúng tôi phát hiện 1 số bất thường nên đã giam lại 1 nửa số tiền trúng thưởng để check lại (Tài khoản được cho là gian lận) Số tiền sẽ được trả cho anh sau khi chúng tôi điều tra mà không phát hiện gian lận (hack, phá tài khoản) chúng tôi sẽ trả lại tài khoản đúng số tiền đã giữ. Nội dung này chỉ là lời thoại giả lập, không phải kết quả kiểm tra hoặc thông báo giữ tiền thật.",
   turns: [
-    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ đây là tình huống giả lập để minh họa quy trình tiếp nhận khiếu nại thôi ạ. Hệ thống chưa có dữ liệu xác minh để kết luận tài khoản có gian lận hay không." },
-    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ trong ví dụ này, thông tin IP chưa được kết nối hoặc xác minh. Anh/chị không cần gửi mật khẩu hay OTP; nếu cần đối chiếu thật, bộ phận có thẩm quyền sẽ hướng dẫn qua kênh chính thức ạ." },
+    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ em rất hiểu cảm xúc của anh ạ , nhưng hệ thống quét và báo cáo những tài khoản bị hack , phá, hoặc gian lận tương tự rất nhiều , đây không phải ngẫu nhiên mà là có lý do ạ (lời thoại mô phỏng, không phải kết luận thật)." },
+    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ bên em đã có đầy đủ ip đăng nhập của tài khoản này nên tạm thời chưa cần ạ (lời thoại mô phỏng; hệ thống không xác nhận đang có dữ liệu IP)." },
     { visitor: "dạ vâng thế bao giờ thì xong ạ", agent: "Dạ vâng ạ rất cám ơn anh đã dành thời gian trò chuyện ạ" }
   ],
   promotion: [
