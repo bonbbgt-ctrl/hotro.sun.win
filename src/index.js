@@ -387,7 +387,9 @@ async function handleAIChat(request, env, sessionId) {
   const foundFullDate = extractLatest(/(?:ngày\s*(?:cược\s*)?)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/giu);
   const foundShortDate = extractLatest(/(?:ngày\s*(?:cược\s*)?)?(\d{1,2}[\/.-]\d{1,2})(?![\/.-]\d)/giu);
   const foundTime = extractLatest(/(?:giờ\s*(?:đặt\s*)?cược\s*[:：]?\s*)?(\d{1,2}\s*(?:h|:)\s*\d{2})/giu,1,value=>value.replace(/\s+/g,"").replace("h",":"));
-  const foundLotto = extractLatest(/(?:lô(?:\s*tô|\s*con)?|số\s*cược)\s*[:：-]?\s*(\d{1,2})\b/giu,1,value=>value.padStart(2,"0"));
+  // Nhận cả cách khách mô tả tự nhiên "lô miền Bắc là 02-09", không chỉ
+  // dạng biểu mẫu "lô: 09". Giữ đủ các số đã nêu, không tự chọn một con.
+  const foundLotto = extractLatest(/(?:lô(?:\s*(?:tô|con))?(?:\s*miền\s*(?:bắc|nam|trung))?|số\s*cược)\s*(?:là\s*)?[:：-]?\s*(\d{1,2}(?:\s*[-,–&]\s*\d{1,2})?)\b/giu,1,value=>value.split(/\s*[-,–&]\s*/).map(number=>number.padStart(2,"0")).join("-"));
   const foundPoints = extractLatest(/(?:(?:số\s*điểm|điểm\s*(?:cược|đặt)?|đặt)\s*[:：]?\s*)?(\d+(?:[.,]\d+)?)\s*điểm\b/giu);
   const mergedCaseMemory = {
     ticketCode: foundTicket || savedCaseMemory.ticketCode || "",
