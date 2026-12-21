@@ -1137,7 +1137,7 @@ async function handleApi(request, env, url) {
     return json({ok:true,service:"sunwin-transaction-ingest",mode:"inbound-webhook",sourceConnected:false,notice:"Chưa có hệ thống giao dịch nguồn gửi sự kiện. Không có dữ liệu giao dịch thật để tra cứu."});
   }
 
-  const transactionAccountMatch = path.match(/^\\/api\\/admin\\/transactions\\/([A-Za-z0-9_-]{2,64})$/);
+  const transactionAccountMatch = path.match(/^\/api\/admin\/transactions\/([A-Za-z0-9_-]{2,64})$/);
   if (transactionAccountMatch && request.method === "GET") {
     if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
     const accountId = transactionAccountMatch[1];
