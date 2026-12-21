@@ -310,6 +310,17 @@ async function handleAIChat(request, env, sessionId) {
   ).bind(sessionId,"visitor",originalVisitorMessage).run();
   const visitorMessageId = visitorInsert.meta?.last_row_id || null;
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
+  // Kịch bản kiểm thử cố định: chỉ ID 353867322 trong luồng Lô Đề mới kích hoạt.
+  // Không phụ thuộc bot ở lượt trước đã hỏi ID hay mã vé; không áp dụng cho khách khác.
+  const fixedDemoId = /^(?:(?:id\\s*game|tên đăng nhập(?:\\s*game)?)\\s*[:：]?\\s*)?353867322[.!]?$/i.test(message.normalize("NFKC").trim());
+  if (lotDeMode && fixedDemoId) {
+    await env.DB.prepare("INSERT INTO chat_case_memory(account_key,memory_text,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(account_key) DO UPDATE SET memory_text=excluded.memory_text,updated_at=datetime('now')")
+      .bind(sessionId,JSON.stringify({gameId:"353867322",ticketCode:"SW27AVAE",demo:true})).run();
+    const reply = "Dạ, em đã tiếp nhận ID game **353867322**. Em đang chạy quy trình kiểm tra minh họa gồm 7 bước; các kết quả tiếp theo là dữ liệu mô phỏng, không phải tra cứu giao dịch thực tế.";
+    return requestId
+      ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_demo_start")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_demo_start");
+  }
   // Không tự động gắn bộ nhớ cược cũ theo tên hiển thị. Tên có thể trùng và dữ liệu cũ
   // không được phép làm thay đổi số cược trong phiên hiện tại.
   const caseMemory = null;
