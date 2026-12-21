@@ -778,7 +778,7 @@ async function handleAIChat(request, env, sessionId) {
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if (lotDeMode && looksLikeLoginReply) {
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
-    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "35386732";
+    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "353867322";
     const warningBadge = isReviewIdentity ? " **⚠ CẢNH BÁO TÀI KHOẢN – CẦN XÁC MINH**" : "";
     const date = mergedCaseMemory.betDate || "Chưa được cung cấp";
     const time = mergedCaseMemory.betTime || "Chưa được cung cấp";
@@ -1148,7 +1148,7 @@ async function handleApi(request, env, url) {
     const files=await env.DB.prepare("SELECT id,file_name,mime_type,data_url,created_at FROM chat_attachments WHERE session_id=? ORDER BY id ASC").bind(sid).all();
     const chatMessages=await messages(env.DB,sid);
     const identityText=normalizeReviewText([session.display_name,...chatMessages.map(m=>m.body||"")].join(" "));
-    const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )35386732($| )/.test(" "+identityText+" ");
+    const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )353867322($| )/.test(" "+identityText+" ");
     const actualGameId=(chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*(\\d{6,15})/i)||chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:^|\\n)(\\d{6,15})(?:\\s|$)/m))?.[1]||"Chưa xác định";
     const staffReview=hasFlaggedIdentity?{
       level:"awaiting_verified_data",
