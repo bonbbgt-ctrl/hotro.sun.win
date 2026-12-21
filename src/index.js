@@ -1346,7 +1346,9 @@ async function handleApi(request, env, url) {
   // Internal operational records: D1 is the source of truth for records entered by authorized staff.
   if (path.startsWith("/api/admin/internal/")) {
     if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
-    const staff = String(request.headers.get("x-staff-name") || "Nhân viên quản trị").trim().slice(0,80) || "Nhân viên quản trị";
+    const rawStaff = String(request.headers.get("x-staff-name") || "").trim();
+    let staff = "Nhân viên quản trị";
+    try { staff = decodeURIComponent(rawStaff).trim().slice(0,80) || staff; } catch { staff = rawStaff.replace(/[^\x20-\x7E]/g,"").trim().slice(0,80) || staff; }
     const parseBody = async () => { const b=await request.json().catch(()=>null); return b && typeof b==="object" && !Array.isArray(b) ? b : null; };
     const audit = async (action,gameId="",recordId="",details={}) => env.DB.prepare(
       "INSERT INTO internal_audit_logs(id,staff_id,action,game_id,record_id,details_json) VALUES(?,?,?,?,?,?)"
