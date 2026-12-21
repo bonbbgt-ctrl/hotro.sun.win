@@ -11,7 +11,7 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "hotro-sun-win"
-database_id = "580f52b6-9b17-4aaa-8d97-180b18292e1a"
+database_id = "4127c11d-c100-4b7a-9882-f9336f51c878"
 migrations_dir = "migrations"
 
 [ai]
