@@ -771,7 +771,8 @@ async function handleAIChat(request, env, sessionId) {
   // phía sau không được nhập vào ID và không khiến bot hỏi lại.
   // Với ID số, chỉ lấy dãy chữ số ở đầu; không phụ thuộc cách viết hoa/dấu
   // của nhãn huy hiệu do widget ghép ngay sau ID.
-  const loginToken = rawLoginReply.match(/^(\d{6,15})/)
+  const loginToken = rawLoginReply.match(/(?:^|(?:id\s*(?:game)?|tên đăng nhập|username)\s*(?:của em\s*)?(?:là\s*)?)(\d{6,15})/i)
+    || rawLoginReply.match(/^(\d{6,15})/)
     || rawLoginReply.match(/^([a-z0-9_.-]{3,40})(?=$|\s|[^a-z0-9_.-])/i);
   const cleanLoginReply = loginToken?.[1] || rawLoginReply.replace(/[.!?。]+$/g,"").trim();
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
