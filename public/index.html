@@ -1085,14 +1085,14 @@ function detectTopic(value){
  for(const [words,label] of rules) if(words.some(w=>k.includes(keyOf(w)))) return label;
  return null;
 }
-let lotDeDemoActive=false,lotDeDemoStage=0,lotDeDemoTimer=null;
+let lotDeDemoActive=false,lotDeDemoPending=false,lotDeDemoStage=0,lotDeDemoTimer=null;
 function startLotDeDemoSequence(){
- lotDeDemoActive=true;lotDeDemoStage=0;clearTimeout(lotDeDemoTimer);
+ lotDeDemoActive=false;lotDeDemoPending=true;lotDeDemoStage=0;clearTimeout(lotDeDemoTimer);
  const sessionAtStart=sessionId;
  (async()=>{
   try{
    const scenario=await getLotDeScenario();
-   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoPending)return;
    // Kịch bản và thời gian chờ đều lấy từ API; không giữ nội dung hội thoại ở frontend.
    lotDeDemoTimer=setTimeout(async()=>{
     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
@@ -1101,6 +1101,7 @@ function startLotDeDemoSequence(){
     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
     localMessage(resultText);
     // Chỉ mở lượt khách trả lời sau khi toàn bộ kết luận đã hiển thị xong.
+    lotDeDemoPending=false;
     lotDeDemoActive=true;
     $('#message').disabled=false;
     $('#attachImage').disabled=false;
@@ -1180,6 +1181,7 @@ async function processAIQueue(){
      addMessage({sender:'bot',body:answer});
      // Khóa nhập trong lúc chạy tuần tự: lời khách không được làm nhảy lượt khi đang kiểm tra.
      lotDeDemoActive=false;
+     lotDeDemoPending=false;
      $('#message').disabled=true;
      $('#attachImage').disabled=true;
      const scenario=await getLotDeScenario();
@@ -1188,6 +1190,7 @@ async function processAIQueue(){
      if(sessionId!==processingSessionId||chatEnded)continue;
      localMessage('⚠️ KỊCH BẢN MÔ PHỎNG – KHÔNG PHẢI DỮ LIỆU GIAO DỊCH THẬT.');
      localMessage('LỊCH SỬ MINH HỌA\n'+scenario.timeline.join('\n'));
+     lotDeDemoPending=true;
      startLotDeDemoSequence();
      $('#content').scrollTop=$('#content').scrollHeight;
      continue;
