@@ -163,7 +163,7 @@
 .xsmb-result-row.first .xsmb-result-num{background:#eff6ff;border-color:#dbeafe;color:#1d4ed8}
 .xsmb-result-num.is-loto09{outline:2px solid #e11d48;outline-offset:1px}
 .xsmb-result-meta{margin:9px 4px 1px;color:#64748b;font-size:10px;line-height:1.45}
-.xsmb-loto-stat{margin:10px 0 2px;border:1px solid #aeb7c2;background:#fff}.xsmb-loto-stat-title{padding:7px 8px;text-align:center;font-size:11px;font-weight:850;letter-spacing:.04em;color:#243447;border-bottom:1px solid #aeb7c2;background:#f3f5f7}.xsmb-loto-stat-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;font-variant-numeric:tabular-nums}.xsmb-loto-stat-table th,.xsmb-loto-stat-table td{padding:6px 5px;border:1px solid #c5cbd2;text-align:center;overflow-wrap:anywhere}.xsmb-loto-stat-table th{background:#f8fafc;color:#526174;font-weight:800}.xsmb-loto-stat-table td{color:#263445}.xsmb-loto-stat-table .loto09-emphasis{font-weight:900;color:#c62828}.xsmb-loto-stat-table .loto09-total-row td{font-weight:900;background:#f1f5f9;border-top:2px solid #8c98a5}.xsmb-loto-stat-note{padding:6px 7px;color:#687586;font-size:9px;line-height:1.4;border-top:1px solid #d7dce2}@media(max-width:480px){.xsmb-loto-stat-title{font-size:10px}.xsmb-loto-stat-table{font-size:9px}.xsmb-loto-stat-table th,.xsmb-loto-stat-table td{padding:5px 3px}.xsmb-loto-stat-note{font-size:9px}}
+.xsmb-loto-stat{margin:10px 0 2px;border:1px solid #aeb7c2;background:#fff}.xsmb-loto-stat-title{padding:7px 8px;text-align:center;font-size:11px;font-weight:850;letter-spacing:.04em;color:#243447;border-bottom:1px solid #aeb7c2;background:#f3f5f7}.xsmb-loto-stat-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;font-variant-numeric:tabular-nums}.xsmb-loto-stat-table th,.xsmb-loto-stat-table td{padding:6px 5px;border:1px solid #c5cbd2;text-align:center;overflow-wrap:anywhere}.xsmb-loto-stat-table th{background:#f8fafc;color:#526174;font-weight:800}.xsmb-loto-stat-table td{color:#263445}.xsmb-loto-stat-table .loto09-emphasis{font-weight:900;color:#c62828}.xsmb-loto-stat-table .loto09-total-row td{font-weight:900;background:#f1f5f9;border-top:2px solid #8c98a5}.xsmb-loto-stat-note{padding:6px 7px;color:#687586;font-size:9px;line-height:1.4;border-top:1px solid #d7dce2}.xsmb-loto-stat-progress{padding:6px 7px;background:#f5f8fc;color:#45617f;font-size:9px;font-weight:750;border-bottom:1px solid #d7dce2}.xsmb-loto-stat-progress.done{color:#18764a;background:#effaf3}.loto09-new-row{animation:loto09RowIn .24s ease-out}@keyframes loto09RowIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@media(max-width:480px){.xsmb-loto-stat-title{font-size:10px}.xsmb-loto-stat-table{font-size:9px}.xsmb-loto-stat-table th,.xsmb-loto-stat-table td{padding:5px 3px}.xsmb-loto-stat-note{font-size:9px}}
 @media(max-width:480px){.message.bot.has-xsmb-result{width:calc(100% - 30px);max-width:calc(100% - 30px);padding:10px 8px}.xsmb-result-card{padding:8px;border-radius:18px}.xsmb-result-row{grid-template-columns:40px minmax(0,1fr);gap:7px;padding:5px 4px}.xsmb-result-num{font-size:12px}.xsmb-result-row.special .xsmb-result-num{font-size:17px}}
 /* Header avatar online indicator */
 .agent-avatar-wrap{position:relative;display:inline-flex;flex:none;width:34px;height:34px}
@@ -452,21 +452,33 @@ function renderXsmbResultMessage(body,container){
   for(const value of item.nums){const n=document.createElement("div");n.className="xsmb-result-num"+(value.slice(-2)==="09"?" is-loto09":"");n.textContent=value;if(value==="5109")n.title="Hai số cuối 09 — tính 1 lần lô 09";nums.append(n)}
   row.append(label,nums);card.append(row);
  }
- const loto09=[];
- rows.forEach(item=>item.nums.forEach(value=>{if(String(value).slice(-2)==="09")loto09.push({prize:item.label,result:String(value)});}));
  const stat=document.createElement("section");stat.className="xsmb-loto-stat";
  const statTitle=document.createElement("div");statTitle.className="xsmb-loto-stat-title";statTitle.textContent="THỐNG KÊ RIÊNG LÔ 09";stat.append(statTitle);
+ const progress=document.createElement("div");progress.className="xsmb-loto-stat-progress";progress.textContent="Đang chuẩn bị rà soát từng giải…";stat.append(progress);
  const statTable=document.createElement("table");statTable.className="xsmb-loto-stat-table";
  const statHead=document.createElement("thead"),statHeadRow=document.createElement("tr");
- ["Giải","Kết quả","Lô","Số lần"].forEach(label=>{const th=document.createElement("th");th.textContent=label;statHeadRow.append(th)});
+ ["Giải","Kết quả có đuôi 09","Lô","Số lần"].forEach(label=>{const th=document.createElement("th");th.textContent=label;statHeadRow.append(th)});
  statHead.append(statHeadRow);statTable.append(statHead);
- const statBody=document.createElement("tbody");
- if(loto09.length){loto09.forEach(hit=>{const tr=document.createElement("tr");[hit.prize,hit.result,"09","1"].forEach((value,index)=>{const td=document.createElement("td");td.textContent=value;if(index===2)td.className="loto09-emphasis";tr.append(td)});statBody.append(tr)})}
- else{const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=4;td.textContent="Không ghi nhận lô 09 trong bảng kết quả đang hiển thị.";tr.append(td);statBody.append(tr)}
- const total=document.createElement("tr");total.className="loto09-total-row";["TỔNG","—","09",String(loto09.length)].forEach(value=>{const td=document.createElement("td");td.textContent=value;total.append(td)});statBody.append(total);
- statTable.append(statBody);stat.append(statTable);
- const statNote=document.createElement("div");statNote.className="xsmb-loto-stat-note";statNote.textContent="Cách đếm: mỗi giải có kết quả kết thúc bằng 09 được tính 1 lần. Thống kê được tính trực tiếp từ bảng kết quả phía trên.";stat.append(statNote);
+ const statBody=document.createElement("tbody");statTable.append(statBody);stat.append(statTable);
+ const statNote=document.createElement("div");statNote.className="xsmb-loto-stat-note";statNote.textContent="Đang rà soát lần lượt các giải trong bảng kết quả đã tải. Mỗi kết quả có hai số cuối là 09 được tính 1 lần.";stat.append(statNote);
  card.append(stat);
+ let scanned=0,total09=0;
+ const scanNextPrize=()=>{
+  if(!stat.isConnected)return;
+  if(scanned>=rows.length){
+   const total=document.createElement("tr");total.className="loto09-total-row";
+   ["TỔNG","—","09",String(total09)].forEach(value=>{const td=document.createElement("td");td.textContent=value;total.append(td)});
+   statBody.append(total);progress.textContent="Đã rà soát "+rows.length+"/"+rows.length+" giải · Hoàn tất";progress.classList.add("done");
+   statNote.textContent="Hoàn tất rà soát bảng kết quả đã tải. Số lần được tính từ các kết quả có hai số cuối là 09.";
+   return;
+  }
+  const item=rows[scanned++],hits=item.nums.filter(value=>String(value).slice(-2)==="09");
+  progress.textContent="Đang kiểm tra "+item.label+"… ("+scanned+"/"+rows.length+")";
+  if(hits.length){hits.forEach(value=>{const tr=document.createElement("tr");[item.label,String(value),"09","1"].forEach((v,index)=>{const td=document.createElement("td");td.textContent=v;if(index===2)td.className="loto09-emphasis";tr.append(td)});tr.classList.add("loto09-new-row");statBody.append(tr);total09++})}
+  if(scanned===rows.length&&!total09){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=4;td.textContent="Không ghi nhận lô 09 trong bảng kết quả đang hiển thị.";tr.append(td);statBody.append(tr)}
+  window.setTimeout(scanNextPrize,420);
+ };
+ window.setTimeout(scanNextPrize,250);
  const meta=document.createElement("div");meta.className="xsmb-result-meta";meta.textContent="XSMB · Hải Phòng · 18/12/2026 · Nguồn kết quả công khai đã đối chiếu chéo.";card.append(meta);
  container.append(card);
  if(after)appendSafeChatText(container,"\n\n"+after);
