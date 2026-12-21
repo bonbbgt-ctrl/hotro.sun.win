@@ -629,8 +629,15 @@ function showCaseCheckLoading(){
  const rows=stages.map((stage,index)=>{const item=document.createElement("div");item.className="case-loading-item"+(index===0?" active":"");const icon=document.createElement("span");icon.className="case-loading-icon";icon.textContent=index===0?"…":"·";const body=document.createElement("div");body.className="case-loading-copy";const name=document.createElement("strong");name.textContent=stage[0];const detail=document.createElement("small");detail.textContent=stage[1];body.append(name,detail);item.append(icon,body);list.append(item);return {item,icon};});
  card.append(list);const note=document.createElement("p");note.className="case-loading-note";note.textContent="Hiệu ứng tiến trình chỉ thể hiện các bước tiếp nhận. Chưa có truy vấn xác thực đến sổ nạp, nhật ký đăng nhập hoặc vé cược.";card.append(note);
  row.append(avatar,card);$("#thread").append(row);$("#content").scrollTop=$("#content").scrollHeight;
- let stage=0;const timer=setInterval(()=>{if(!row.isConnected){clearInterval(timer);return;}if(stage<rows.length-1){rows[stage].item.classList.remove("active");rows[stage].item.classList.add("waiting");rows[stage].icon.textContent="–";stage++;rows[stage].item.classList.add("active");rows[stage].icon.textContent="…";}else{clearInterval(timer);}},850);
- return ()=>{clearInterval(timer);row.remove();};
+ let stage=0,resolveDone;let stopped=false;
+ const done=new Promise(resolve=>{resolveDone=resolve;});
+ const timer=setInterval(()=>{if(stopped||!row.isConnected){clearInterval(timer);resolveDone();return;}
+  rows[stage].item.classList.remove("active");rows[stage].item.classList.add("complete");rows[stage].icon.textContent="✓";
+  if(stage===rows.length-1){clearInterval(timer);badge.textContent="ĐÃ HOÀN TẤT TIẾP NHẬN";sub.textContent="Đã hoàn tất 7 bước hiển thị mô phỏng.";resolveDone();return;}
+  stage++;rows[stage].item.classList.add("active");rows[stage].icon.textContent="…";
+ },850);
+ const stop=()=>{if(stopped)return;stopped=true;clearInterval(timer);row.remove();resolveDone();};
+ return {done,stop};
 }
 function renderCaseSummaryCard(container,body){
  // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \n.
@@ -1057,7 +1064,7 @@ function startLotDeDemoSequence(){
    localMessage("⚠ **THÔNG BÁO RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\nTrong tình huống minh họa, kết quả mẫu có số **09** và hồ sơ được đưa vào diện rà soát khoản **2.475.000đ** do phát hiện dấu hiệu bất thường giả lập. Đây không phải kết luận tài khoản gian lận, cũng không xác nhận tiền thật đang bị giữ. Việc xử lý thực tế phải do bộ phận có thẩm quyền kiểm tra dữ liệu gốc.");
    lotDeDemoStage='waiting_objection';
   },5000);
- },2500);
+ },0);
 }
 async function handleLotDeDemoReply(value,processingSessionId){
  await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
@@ -1094,14 +1101,15 @@ async function processAIQueue(){
     continue;
    }
     const loginText=String(value||'').normalize('NFKC').trim();
-    const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(loginText)||(lotDeModeActive&&/(?:id\s*(?:game)?|tên đăng nhập|username)\s*(?:của em\s*)?(?:là\s*)?\d{6,15}/i.test(loginText))||(lotDeModeActive&&/\b353867322\b/.test(loginText));
-    if(lotDeModeActive&&loginAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
+    const fixedDemoIdAnswer=lotDeModeActive&&/(?:^|\\D)353867322(?:\\D|$)/.test(loginText);
+    const loginAnswer=fixedDemoIdAnswer;
+    if(fixedDemoIdAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
    $('#content').scrollTop=$('#content').scrollHeight;
    // Gửi lên máy chủ ngay để lưu bền vững; không để nội dung chỉ nằm trên giao diện
    // trong 5–10 giây chờ hiệu ứng "đã đọc".
    const isGameIdStep=lotDeModeActive&&loginAnswer;
-   const stopCaseLoading=isGameIdStep?showCaseCheckLoading():null;
+   const caseLoading=isGameIdStep?showCaseCheckLoading():null;
    if(!isGameIdStep)showTyping(typingStatusFor(value));
    try{
     let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
@@ -1111,10 +1119,11 @@ async function processAIQueue(){
     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
     const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
+    if(caseLoading)await caseLoading.done;
     await wait(humanTypingDelay(answer));
     lotDeReviewActive=false;lotDeReviewStage=0;
     removeTyping();
-    if(stopCaseLoading)stopCaseLoading();
+    if(caseLoading)caseLoading.stop();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:answer});
     if(d.route==='lot_de_demo_start')startLotDeDemoSequence();
