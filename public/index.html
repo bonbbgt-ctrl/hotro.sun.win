@@ -1159,8 +1159,10 @@ async function processAIQueue(){
     const ticketCodeMatch=lotDeModeActive&&!/^(?:id\s*game\s*[:：]?\s*)?\d{6,15}[.!]?$/i.test(ticketCandidate)?ticketCandidate.match(/(?:^|\s)([A-Z][A-Z0-9]{5,15})(?:$|\s)/i):null;
    const isTicketCodeStep=!!ticketCodeMatch;
    const isGameIdStep=lotDeModeActive&&loginAnswer;
-   let caseLoading=isTicketCodeStep?showCaseCheckLoading():null;
-   if(!caseLoading)showTyping(typingStatusFor(value));
+   // Không phát các bước 'đang kiểm tra' giả lập khi khách gửi mã vé.
+   // Chỉ hiển thị trạng thái đang nhập trong lúc chờ API trả lời.
+   let caseLoading=null;
+   showTyping(typingStatusFor(value));
    try{
     let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
     if(sessionId!==processingSessionId)break;
