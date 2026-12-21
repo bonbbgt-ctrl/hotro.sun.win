@@ -1130,7 +1130,7 @@ async function processAIQueue(){
     if(d.route==='lot_de_demo_start')startLotDeDemoSequence();
    }catch(error){
     removeTyping();
-    if(stopCaseLoading)stopCaseLoading();
+    if(caseLoading)caseLoading.stop();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:error.message||'Trợ lý hỗ trợ đang tạm gián đoạn. Anh/Chị vui lòng thử lại sau ít phút ạ.'});
    }
