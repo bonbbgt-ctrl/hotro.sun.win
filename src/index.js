@@ -837,8 +837,8 @@ async function handleAIChat(request, env, sessionId) {
       await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
         .bind(sessionId,"explicit_identity_match","needs_review").run();
     }
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_case_intake_and_verification")
-      : persistAndRespond(env.DB,sessionId,reply,"lot_de_case_intake_and_verification");
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,isFixedDemoId?"lot_de_demo_start":"lot_de_case_intake_and_verification")
+      : persistAndRespond(env.DB,sessionId,reply,isFixedDemoId?"lot_de_demo_start":"lot_de_case_intake_and_verification");
   }
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
