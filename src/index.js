@@ -816,6 +816,24 @@ async function handleAIChat(request, env, sessionId) {
     const timeline = transactionLines.length
       ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
       : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
+    const isRequestedDemo = cleanLoginReply.replace(/\D/g,"") === "353867322"
+      && /18[\/.-]12[\/.-]2026/i.test(visitorLines.join(" "))
+      && /(?:3[.,]?000[.,]?000|3\s*triệu)/i.test(visitorLines.join(" "));
+    if (isRequestedDemo) {
+      const reply = [
+        "Dạ vâng ạ, em đã tiếp nhận ID game **353867322**. Anh/Chị chờ em trong giây lát, em đang chạy các bước kiểm tra theo kịch bản mô phỏng.",
+        "",
+        "**LỊCH SỬ GIAO DỊCH – DỮ LIỆU MÔ PHỎNG THEO KỊCH BẢN KHÁCH CUNG CẤP**",
+        "📅 **Ngày 18/12/2026**",
+        "💳 **17:10:21** – Nạp: **3.000.000đ**.",
+        "🎯 **17:25:43** – Lô tô XSMB **09–02**, mỗi số **50 điểm**; theo kịch bản, mỗi số 1.350.000đ, tổng cược lô **2.700.000đ**.",
+        "🎟️ **17:27:12** – Xiên 2 **09–02**, mỗi số 150.000đ, tổng cược **300.000đ**.",
+        "",
+        "⚠️ Đây là dữ liệu dựng để trình diễn luồng chat, không phải lịch sử giao dịch đã truy vấn từ D1 hoặc máy chủ SUN.WIN. ID game đã được ghi nhận trong phiên; chưa có kết nối vé cược, sổ cái thanh toán hoặc nhật ký IP để xác minh."
+      ].join("\n");
+      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_demo_start")
+        : persistAndRespond(env.DB,sessionId,reply,"lot_de_demo_start");
+    }
     const reply = [
       "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
       "",
