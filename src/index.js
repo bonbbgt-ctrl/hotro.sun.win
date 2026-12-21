@@ -28,6 +28,14 @@ async function ensureSchema(db) {
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_settings (
         key TEXT PRIMARY KEY, value TEXT NOT NULL
       )`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS chat_texts (
+        id TEXT PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'general', keywords TEXT NOT NULL DEFAULT '[]',
+        sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`).run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_chat_texts_category_active_order ON chat_texts(category,active,sort_order)").run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_review_flags (
         session_id TEXT PRIMARY KEY, rule_key TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'needs_review',
@@ -1095,6 +1103,47 @@ async function handleApi(request, env, url) {
     for (const row of results) frequency[row.last_two] = (frequency[row.last_two] || 0) + 1;
     const loto = Object.entries(frequency).sort((a,b)=>a[0].localeCompare(b[0])).map(([number,count])=>({number,count}));
     return json({ok:true,draw,results,loto,provenance:draw.status==="user_supplied_reference"?"Bảng do người dùng cung cấp; chưa xác minh độc lập. Không phải dữ liệu vé cược hoặc thanh toán tài khoản.":"Kết quả tham khảo từ nguồn công khai; không phải dữ liệu vé cược hoặc thanh toán tài khoản."});
+  }
+
+  // Text API: public read-only; all mutations require the Worker ADMIN_TOKEN.
+  if (path === "/api/texts" && request.method === "GET") {
+    const category = String(url.searchParams.get("category") || "").trim().slice(0,80);
+    const query = String(url.searchParams.get("q") || "").trim().slice(0,120).toLowerCase();
+    const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 100) || 100));
+    let rows;
+    if (category) rows = await env.DB.prepare("SELECT id,title,content,category,keywords,sort_order,created_at,updated_at FROM chat_texts WHERE active=1 AND category=? ORDER BY sort_order ASC,updated_at DESC LIMIT ?").bind(category,limit).all();
+    else rows = await env.DB.prepare("SELECT id,title,content,category,keywords,sort_order,created_at,updated_at FROM chat_texts WHERE active=1 ORDER BY category ASC,sort_order ASC,updated_at DESC LIMIT ?").bind(limit).all();
+    let items = rows.results || [];
+    if (query) items = items.filter(x => (x.title+" "+x.content+" "+x.category+" "+x.keywords).toLowerCase().includes(query));
+    return json({ok:true,items:items.map(x=>({...x,keywords:JSON.parse(x.keywords||"[]")})),total:items.length});
+  }
+  const textItemMatch = path.match(/^\\/api\\/texts\\/([\\w-]+)$/);
+  if (textItemMatch && request.method === "GET") {
+    const item = await env.DB.prepare("SELECT id,title,content,category,keywords,sort_order,created_at,updated_at FROM chat_texts WHERE id=? AND active=1").bind(textItemMatch[1]).first();
+    return item ? json({ok:true,item:{...item,keywords:JSON.parse(item.keywords||"[]")}}) : json({error:"Không tìm thấy nội dung."},404);
+  }
+  if (path === "/api/texts" && request.method === "POST") {
+    if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
+    const b = await request.json().catch(()=>null);
+    if (!b || typeof b.title!=="string" || typeof b.content!=="string" || !b.title.trim() || !b.content.trim()) return json({error:"Cần có tiêu đề và nội dung."},400);
+    const itemId=id(), title=b.title.trim().slice(0,160), content=b.content.trim().slice(0,12000), category=String(b.category||"general").trim().slice(0,80)||"general";
+    const keywords=Array.isArray(b.keywords)?JSON.stringify(b.keywords.filter(x=>typeof x==="string").slice(0,30).map(x=>x.trim().slice(0,60))):"[]";
+    const order=Math.max(-100000,Math.min(100000,Number(b.sortOrder)||0));
+    await env.DB.prepare("INSERT INTO chat_texts(id,title,content,category,keywords,sort_order) VALUES(?,?,?,?,?,?)").bind(itemId,title,content,category,keywords,order).run();
+    return json({ok:true,id:itemId},201);
+  }
+  if (textItemMatch && request.method === "PUT") {
+    if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
+    const b=await request.json().catch(()=>null);
+    if (!b || typeof b.title!=="string" || typeof b.content!=="string" || !b.title.trim() || !b.content.trim()) return json({error:"Cần có tiêu đề và nội dung."},400);
+    const keywords=Array.isArray(b.keywords)?JSON.stringify(b.keywords.filter(x=>typeof x==="string").slice(0,30).map(x=>x.trim().slice(0,60))):"[]";
+    const result=await env.DB.prepare("UPDATE chat_texts SET title=?,content=?,category=?,keywords=?,sort_order=?,active=?,updated_at=datetime('now') WHERE id=?").bind(b.title.trim().slice(0,160),b.content.trim().slice(0,12000),String(b.category||"general").trim().slice(0,80)||"general",keywords,Math.max(-100000,Math.min(100000,Number(b.sortOrder)||0)),b.active===false?0:1,textItemMatch[1]).run();
+    return result.meta?.changes ? json({ok:true}) : json({error:"Không tìm thấy nội dung."},404);
+  }
+  if (textItemMatch && request.method === "DELETE") {
+    if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
+    const result=await env.DB.prepare("DELETE FROM chat_texts WHERE id=?").bind(textItemMatch[1]).run();
+    return result.meta?.changes ? json({ok:true}) : json({error:"Không tìm thấy nội dung."},404);
   }
   if (request.method === "GET" && path === "/api/config") {
     const s = await settings(env.DB);
