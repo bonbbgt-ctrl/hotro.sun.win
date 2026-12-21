@@ -1142,9 +1142,16 @@ async function processAIQueue(){
     if(d.route==='lot_de_demo_start'&&!caseLoading)caseLoading=showCaseCheckLoading();
     if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}
     $('#content').scrollTop=$('#content').scrollHeight;
-    const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
-    const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
-    if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
+    let answer='';
+    let lotDeScenarioForReply=null;
+    if(d.route==='lot_de_demo_start'){
+     lotDeScenarioForReply=await getLotDeScenario();
+     answer=[lotDeScenarioForReply.afterId,...lotDeScenarioForReply.timeline].join('\\n\\n');
+    }else{
+     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
+     answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
+     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
+    }
     if(caseLoading)await caseLoading.done;
     await wait(humanTypingDelay(answer));
     lotDeReviewActive=false;lotDeReviewStage=0;
