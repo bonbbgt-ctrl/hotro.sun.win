@@ -558,38 +558,6 @@ async function handleAIChat(request, env, sessionId) {
       ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_require_game_id_before_check")
       : persistAndRespond(env.DB,sessionId,reply,"lot_de_require_game_id_before_check");
   }
-  // Kịch bản demo Lô Đề cho ID mẫu; dữ liệu bên dưới được ghi rõ là mô phỏng.
-  const demoLotComplaint = lotDeMode && knownGameId === "353867322" &&
-    /18[\\/.-]12[\\/.-]2026/i.test(visitorCaseText) &&
-    /(?:02\s*[-–—/]\s*09|09\s*[-–—/]\s*02)/i.test(visitorCaseText) &&
-    /(?:trả\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
-  if (!imageData && demoLotComplaint) {
-    const demoReply = [
-      "🧾 **KẾT QUẢ KIỂM TRA – KỊCH BẢN MÔ PHỎNG**",
-      "",
-      "Dạ, em đã nhận ID game **353867322**. Đây là dữ liệu mẫu lập sẵn để chạy thử giao diện LiveChat, không phải lịch sử giao dịch thật được truy xuất từ tài khoản.",
-      "",
-      "**Ngày 18/12/2026**",
-      "• 17:10:21 – Nạp tiền: **3.000.000 VNĐ**",
-      "• 17:25:43 – Lô tô XSMB: **09 – 02**, mỗi số 50 điểm; tổng tiền cược mẫu **2.700.000 VNĐ**",
-      "• 17:27:12 – Lô xiên 2: **09 – 02**, tổng tiền cược mẫu **300.000 VNĐ**",
-      "",
-      "**ĐỐI CHIẾU KẾT QUẢ XSMB**",
-      "• Ngày quay: **18/12/2026**",
-      "• Số 09: xuất hiện **1 lần** trong bảng kết quả đã lưu (Giải tư: 5109).",
-      "",
-      "**KHOẢN KHÁCH PHẢN ÁNH**",
-      "• Số tiền đã nhận theo lời khách: **2.475.000 VNĐ**",
-      "• Trạng thái: **CẦN ĐỐI CHIẾU GIAO DỊCH TRẢ THƯỞNG**",
-      "",
-      "⚠️ Dữ liệu nạp/cược và thời điểm ở trên là dữ liệu mô phỏng. LiveChat chưa kết nối sổ cái giao dịch, vé cược gốc hoặc nhật ký đăng nhập nên không thể xác nhận khoản tiền bị giữ, kết luận gian lận hoặc cam kết hoàn tiền.",
-      "",
-      "Dạ, em đã ghi nhận nội dung khiếu nại. Anh không cần gửi lại ID, ngày cược hoặc số lô đã cung cấp ạ."
-    ].join("\n");
-    return requestId
-      ? completeAIRequest(env.DB,requestId,sessionId,demoReply,"lot_de_demo_case_353867322")
-      : persistAndRespond(env.DB,sessionId,demoReply,"lot_de_demo_case_353867322");
-  }
   const attachmentCountRow = await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_attachments WHERE session_id=?").bind(sessionId).first();
   const savedAttachmentCount = Number(attachmentCountRow?.total || 0);
   // Menu selection is only a topic choice. Never inherit facts from an old case or hard-coded examples.
@@ -1211,15 +1179,23 @@ async function handleApi(request, env, url) {
     const identityText=normalizeReviewText([session.display_name,...chatMessages.map(m=>m.body||"")].join(" "));
     const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )353867322($| )/.test(" "+identityText+" ");
     const staffReview=hasFlaggedIdentity?{
-      level:"needs_manual_verification",
-      title:"CẢNH BÁO TÀI KHOẢN – CẦN XÁC MINH",
-      account:"DINHVANTHUY",
+      level:"awaiting_verified_data",
+      title:"THÔNG BÁO KIỂM TRA RỦI RO",
+      account:session.display_name,
       gameId:"353867322",
-      flagLabel:"NGHI VẤN GIAN LẬN – CHỜ XÁC MINH",
-      reportedHeldAmount:2475000,
-      amountLabel:"2.475.000 VNĐ",
-      holdStatus:"Thông tin được cung cấp cho biết khoản tiền đang bị giữ; chưa có kết nối dữ liệu giao dịch để xác nhận trạng thái thực tế.",
-      instruction:"Nhân viên cần kiểm tra nguồn gắn cờ, căn cứ giữ tiền, số tiền thực tế đang giữ và trạng thái xử lý trước khi phản hồi khách."
+      flagLabel:"NGHI VẤN CẦN XÁC MINH",
+      transaction:"Rút tiền",
+      status:"Chờ dữ liệu",
+      checks:[
+        {name:"IP truy cập",status:"Chờ dữ liệu"},
+        {name:"VPN / Proxy",status:"Chờ dữ liệu"},
+        {name:"Nhiều thiết bị",status:"Chờ dữ liệu"},
+        {name:"Phần mềm bên thứ ba",status:"Chờ dữ liệu"},
+        {name:"Automation",status:"Chờ dữ liệu"},
+        {name:"Phiên đăng nhập",status:"Chờ dữ liệu"},
+        {name:"Giao dịch bất thường",status:"Chờ dữ liệu"}
+      ],
+      instruction:"Chỉ cập nhật kết quả sau khi có bản ghi hệ thống tương ứng. Hiện chưa có dữ liệu để xác nhận vi phạm, số tiền bị giữ hoặc quyết định xử lý."
     }:null;
     return json({session,messages:chatMessages,attachments:files.results||[],staffReview});
   }
