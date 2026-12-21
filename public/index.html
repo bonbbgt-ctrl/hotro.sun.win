@@ -253,6 +253,26 @@
 @media(max-width:480px){.case-check-card{max-width:100%;padding:14px;border-radius:16px}.case-check-header{padding-bottom:13px}.case-check-header strong{font-size:14px}.case-check-intro{font-size:11.5px;margin:10px 1px 12px}.case-check-section{margin-top:10px;padding:11px;border-radius:12px}.case-check-row{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:8px;padding:7px 0;font-size:11px}.case-check-row b{font-size:11px}.case-check-step{grid-template-columns:24px minmax(0,1fr);gap:8px;padding:9px 0}.case-check-number{width:23px;height:23px;border-radius:8px;font-size:10px}.case-check-step strong{font-size:11px}.case-check-state{font-size:10.5px}.case-check-note{font-size:10px}}
 @media(max-width:340px){.case-check-card{padding:11px}.case-check-row{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px;font-size:10.5px}.case-check-row b{font-size:10.5px}}
 
+
+.case-loading-card{width:100%;max-width:540px;box-sizing:border-box;padding:16px 17px;border:1px solid #e5eaf1;border-radius:17px;background:linear-gradient(180deg,#fff,#fbfcff);box-shadow:0 7px 22px rgba(16,24,40,.06);color:#202939;overflow-wrap:anywhere}
+.case-loading-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;border-bottom:1px solid #edf0f4}
+.case-loading-head strong{font-size:13px;letter-spacing:.025em}
+.case-loading-badge{padding:5px 9px;border-radius:99px;background:#edf4ff;color:#315db7;font-size:9px;font-weight:850;white-space:nowrap}
+.case-loading-sub{margin:10px 0 12px;color:#667085;font-size:11px;line-height:1.5}
+.case-loading-list{display:grid;gap:7px}
+.case-loading-item{display:grid;grid-template-columns:27px minmax(0,1fr);align-items:center;gap:9px;padding:9px 10px;border:1px solid #edf0f4;border-radius:11px;background:#fff;opacity:.72;transition:background .2s,border-color .2s,opacity .2s}
+.case-loading-item.active{opacity:1;border-color:#cbdcfb;background:#f5f8ff}
+.case-loading-icon{display:flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:#f1f3f6;color:#7b8492;font-weight:850}
+.case-loading-item.active .case-loading-icon{background:#e3edff;color:#315db7;animation:caseLoadingPulse 1s ease-in-out infinite}
+.case-loading-item.waiting .case-loading-icon{background:#f0fdf4;color:#18834b}
+.case-loading-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.case-loading-copy strong{font-size:11px;line-height:1.35}
+.case-loading-copy small{font-size:10px;line-height:1.4;color:#7b8492}
+.case-loading-note{margin:11px 1px 0;color:#8992a0;font-size:9px;line-height:1.5}
+@keyframes caseLoadingPulse{0%,100%{opacity:.65;transform:scale(.96)}50%{opacity:1;transform:scale(1)}}
+@media(max-width:480px){.case-loading-card{padding:13px;border-radius:15px}.case-loading-head strong{font-size:12px}.case-loading-item{padding:8px;gap:8px}.case-loading-copy strong{font-size:10.5px}.case-loading-copy small{font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){.case-loading-item,.case-loading-icon{animation:none;transition:none}}
+
 </style></head>
 <body><main class="widget">
 <header class="topbar">
@@ -562,6 +582,20 @@ function normalizeRepeatedMessage(value){
   else break;
  }
  return lines.join('\n').trim();
+}
+function showCaseCheckLoading(){
+ const row=document.createElement("div");row.className="message-row bot case-loading-row";
+ const avatar=document.createElement("img");avatar.className="message-avatar";avatar.src=currentAgent.avatar;avatar.alt="Ảnh đại diện "+currentAgent.name;
+ const card=document.createElement("section");card.className="case-loading-card";card.setAttribute("role","status");card.setAttribute("aria-live","polite");
+ const head=document.createElement("div");head.className="case-loading-head";const title=document.createElement("strong");title.textContent="ĐANG TIẾP NHẬN HỒ SƠ";const badge=document.createElement("span");badge.className="case-loading-badge";badge.textContent="ĐANG XỬ LÝ";head.append(title,badge);card.append(head);
+ const sub=document.createElement("p");sub.className="case-loading-sub";sub.textContent="Hệ thống đang ghi nhận ID và chuẩn bị các mục cần đối chiếu.";card.append(sub);
+ const stages=[["ID game","Tiếp nhận và gắn ID vào phiên chat"],["Lịch sử nạp","Chờ kết nối dữ liệu giao dịch nội bộ"],["Lịch sử đăng nhập","Chờ nhật ký truy cập hệ thống"],["Lịch sử cược","Chờ vé cược gốc và dữ liệu cược"]];
+ const list=document.createElement("div");list.className="case-loading-list";
+ const rows=stages.map((stage,index)=>{const item=document.createElement("div");item.className="case-loading-item"+(index===0?" active":"");const icon=document.createElement("span");icon.className="case-loading-icon";icon.textContent=index===0?"…":"·";const body=document.createElement("div");body.className="case-loading-copy";const name=document.createElement("strong");name.textContent=stage[0];const detail=document.createElement("small");detail.textContent=stage[1];body.append(name,detail);item.append(icon,body);list.append(item);return {item,icon};});
+ card.append(list);const note=document.createElement("p");note.className="case-loading-note";note.textContent="Hiệu ứng tiến trình chỉ thể hiện các bước tiếp nhận. Chưa có truy vấn xác thực đến sổ nạp, nhật ký đăng nhập hoặc vé cược.";card.append(note);
+ row.append(avatar,card);$("#thread").append(row);$("#content").scrollTop=$("#content").scrollHeight;
+ let stage=0;const timer=setInterval(()=>{if(!row.isConnected){clearInterval(timer);return;}if(stage<rows.length-1){rows[stage].item.classList.remove("active");rows[stage].item.classList.add("waiting");rows[stage].icon.textContent="–";stage++;rows[stage].item.classList.add("active");rows[stage].icon.textContent="…";}else{clearInterval(timer);}},850);
+ return ()=>{clearInterval(timer);row.remove();};
 }
 function renderCaseSummaryCard(container,body){
  // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \\n.
@@ -986,7 +1020,9 @@ async function processAIQueue(){
    $('#content').scrollTop=$('#content').scrollHeight;
    // Gửi lên máy chủ ngay để lưu bền vững; không để nội dung chỉ nằm trên giao diện
    // trong 5–10 giây chờ hiệu ứng "đã đọc".
-   showTyping(typingStatusFor(value));
+   const isGameIdStep=lotDeModeActive&&loginAnswer;
+   const stopCaseLoading=isGameIdStep?showCaseCheckLoading():null;
+   if(!isGameIdStep)showTyping(typingStatusFor(value));
    try{
     let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
     if(sessionId!==processingSessionId)break;
@@ -998,10 +1034,12 @@ async function processAIQueue(){
     await wait(humanTypingDelay(answer));
     lotDeReviewActive=false;lotDeReviewStage=0;
     removeTyping();
+    if(stopCaseLoading)stopCaseLoading();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:answer});
    }catch(error){
     removeTyping();
+    if(stopCaseLoading)stopCaseLoading();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:error.message||'Trợ lý hỗ trợ đang tạm gián đoạn. Anh/Chị vui lòng thử lại sau ít phút ạ.'});
    }
