@@ -1093,7 +1093,8 @@ async function processAIQueue(){
     $('#content').scrollTop=$('#content').scrollHeight;
     continue;
    }
-    const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(String(value||'').trim());
+    const loginText=String(value||'').normalize('NFKC').trim();
+    const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(loginText)||(lotDeModeActive&&/(?:id\s*(?:game)?|tên đăng nhập|username)\s*(?:của em\s*)?(?:là\s*)?\d{6,15}/i.test(loginText))||(lotDeModeActive&&/\b353867322\b/.test(loginText));
     if(lotDeModeActive&&loginAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
    $('#content').scrollTop=$('#content').scrollHeight;
