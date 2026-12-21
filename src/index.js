@@ -3,8 +3,11 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 const id = () => crypto.randomUUID();
 
-let schemaReady;
+// Cache schema initialization per D1 binding within each warm Worker isolate.
+// A WeakMap avoids reusing a promise if the binding instance ever changes.
+const schemaReadyByDb = new WeakMap();
 async function ensureSchema(db) {
+  let schemaReady = schemaReadyByDb.get(db);
   if (!schemaReady) {
     schemaReady = (async () => {
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_sessions (
@@ -150,7 +153,11 @@ async function ensureSchema(db) {
       for (const [key,value] of defaults) {
         await db.prepare('INSERT OR IGNORE INTO chat_settings(key,value) VALUES(?,?)').bind(key,value).run();
       }
-    })().catch(error => { schemaReady = undefined; throw error; });
+    })().catch(error => {
+      schemaReadyByDb.delete(db);
+      throw error;
+    });
+    schemaReadyByDb.set(db, schemaReady);
   }
   return schemaReady;
 }
@@ -322,21 +329,9 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
 async function completeAIRequest(db, requestId, sessionId, rawReply, route = null) {
   const beforeD1 = String(rawReply || "");
   const reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
-  // Keep each write explicit: this path must work even when a D1 batch result
-  // omits metadata, and must never mark a request complete before its reply is saved.
-  const prior = await db.prepare(
-    "SELECT session_id,status,reply,route FROM chat_ai_requests WHERE request_id=?"
-  ).bind(requestId).first();
-  if (!prior || prior.session_id !== sessionId) {
-    console.error("[SUNWIN_CHAT_REQUEST_STATE]", JSON.stringify({
-      requestId, sessionId, found: Boolean(prior),
-      priorSessionMatches: prior ? prior.session_id === sessionId : false
-    }));
-    return json({ error: "Không tìm thấy trạng thái yêu cầu chat. Vui lòng gửi lại tin nhắn.", code: "CHAT_REQUEST_STATE_MISSING" }, 409);
-  }
-  if (prior.status === "completed" && prior.reply) {
-    return json({ reply: prior.reply, route: prior.route || route || "code_rules" });
-  }
+  // The caller has already atomically claimed requestId with INSERT OR IGNORE.
+  // Avoid another SELECT on every message; duplicate requests are handled before
+  // reaching this function.
   const inserted = await db.prepare(
     "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=? AND created_at>=datetime('now','-15 seconds'))"
   ).bind(sessionId, reply, sessionId, reply).run();
@@ -389,17 +384,20 @@ async function handleCodeChat(request, env, sessionId) {
 
   if (requestId) {
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO chat_ai_requests(request_id,session_id,status) VALUES(?,?,'processing')").bind(requestId,sessionId).run();
-    const prior = await env.DB.prepare("SELECT session_id,status,reply,route FROM chat_ai_requests WHERE request_id=?").bind(requestId).first();
-    if (prior?.session_id !== sessionId) return json({ error: "Mã yêu cầu không hợp lệ." }, 409);
-    if (prior.status === "completed" && prior.reply) return json({ reply: prior.reply, route: prior.route || "code_rules" });
-    if (!(claim.meta?.changes > 0)) return json({ error: "Yêu cầu này đang được xử lý.", code: "REQUEST_IN_PROGRESS" }, 409);
+    if (!(claim.meta?.changes > 0)) {
+      // Only repeated request IDs pay for a lookup; normal messages avoid this read.
+      const prior = await env.DB.prepare("SELECT session_id,status,reply,route FROM chat_ai_requests WHERE request_id=?").bind(requestId).first();
+      if (prior?.session_id !== sessionId) return json({ error: "Mã yêu cầu không hợp lệ." }, 409);
+      if (prior.status === "completed" && prior.reply) return json({ reply: prior.reply, route: prior.route || "code_rules" });
+      return json({ error: "Yêu cầu này đang được xử lý.", code: "REQUEST_IN_PROGRESS" }, 409);
+    }
   }
 
   const visitorText = message || "Khách đã gửi ảnh đính kèm. Hệ thống lưu ảnh trong hồ sơ; bộ quy tắc không tự đọc nội dung ảnh.";
   await env.DB.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?, 'visitor', ?)").bind(sessionId, visitorText).run();
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
 
-  const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 30").bind(sessionId).all();
+  const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 20").bind(sessionId).all();
   const rows = (history.results || []).reverse();
   const visitorRows = rows.filter(x => x.sender === "visitor");
   const botRows = rows.filter(x => x.sender === "bot");
