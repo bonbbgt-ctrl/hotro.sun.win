@@ -659,6 +659,9 @@ function renderCaseSummaryCard(container,body){
  const makeSection=(title,cls)=>{const box=document.createElement("div");box.className="case-check-section "+(cls||"");const h=document.createElement("h4");h.textContent=title;box.append(h);root.append(box);return box;};
  const details=makeSection("THÔNG TIN ĐÃ GHI NHẬN","case-check-details");
  items.forEach(item=>{const pos=item.indexOf(":");if(pos<0)return;const row=document.createElement("div");row.className="case-check-row";const label=document.createElement("span");label.textContent=item.slice(0,pos).trim();const value=document.createElement("b");value.textContent=item.slice(pos+1).trim();row.append(label,value);details.append(row);});
+ const hasTicket=items.some(item=>/^(mã vé|mã cược|ticket(?:\s*code)?)\s*:/i.test(item));
+ if(!hasTicket){const row=document.createElement("div");row.className="case-check-row";const label=document.createElement("span");label.textContent="Mã vé cược";const value=document.createElement("b");value.textContent="Chưa được khách cung cấp";row.append(label,value);details.append(row);}
+
  const verify=makeSection("CÁC BƯỚC ĐỐI CHIẾU","case-check-steps");
  steps.forEach(step=>{const match=step.match(/^(\d+)\.\s*(.*?)\s*:\s*(.*)$/);if(!match)return;const row=document.createElement("div");row.className="case-check-step";const num=document.createElement("span");num.className="case-check-number";num.textContent=match[1];const content=document.createElement("div");const name=document.createElement("strong");name.textContent=match[2];const state=document.createElement("span");state.className="case-check-state";state.textContent=match[3];content.append(name,state);row.append(num,content);verify.append(row);});
  if(history){const hist=makeSection("LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP","case-check-history");history.split("\n").map(clean).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/\*\*/g,"");hist.append(p);});}
