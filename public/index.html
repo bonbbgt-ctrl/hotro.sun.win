@@ -1173,8 +1173,19 @@ async function processAIQueue(){
     let answer='';
     let lotDeScenarioForReply=null;
     if(d.route==='lot_de_demo_start'){
-     // Fallback an toàn cho request cũ còn trong hàng đợi.
-     answer='Dạ em đã ghi nhận ID game. Để đối chiếu đúng vé và khoản trả thưởng, Anh/Chị cho em xin mã vé cược hoặc ảnh chi tiết vé nhé ạ.';
+     // Kịch bản demo: chỉ chạy sau khi khách cung cấp ID game.
+     removeTyping();
+     addMessage({sender:'bot',body:answer});
+     lotDeDemoActive=true;
+     const scenario=await getLotDeScenario();
+     const check=showCaseCheckLoading();
+     await check.done;
+     if(sessionId!==processingSessionId||chatEnded)continue;
+     localMessage('⚠️ KỊCH BẢN MÔ PHỎNG – KHÔNG PHẢI DỮ LIỆU GIAO DỊCH THẬT.');
+     localMessage('LỊCH SỬ MINH HỌA\\n'+scenario.timeline.join('\\n'));
+     startLotDeDemoSequence();
+     $('#content').scrollTop=$('#content').scrollHeight;
+     continue;
     }else{
      const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
      answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
