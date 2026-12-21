@@ -794,30 +794,16 @@ async function handleAIChat(request, env, sessionId) {
       : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
     const isFixedDemoId = cleanLoginReply.replace(/\D/g,"") === "353867322";
     const reply = isFixedDemoId ? [
-      "Dạ, em đã nhận ID game **353867322** ⚠ **CẢNH BÁO – HỒ SƠ MÔ PHỎNG CẦN RÀ SOÁT**. Em đang chạy kịch bản kiểm thử Lô Đề theo dữ liệu mẫu; các mốc giao dịch dưới đây không phải dữ liệu truy vấn thật.",
+      "Dạ vâng ạ, em đã nhận ID game **353867322**. Anh/Chị chờ em một chút, em đang tiếp nhận hồ sơ kiểm thử và rà soát các mục cần đối chiếu ạ.",
       "",
-      "**ĐANG KIỂM TRA HỒ SƠ MẪU**",
-      "✓ Nhận diện ID game 353867322",
-      "✓ Rà soát lịch sử nạp (dữ liệu mô phỏng)",
-      "✓ Rà soát nhật ký đăng nhập (dữ liệu mô phỏng)",
-      "✓ Kiểm tra số tiền hợp lệ (dữ liệu mô phỏng)",
-      "✓ Đối chiếu lựa chọn cược và số điểm (dữ liệu mô phỏng)",
+      "⏳ Đang kiểm tra ID game…",
+      "⏳ Đang kiểm tra lịch sử nạp…",
+      "⏳ Đang kiểm tra nhật ký đăng nhập…",
+      "⏳ Đang kiểm tra số tiền và thông tin cược…",
       "",
-      "**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**",
-      "17:10:21 – Nạp: **3.000.000đ**.",
-      "17:25:43 – Lô tô XSMB: **09-02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000đ**.",
-      "17:27:12 – Lô xiên 2: **09-02**, tổng cược mẫu **300.000đ**.",
-      "",
-      "**KẾT QUẢ KỊCH BẢN MÔ PHỎNG**",
-      "Kết quả mẫu có số **09**. Trong kịch bản minh họa, hệ thống tạm đưa **2.475.000đ** vào diện rà soát. Đây chỉ là tình tiết giả lập để kiểm thử giao diện và hội thoại, không xác nhận có khoản tiền thực tế bị giữ hoặc tài khoản có hành vi gian lận.",
-      "",
-      "Dạ, em hiểu Anh/Chị có thể khẳng định mình chơi bình thường. Trong kịch bản mẫu, hồ sơ được chuyển bộ phận kiểm tra để rà soát dấu hiệu bất thường. Không thể kết luận hack, phá tài khoản hoặc gian lận nếu không có nhật ký và chứng cứ xác thực.",
-      "Dạ, trong kịch bản này khách chưa cần cung cấp thêm thông tin. Dữ liệu IP chỉ được nói là đã có khi hệ thống thực tế trả về bản ghi tương ứng; bản demo hiện không kết nối nhật ký IP.",
-      "",
-      "**Trạng thái:** KỊCH BẢN KIỂM THỬ – KHÔNG PHẢI KẾT QUẢ XÁC MINH THẬT."
+      "*(Kịch bản kiểm thử: các trạng thái và dữ liệu tiếp theo là nội dung mô phỏng, không phải kết quả truy vấn tài khoản thật.)*"
     ].join("\n") : [
       "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
-
       "",
       "**THÔNG TIN ĐÃ GHI NHẬN**",
       "• Tài khoản hiển thị: "+session.display_name,
