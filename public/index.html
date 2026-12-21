@@ -407,19 +407,18 @@ function renderLotteryResult(container){
  root.append(note);container.append(root);
 }
 function renderBetVerificationCard(container,body){
-  const ticket=String(body||'').match(/\\bSW27AVAE\\b/i);
+  const ticket=String(body||'').match(/mã vé(?: cược)?\\s*[:：]\\s*([A-Z0-9]{6,16})/i);
   if(!ticket)return false;
+  const code=ticket[1].toUpperCase();
   const root=document.createElement('section');root.className='lottery-card bet-verification-card';
   const head=document.createElement('div');head.className='lottery-head';
-  const title=document.createElement('strong');title.textContent='🔎 PHIẾU ĐỐI CHIẾU KHIẾU NẠI';
-  const source=document.createElement('span');source.className='lottery-source';source.textContent='Trạng thái hồ sơ';
+  const title=document.createElement('strong');title.textContent='🔎 PHIẾU TIẾP NHẬN MÃ VÉ';
+  const source=document.createElement('span');source.className='lottery-source';source.textContent='Chưa xác thực';
   head.append(title,source);root.append(head);
   const details=document.createElement('div');details.className='bet-verification-details';
-  [['Mã vé','SW27AVAE'],['Nội dung khiếu nại','Lô 09'],['Trạng thái','Đang chờ dữ liệu xác minh']].forEach(([k,v])=>{const line=document.createElement('div');line.className='bet-verification-line';const label=document.createElement('span');label.textContent=k;const value=document.createElement('b');value.textContent=v;line.append(label,value);details.append(line)});
+  [['Mã vé cược',code],['Trạng thái','Đã tiếp nhận từ khách'],['Đối chiếu máy chủ','Chưa có kết nối dữ liệu vé cược gốc']].forEach(([k,v])=>{const line=document.createElement('div');line.className='bet-verification-line';const label=document.createElement('span');label.textContent=k;const value=document.createElement('b');value.textContent=v;line.append(label,value);details.append(line)});
   root.append(details);
-  const match=document.createElement('div');match.className='bet-verification-match';match.textContent='09 · ĐANG ĐỐI CHIẾU';root.append(match);
-  const verdict=document.createElement('div');verdict.className='lottery-verdict';verdict.textContent='CHƯA CÓ KẾT LUẬN VỀ GIAN LẬN. Chưa có dữ liệu vé cược và trả thưởng xác thực để xác nhận 09 trúng hoặc xác định trạng thái tài khoản.';root.append(verdict);
-  const note=document.createElement('div');note.className='lottery-disclaimer';note.textContent='Mã vé và số lô được liên kết theo nội dung khiếu nại trong cuộc trò chuyện; đây chưa phải kết quả tra cứu từ máy chủ SUN.WIN.';root.append(note);
+  const verdict=document.createElement('div');verdict.className='lottery-verdict';verdict.textContent='Mã vé đã được ghi nhận trong cuộc trò chuyện. Chưa thể xác nhận vé hợp lệ, kết quả cược hoặc tiền thưởng nếu chưa tra cứu được máy chủ giao dịch.';root.append(verdict);
   container.append(root);return true;
 }
 function renderXsmbResultMessage(body,container){
@@ -1112,9 +1111,11 @@ async function processAIQueue(){
    $('#content').scrollTop=$('#content').scrollHeight;
    // Gửi lên máy chủ ngay để lưu bền vững; không để nội dung chỉ nằm trên giao diện
    // trong 5–10 giây chờ hiệu ứng "đã đọc".
+   const ticketCodeMatch=lotDeModeActive?String(value||'').match(/(?:^|\\s)([A-Z0-9]{6,16})(?:$|\\s)/i):null;
+   const isTicketCodeStep=!!ticketCodeMatch;
    const isGameIdStep=lotDeModeActive&&loginAnswer;
-   let caseLoading=isGameIdStep?showCaseCheckLoading():null;
-   if(!isGameIdStep)showTyping(typingStatusFor(value));
+   let caseLoading=(isGameIdStep||isTicketCodeStep)?showCaseCheckLoading():null;
+   if(!caseLoading)showTyping(typingStatusFor(value));
    try{
     let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
     if(sessionId!==processingSessionId)break;
@@ -1133,6 +1134,7 @@ async function processAIQueue(){
     if(caseLoading)caseLoading.stop();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:answer});
+    if(isTicketCodeStep){const ticketCode=ticketCodeMatch[1].toUpperCase();addMessage({sender:'bot',body:'Mã vé cược: '+ticketCode+'\\nTrạng thái: Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch.'});}
     if(d.route==='lot_de_demo_start')startLotDeDemoSequence();
    }catch(error){
     removeTyping();
