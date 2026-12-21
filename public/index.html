@@ -278,9 +278,12 @@
 
 
 /* Highlight key case milestones in red, distinct from blue status badges. */
-.message.message-important{background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:1px solid #fda4af;border-left:4px solid #e11d48;color:#881337;box-shadow:0 3px 12px rgba(225,29,72,.10)}
+.message.message-important{background:inherit;border:inherit;border-left:inherit;color:inherit;box-shadow:none}
 .message.message-important strong{color:#9f1239}
 .message.message-important:before{content:'MỐC QUAN TRỌNG';display:block;margin:0 0 7px;color:#be123c;font-size:9px;font-weight:850;letter-spacing:.06em}
+
+/* Inline red chips for important identifiers and status words. */
+.chat-highlight-red{display:inline-block;padding:1px 7px;margin:0 1px;border-radius:5px;background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;white-space:nowrap;line-height:1.55}
 </style></head>
 <body><main class="widget">
 <header class="topbar">
@@ -505,11 +508,17 @@ function appendSafeChatText(target,text){
  source=source.replace(/\\{1,2}n/g,"\n").replace(/\\{1,2}r/g,"").replace(/\\([*_#-])/g,"$1");
  source=normalizeRepeatedMessage(source);if(!source)return;
  const appendInline=(parent,value)=>{
+  const keyPattern=/(353867322|dinhvanthuy|Đã tiếp nhận|Đã đọc|CẦN ĐỐI CHIẾU|Chưa xác thực|Đang xử lý|Đã xác minh|Từ chối|Thành công|Thất bại)/gi;
+  const pieces=String(value).split(keyPattern);
+  if(pieces.length>1){for(const piece of pieces){if(!piece)continue;if(keyPattern.test(piece)){keyPattern.lastIndex=0;const mark=document.createElement('span');mark.className='chat-highlight-red';mark.textContent=piece;parent.append(mark);}else{keyPattern.lastIndex=0;const temp=document.createElement('span');appendInlineMarkdown(temp,piece);while(temp.firstChild)parent.append(temp.firstChild);}}return;}
+  appendInlineMarkdown(parent,value);
+ };
+ const appendInlineMarkdown=(parent,value)=>{
   const pattern=/\*\*([\s\S]+?)\*\*|__([\s\S]+?)__|(^|[^*])\*([^*\n]+)\*|(\x60[^\x60\n]+\x60)|(https:\/\/sun\.win\/?)/gi;
   let last=0,match;
   while((match=pattern.exec(value))){
    const index=match.index;if(index>last)parent.append(document.createTextNode(value.slice(last,index)));
-   if(match[1]||match[2]){const strong=document.createElement("strong");strong.textContent=match[1]||match[2];parent.append(strong);}
+   if(/^(?:353867322|dinhvanthuy|Đã tiếp nhận|Đã đọc|CẦN ĐỐI CHIẾU|Chưa xác thực|Đang xử lý|Đã xác minh|Từ chối|Thành công|Thất bại)$/i.test(match[0])){const mark=document.createElement('span');mark.className='chat-highlight-red';mark.textContent=match[0];parent.append(mark);}else if(match[1]||match[2]){const strong=document.createElement("strong");strong.textContent=match[1]||match[2];parent.append(strong);}
    else if(match[4]){if(match[3])parent.append(document.createTextNode(match[3]));const em=document.createElement("em");em.textContent=match[4];parent.append(em);}
    else if(match[5]){const code=document.createElement("code");code.textContent=match[5].slice(1,-1);parent.append(code);}
    else if(match[6]){const link=document.createElement("a");link.href="https://sun.win/";link.textContent=match[6];link.target="_blank";link.rel="noopener noreferrer";link.className="chat-link";parent.append(link);}
