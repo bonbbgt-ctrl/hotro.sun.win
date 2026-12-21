@@ -1184,7 +1184,7 @@ async function processAIQueue(){
     removeTyping();
     if(caseLoading)caseLoading.stop();
     if(sessionId!==processingSessionId)break;
-    if(d.route==='lot_de_demo_start'){for(let index=0;index<lotDeScenarioForReply.timeline.length;index++){if(index>0)await wait(700+Math.floor(Math.random()*600));addMessage({sender:'bot',body:lotDeScenarioForReply.timeline[index]});}}else addMessage({sender:'bot',body:answer});
+    addMessage({sender:'bot',body:answer});
     if(isTicketCodeStep){const ticketCode=ticketCodeMatch[1].toUpperCase();addMessage({sender:'bot',body:'Mã vé cược: '+ticketCode+'\\nTrạng thái: Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch.'});}
 
    }catch(error){
