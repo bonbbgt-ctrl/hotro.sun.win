@@ -661,10 +661,14 @@ function renderMessages(list){
  $('#thread').innerHTML='';
  // Normalize and collapse identical adjacent bot records before creating DOM nodes.
  const safeList=[];
+ const seenExactMessages=new Set();
  for(const item of (Array.isArray(list)?list:[])){
   const body=normalizeRepeatedMessage(item?.body);
-  const previous=safeList[safeList.length-1];
-  if(previous&&previous.sender===(item?.sender||'bot')&&normalizeRepeatedMessage(previous.body)===body)continue;
+  const sender=item?.sender||'bot';
+  const dedupeKey=sender+'|'+body.replace(/\\s+/g,' ').trim().toLocaleLowerCase('vi');
+  // History API đôi khi trả về cùng một lượt chat hai lần; chỉ dựng mỗi bản ghi nội dung một lần.
+  if(seenExactMessages.has(dedupeKey))continue;
+  seenExactMessages.add(dedupeKey);
   safeList.push({...item,body});
  }
  safeList.forEach(item=>addMessage(item));
