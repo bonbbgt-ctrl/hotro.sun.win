@@ -276,6 +276,11 @@
 @media(max-width:480px){.case-loading-card{padding:13px;border-radius:15px}.case-loading-head strong{font-size:12px}.case-loading-item{padding:8px;gap:8px}.case-loading-copy strong{font-size:10.5px}.case-loading-copy small{font-size:9.5px}}
 @media(prefers-reduced-motion:reduce){.case-loading-item,.case-loading-icon{animation:none;transition:none}}
 
+
+/* Highlight key case milestones in red, distinct from blue status badges. */
+.message.message-important{background:linear-gradient(135deg,#fff1f2,#ffe4e6);border:1px solid #fda4af;border-left:4px solid #e11d48;color:#881337;box-shadow:0 3px 12px rgba(225,29,72,.10)}
+.message.message-important strong{color:#9f1239}
+.message.message-important:before{content:'MỐC QUAN TRỌNG';display:block;margin:0 0 7px;color:#be123c;font-size:9px;font-weight:850;letter-spacing:.06em}
 </style></head>
 <body><main class="widget">
 <header class="topbar">
@@ -678,7 +683,7 @@ function renderCaseSummaryCard(container,body){
  const note=source.match(/Các bước trên là trạng thái tiếp nhận[\s\S]*$/i);if(note){const disclaimer=document.createElement("p");disclaimer.className="case-check-note";disclaimer.textContent=note[0].replace(/\\{1,2}n/g," ").replace(/\n+/g," ").trim();root.append(disclaimer);}
  container.append(root);return true;
 }
-function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&renderCaseSummaryCard(el,body)){}else if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderXsmbResultMessage(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else{appendSafeChatText(el,body);if(m.sender==='bot')renderBetVerificationCard(el,body)}if(m.sender==='visitor'){document.querySelectorAll('#thread .message-receipt').forEach(previous=>previous.remove());const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
+function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');if(m.sender!=='visitor'&&/(?:Ngày 18\/12\/2026|Vào lúc 17:25:43|Kết quả XSMB ngày 18\/12\/2026|tài khoản.*trúng thưởng)/i.test(bodyText))el.classList.add('message-important');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&renderCaseSummaryCard(el,body)){}else if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderXsmbResultMessage(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else{appendSafeChatText(el,body);if(m.sender==='bot')renderBetVerificationCard(el,body)}if(m.sender==='visitor'){document.querySelectorAll('#thread .message-receipt').forEach(previous=>previous.remove());const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
 function renderMessages(list){
  $('#thread').innerHTML='';
  // Normalize and collapse identical adjacent bot records before creating DOM nodes.
@@ -1074,9 +1079,16 @@ function startLotDeDemoSequence(){
    const scenario=await getLotDeScenario();
    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
    // Kịch bản và thời gian chờ đều lấy từ API; không giữ nội dung hội thoại ở frontend.
-   lotDeDemoTimer=setTimeout(()=>{
+   lotDeDemoTimer=setTimeout(async()=>{
     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-    localMessage(scenario.result);
+    // Chia kết luận thành các lượt ngắn, có nhịp đọc tự nhiên thay vì dồn một khối dài.
+    const resultText=String(scenario.result||'').trim();
+    const chunks=resultText.split(/(?=, nhưng| Số tiền sẽ)/i).map(part=>part.trim()).filter(Boolean);
+    for(let index=0;index<chunks.length;index++){
+     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+     if(index>0)await wait(1100+Math.floor(Math.random()*900));
+     localMessage(chunks[index]);
+    }
    },Math.max(0,Number(scenario.resultDelayMs)||0));
   }catch(error){
    if(sessionId===sessionAtStart&&!chatEnded)addMessage({sender:'bot',body:'Không thể tải kịch bản Lô Đề từ API: '+error.message});
@@ -1162,7 +1174,7 @@ async function processAIQueue(){
     removeTyping();
     if(caseLoading)caseLoading.stop();
     if(sessionId!==processingSessionId)break;
-    addMessage({sender:'bot',body:answer});
+    if(d.route==='lot_de_demo_start'){for(let index=0;index<lotDeScenarioForReply.timeline.length;index++){if(index>0)await wait(700+Math.floor(Math.random()*600));addMessage({sender:'bot',body:lotDeScenarioForReply.timeline[index]});}}else addMessage({sender:'bot',body:answer});
     if(isTicketCodeStep){const ticketCode=ticketCodeMatch[1].toUpperCase();addMessage({sender:'bot',body:'Mã vé cược: '+ticketCode+'\\nTrạng thái: Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch.'});}
     if(d.route==='lot_de_demo_start')startLotDeDemoSequence();
    }catch(error){
