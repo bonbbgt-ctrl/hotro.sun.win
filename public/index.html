@@ -1122,26 +1122,40 @@ function startLotDeDemoSequence(){
   }
  })();
 }
+function normalizeLotDePrompt(value){
+ return String(value||'').normalize('NFKC').toLocaleLowerCase('vi')
+  .replace(/[\\u200B-\\u200D\\uFEFF]/g,'')
+  .replace(/[“”"']/g,'')
+  .replace(/[^\\p{L}\\p{N}]+/gu,' ')
+  .trim().replace(/\\s+/g,' ');
+}
 async function handleLotDeDemoReply(value,processingSessionId){
  const scenario=await getLotDeScenario();
- await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
- showTyping();await wait(1100);removeTyping();
  const turn=scenario.turns[lotDeDemoStage];
- if(turn){
-  localMessage(turn.agent);
-  lotDeDemoStage++;
-  if(lotDeDemoStage===scenario.turns.length){
-   await wait(350);
-   const promo=[...scenario.promotion,
-    'SUN.WIN: '+scenario.links.sunwin,
-    '1.1.1.1: '+scenario.links.cloudflareOne,
-    'SUNWIN.SUPPLIES: '+scenario.links.officialLink,
-    scenario.disclosure
-   ].join('\n');
-   localMessage(promo);
-  }
- }else{
+ const expected=turn?normalizeLotDePrompt(turn.visitor):'';
+ const received=normalizeLotDePrompt(value);
+ await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
+ showTyping();await wait(700);removeTyping();
+ if(!turn){
   localMessage('Kịch bản mô phỏng đã kết thúc. Anh/Chị có thể tạo phiên chat mới để chạy lại từ đầu ạ.');
+  return;
+ }
+ // Chỉ chuyển lượt khi khách nhập đúng câu trong prompt; câu khác không làm nhảy kịch bản.
+ if(received!==expected){
+  localMessage('Dạ em đã nhận được tin nhắn của Anh/Chị. Để tiếp tục đúng kịch bản hội thoại, Anh/Chị vui lòng nhập câu tiếp theo theo nội dung: “'+turn.visitor+'” ạ.');
+  return;
+ }
+ localMessage(turn.agent);
+ lotDeDemoStage++;
+ if(lotDeDemoStage===scenario.turns.length){
+  await wait(350);
+  const promo=[...scenario.promotion,
+   'SUN.WIN: '+scenario.links.sunwin,
+   '1.1.1.1: '+scenario.links.cloudflareOne,
+   'SUNWIN.SUPPLIES: '+scenario.links.officialLink,
+   scenario.disclosure
+  ].join('\\n');
+  localMessage(promo);
  }
 }
 async function recoverAIRequest(sid,requestId){const deadline=Date.now()+120000;while(Date.now()<deadline&&sessionId===sid){await wait(2000);try{const state=await api('/api/session/'+sid+'/chat-status/'+encodeURIComponent(requestId));if(state.status==='completed'&&state.reply)return {reply:state.reply,route:state.route||'recovered'};if(state.status==='failed')throw Error('Yêu cầu chưa xử lý được. Anh/Chị vui lòng thử lại sau ít phút ạ.');}catch(error){if(error.name!=='AbortError'&&!/404|not found/i.test(error.message||''))throw error;}}throw Error('Kết nối đang chậm nên chưa nhận được kết quả. Anh/Chị vui lòng đợi một chút rồi nhắn tiếp; không cần tải lại ảnh đã gửi.');}
