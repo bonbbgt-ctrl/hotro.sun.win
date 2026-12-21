@@ -319,27 +319,42 @@ async function handleReviewConversation(env, sessionId, message, matchCandidate,
     : persistAndRespond(env.DB, sessionId, reply, "identity_review_pending_data");
 }
 
-async function completeAIRequest(db, requestId, sessionId, reply, route = null) {
-  const beforeD1 = String(reply || "");
-  reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
-  const batchResults = await db.batch([
-    db.prepare("INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=? AND created_at>=datetime('now','-15 seconds'))").bind(sessionId,reply,sessionId,reply),
-    db.prepare("UPDATE chat_ai_requests SET status='completed',reply=?,route=?,updated_at=datetime('now') WHERE request_id=? AND session_id=?").bind(reply,route,requestId,sessionId),
-    db.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId)
-  ]);
-  const insertMeta = batchResults?.[0]?.meta || {};
-  const apiPayload = route ? {reply,route} : {reply};
+async function completeAIRequest(db, requestId, sessionId, rawReply, route = null) {
+  const beforeD1 = String(rawReply || "");
+  const reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
+  // Keep each write explicit: this path must work even when a D1 batch result
+  // omits metadata, and must never mark a request complete before its reply is saved.
+  const prior = await db.prepare(
+    "SELECT session_id,status,reply,route FROM chat_ai_requests WHERE request_id=?"
+  ).bind(requestId).first();
+  if (!prior || prior.session_id !== sessionId) {
+    console.error("[SUNWIN_CHAT_REQUEST_STATE]", JSON.stringify({
+      requestId, sessionId, found: Boolean(prior),
+      priorSessionMatches: prior ? prior.session_id === sessionId : false
+    }));
+    return json({ error: "Không tìm thấy trạng thái yêu cầu chat. Vui lòng gửi lại tin nhắn.", code: "CHAT_REQUEST_STATE_MISSING" }, 409);
+  }
+  if (prior.status === "completed" && prior.reply) {
+    return json({ reply: prior.reply, route: prior.route || route || "code_rules" });
+  }
+  const inserted = await db.prepare(
+    "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=? AND created_at>=datetime('now','-15 seconds'))"
+  ).bind(sessionId, reply, sessionId, reply).run();
+  await db.prepare(
+    "UPDATE chat_ai_requests SET status='completed',reply=?,route=?,updated_at=datetime('now') WHERE request_id=? AND session_id=?"
+  ).bind(reply, route, requestId, sessionId).run();
+  await db.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
+  const apiPayload = route ? { reply, route } : { reply };
   chatDiagnostic("d1_and_api_response", {
-    requestId,
-    sessionId,
-    route: route || "workers_ai",
+    requestId, sessionId, route: route || "code_rules",
     beforeD1: chatDiagnosticText(beforeD1),
     d1Body: chatDiagnosticText(reply),
-    d1InsertChanges: insertMeta.changes ?? null,
-    d1InsertedMessageId: insertMeta.last_row_id ?? null,
+    d1InsertChanges: inserted?.meta?.changes ?? null,
+    d1InsertedMessageId: inserted?.meta?.last_row_id ?? null,
     apiReply: chatDiagnosticText(apiPayload.reply),
     apiReplyMatchesD1: apiPayload.reply === reply
-  });  return json(apiPayload);
+  });
+  return json(apiPayload);
 }
 
 // Centralize direct replies: normalize once, persist that exact value, return it to the API.
