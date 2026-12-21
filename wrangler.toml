@@ -14,5 +14,3 @@ database_name = "hotro-sun-win"
 database_id = "4127c11d-c100-4b7a-9882-f9336f51c878"
 migrations_dir = "migrations"
 
-[ai]
-binding = "AI"
