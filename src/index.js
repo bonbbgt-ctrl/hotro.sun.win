@@ -1315,10 +1315,23 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
-      try { return await handleApi(request,env,url); }
-      catch (error) {
+      try {
+        const apiResponse = await handleApi(request,env,url);
+        const contentType = apiResponse.headers.get("content-type") || "";
+        // API paths must never fall through to the SPA/static HTML response.
+        if (!contentType.toLowerCase().includes("application/json")) {
+          console.error("[SUNWIN_API_NON_JSON]", JSON.stringify({path:url.pathname,method:request.method,contentType}));
+          return json({ok:false,error:"API route returned a non-JSON response.",code:"API_NON_JSON_RESPONSE",path:url.pathname},502);
+        }
+        const headers = new Headers(apiResponse.headers);
+        headers.set("X-SUNWIN-API-BUILD","texts-route-20261221-1");
+        headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0");
+        return new Response(apiResponse.body,{status:apiResponse.status,statusText:apiResponse.statusText,headers});
+      } catch (error) {
         console.error("[SUNWIN_API_ERROR]", JSON.stringify({path:url.pathname,method:request.method,errorName:error?.name||"Error",error:error?.message||String(error)}));
-        return json({error:"Lỗi máy chủ.",code:"API_INTERNAL_ERROR",detail: env.ENVIRONMENT === "development" ? String(error) : undefined},500);
+        const response = json({error:"Lỗi máy chủ.",code:"API_INTERNAL_ERROR",detail: env.ENVIRONMENT === "development" ? String(error) : undefined},500);
+        response.headers.set("X-SUNWIN-API-BUILD","texts-route-20261221-1");
+        return response;
       }
     }
     const assetResponse = await env.ASSETS.fetch(request);
