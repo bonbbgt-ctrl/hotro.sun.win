@@ -624,7 +624,7 @@ function showCaseCheckLoading(){
  const card=document.createElement("section");card.className="case-loading-card";card.setAttribute("role","status");card.setAttribute("aria-live","polite");
  const head=document.createElement("div");head.className="case-loading-head";const title=document.createElement("strong");title.textContent="ĐANG TIẾP NHẬN HỒ SƠ";const badge=document.createElement("span");badge.className="case-loading-badge";badge.textContent="ĐANG XỬ LÝ";head.append(title,badge);card.append(head);
  const sub=document.createElement("p");sub.className="case-loading-sub";sub.textContent="Hệ thống đang ghi nhận ID và chuẩn bị các mục cần đối chiếu.";card.append(sub);
- const stages=[["ID game","Tiếp nhận và gắn ID vào phiên chat"],["Lịch sử nạp","Chờ kết nối dữ liệu giao dịch nội bộ"],["Lịch sử đăng nhập","Chờ nhật ký truy cập hệ thống"],["Lịch sử cược","Chờ vé cược gốc và dữ liệu cược"]];
+ const stages=[["ID game","Tiếp nhận ID trong phiên chat"],["Lịch sử nạp","Chờ bản ghi nạp từ hệ thống gốc"],["Logs đăng nhập","Chờ nhật ký IP và thiết bị"],["Số tiền hợp lệ","Chờ đối chiếu sổ cái giao dịch"],["Lịch sử đặt cược","Chờ dữ liệu vé cược gốc"],["Số lượng và lựa chọn cược","Chờ chi tiết từng lựa chọn trên vé"],["Số tiền cược","Chờ đối chiếu tổng tiền và thanh toán"]];
  const list=document.createElement("div");list.className="case-loading-list";
  const rows=stages.map((stage,index)=>{const item=document.createElement("div");item.className="case-loading-item"+(index===0?" active":"");const icon=document.createElement("span");icon.className="case-loading-icon";icon.textContent=index===0?"…":"·";const body=document.createElement("div");body.className="case-loading-copy";const name=document.createElement("strong");name.textContent=stage[0];const detail=document.createElement("small");detail.textContent=stage[1];body.append(name,detail);item.append(icon,body);list.append(item);return {item,icon};});
  card.append(list);const note=document.createElement("p");note.className="case-loading-note";note.textContent="Hiệu ứng tiến trình chỉ thể hiện các bước tiếp nhận. Chưa có truy vấn xác thực đến sổ nạp, nhật ký đăng nhập hoặc vé cược.";card.append(note);
@@ -1050,7 +1050,7 @@ function startLotDeDemoSequence(){
  const sessionAtStart=sessionId;
  lotDeDemoTimer=setTimeout(()=>{
   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-  localMessage("**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**\n17:10:21 – Nạp **3.000.000đ**.\n17:25:43 – Lô tô XSMB **09-02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000đ**.\n17:27:12 – Lô xiên 2 **09-02**, tổng cược mẫu **300.000đ**.\nMã vé mẫu: **SW27AVAE**.\n\n*(Dữ liệu giả lập phục vụ kiểm thử, chưa được xác minh từ hệ thống giao dịch.)*");
+  localMessage("**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**\n**Tài khoản mẫu:** dinhvanthuy\n**17:10:21** – Nạp **3.000.000đ**.\n**17:25:43** – Lô tô XSMB **09-02**; mỗi số 50 điểm, giá trị mẫu **1.350.000đ/số**, tổng cược mẫu **2.700.000đ**.\n**17:27:12** – Lô xiên 2 **09-02**; mỗi số **150.000đ**, tổng cược mẫu **300.000đ**.\n**Mã vé mẫu:** SW27AVAE.\n\n*(Toàn bộ lịch sử và số tiền trong thẻ này là dữ liệu giả lập theo kịch bản kiểm thử, không phải bản ghi giao dịch đã tra cứu.)*");
   lotDeDemoStage='waiting_warning';
   lotDeDemoTimer=setTimeout(()=>{
    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
