@@ -1101,7 +1101,7 @@ async function processAIQueue(){
     continue;
    }
     const loginText=String(value||'').normalize('NFKC').trim();
-    const fixedDemoIdAnswer=lotDeModeActive&&/(?:^|\\D)353867322(?:\\D|$)/.test(loginText);
+    const fixedDemoIdAnswer=lotDeModeActive&&/(?:^|\D)353867322(?:\D|$)/.test(loginText);
     const loginAnswer=fixedDemoIdAnswer;
     if(fixedDemoIdAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
