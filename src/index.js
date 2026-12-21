@@ -797,6 +797,7 @@ async function handleAIChat(request, env, sessionId) {
       "",
       "**THÔNG TIN ĐÃ GHI NHẬN**",
       "• Tài khoản hiển thị: "+session.display_name,
+      "• ID game: "+cleanLoginReply,
       "• Ngày cược: "+date,
       "• Giờ cược: "+time,
       "• Đài: "+mergedCaseMemory.draw,
