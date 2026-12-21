@@ -479,7 +479,7 @@ async function handleAIChat(request, env, sessionId) {
       ? "Em đã lưu các thông tin cược và ảnh Anh/Chị vừa bổ sung trong hồ sơ phiên chat. Bước xác định tài khoản vẫn đang chờ ID game; em sẽ không hỏi lặp lại. Khi Anh/Chị gửi ID, em sẽ gắn vào đúng hồ sơ và tiếp tục đối chiếu."
       : (imageData
         ? "Em đã nhận và lưu ảnh chứng từ trong phiên chat. Để gắn đúng hồ sơ, Anh/Chị vui lòng cung cấp **ID game hoặc tên đăng nhập game** một lần. Em sẽ giữ ảnh và các thông tin đã gửi, không yêu cầu gửi lại."
-        : "Để gắn đúng hồ sơ khiếu nại, Anh/Chị vui lòng cung cấp **ID game hoặc tên đăng nhập game** một lần. Em sẽ giữ các thông tin cược đã gửi và tiếp tục xử lý theo hồ sơ này.");
+        : "Dạ, em chào Anh/Chị. Em hiểu Anh/Chị đang bức xúc vì khoản trả thưởng chưa đúng như mong đợi. Anh/Chị cho em xin **ID game** để em tiếp nhận và đối chiếu khiếu nại nhé ạ.");
     return requestId
       ? completeAIRequest(env.DB,requestId,sessionId,reply,priorBotAskedId?"lot_de_waiting_for_game_id":"lot_de_require_game_id_once")
       : persistAndRespond(env.DB,sessionId,reply,priorBotAskedId?"lot_de_waiting_for_game_id":"lot_de_require_game_id_once");
@@ -794,14 +794,7 @@ async function handleAIChat(request, env, sessionId) {
       : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
     const isFixedDemoId = cleanLoginReply.replace(/\D/g,"") === "353867322";
     const reply = isFixedDemoId ? [
-      "Dạ vâng ạ, em đã nhận ID game **353867322**. Anh/Chị chờ em một chút, em đang tiếp nhận hồ sơ kiểm thử và rà soát các mục cần đối chiếu ạ.",
-      "",
-      "⏳ Đang kiểm tra ID game…",
-      "⏳ Đang kiểm tra lịch sử nạp…",
-      "⏳ Đang kiểm tra nhật ký đăng nhập…",
-      "⏳ Đang kiểm tra số tiền và thông tin cược…",
-      "",
-      "*(Kịch bản kiểm thử: các trạng thái và dữ liệu tiếp theo là nội dung mô phỏng, không phải kết quả truy vấn tài khoản thật.)*"
+      "Dạ vâng ạ, em đã nhận ID game **353867322**. Anh/Chị chờ em một chút nhé. Em đang chạy các bước tiếp nhận hồ sơ trong kịch bản kiểm thử; các trạng thái hiển thị tiếp theo là mô phỏng, không phải truy vấn dữ liệu tài khoản thật."
     ].join("\n") : [
       "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
       "",
