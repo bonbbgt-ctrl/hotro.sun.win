@@ -563,7 +563,7 @@ async function handleAIChat(request, env, sessionId) {
   const latestVisitorMessage = String(caseRows.filter(row => row.sender === "visitor").slice(-1)[0]?.body || message).trim();
   const submittedTicketCode = latestVisitorMessage.replace(/[\s*_]/g, "").toUpperCase();
   if (!imageData && lotDeMode && ticketReference && submittedTicketCode === ticketReference) {
-    const reply = "Dạ, em đã ghi nhận mã vé **" + ticketReference + "** vào hồ sơ của phiên chat này. Anh/Chị không cần gửi lại mã vé. Hồ sơ hiện ở trạng thái **ĐÃ TIẾP NHẬN – CHỜ ĐỐI CHIẾU**; LiveChat chưa kết nối dữ liệu vé cược và trả thưởng nội bộ nên chưa thể xác nhận nguyên nhân khoản thanh toán 2.475.000đ. Mã vé và các thông tin cược đã được lưu để bộ phận SUN.WIN đối chiếu.";
+    const reply = "Dạ, em đã tiếp nhận mã vé **" + ticketReference + "** do Anh/Chị cung cấp trong cuộc trò chuyện. Mã này hiện **chưa được xác thực với máy chủ**; LiveChat chưa kết nối dữ liệu vé cược và giao dịch trả thưởng nội bộ nên em chưa thể xác nhận nguyên nhân khoản thanh toán 2.475.000đ. Anh/Chị không cần gửi lại mã trong cuộc trò chuyện này ạ.";
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ticket_code_received") : persistAndRespond(env.DB,sessionId,reply,"lot_de_ticket_code_received");
   }
   // Phân biệt câu hỏi "mã vé nào?" với việc khách xác nhận đã quên mã vé.
