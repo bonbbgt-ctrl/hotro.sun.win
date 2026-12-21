@@ -220,7 +220,30 @@
 .quick.flow-tabs button:focus-visible{outline:2px solid #ed9a4d;outline-offset:2px}
 .quick.flow-tabs button:active{transform:none}
 @media(max-width:480px){.quick.flow-tabs{gap:20px;padding-left:3px;padding-right:3px}.quick.flow-tabs button{min-height:46px;padding:12px 3px 13px;font-size:13px}}
-\n/* Automatic ID-check detail tab shown with financial summary tables */\n.id-detail-card{width:100%;max-width:100%;min-width:0;border:1px solid #d5deea;border-radius:10px;background:#fff;padding:9px;overflow:hidden}.id-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}.id-detail-head strong{font-size:10px;letter-spacing:.04em;color:#34445a}.id-detail-head span{font-size:8px;font-weight:800;color:#16704a;background:#eaf7ef;border-radius:20px;padding:4px 7px}.id-detail-tabs{display:flex;gap:14px;border-bottom:1px solid #e5eaf0;margin-bottom:8px}.id-detail-tabs button{position:relative;border:0;background:transparent;padding:8px 3px 9px;color:#172033;font:700 11px Arial;cursor:default}.id-detail-tabs button::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:#ed7612}\n</style></head>
+\n/* Automatic ID-check detail tab shown with financial summary tables */\n.id-detail-card{width:100%;max-width:100%;min-width:0;border:1px solid #d5deea;border-radius:10px;background:#fff;padding:9px;overflow:hidden}.id-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}.id-detail-head strong{font-size:10px;letter-spacing:.04em;color:#34445a}.id-detail-head span{font-size:8px;font-weight:800;color:#16704a;background:#eaf7ef;border-radius:20px;padding:4px 7px}.id-detail-tabs{display:flex;gap:14px;border-bottom:1px solid #e5eaf0;margin-bottom:8px}.id-detail-tabs button{position:relative;border:0;background:transparent;padding:8px 3px 9px;color:#172033;font:700 11px Arial;cursor:default}.id-detail-tabs button::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:#ed7612}\n
+.case-check-card{width:100%;max-width:520px;box-sizing:border-box;margin:2px 0;padding:14px;background:#fff;border:1px solid #e6ebf2;border-radius:16px;box-shadow:0 5px 18px rgba(15,23,42,.055);color:#182230;font-family:inherit;overflow-wrap:anywhere}
+.case-check-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;border-bottom:1px solid #edf0f4}
+.case-check-header strong{font-size:14px;letter-spacing:.01em}
+.case-check-badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
+.case-check-badge.pending{color:#9a5a00;background:#fff4d9}
+.case-check-intro{margin:10px 0 12px;color:#64748b;font-size:12px;line-height:1.5}
+.case-check-section{margin-top:12px;padding:11px;border:1px solid #edf0f4;border-radius:12px;background:#fbfcfe;min-width:0}
+.case-check-section h4{margin:0 0 9px;color:#64748b;font-size:10px;letter-spacing:.055em;font-weight:800}
+.case-check-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 0;border-bottom:1px solid #edf0f4;font-size:12px;line-height:1.45}
+.case-check-row:last-child{border-bottom:0;padding-bottom:0}
+.case-check-row span{color:#667085;flex:0 0 42%}
+.case-check-row b{font-weight:700;text-align:right;overflow-wrap:anywhere}
+.case-check-step{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid #edf0f4}
+.case-check-step:last-child{border-bottom:0;padding-bottom:0}
+.case-check-number{display:flex;align-items:center;justify-content:center;flex:none;width:21px;height:21px;border-radius:50%;background:#eef2ff;color:#4254a5;font-size:10px;font-weight:800}
+.case-check-step>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+.case-check-step strong{font-size:11px;line-height:1.4}
+.case-check-state{font-size:11px;line-height:1.4;color:#9a6700}
+.case-check-history p{margin:0;color:#475467;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.case-check-note{margin:12px 2px 0;color:#7b8492;font-size:10px;line-height:1.5}
+@media(max-width:480px){.case-check-card{max-width:100%;padding:12px;border-radius:14px}.case-check-header strong{font-size:13px}.case-check-row{font-size:11px;gap:8px}.case-check-row span{flex-basis:39%}.case-check-step strong,.case-check-state{font-size:10.5px}.case-check-section{padding:9px}}
+
+</style></head>
 <body><main class="widget">
 <header class="topbar">
 <button class="round" id="back" aria-label="Quay lại">‹</button>
@@ -530,7 +553,33 @@ function normalizeRepeatedMessage(value){
  }
  return lines.join('\n').trim();
 }
-function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderXsmbResultMessage(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else{appendSafeChatText(el,body);if(m.sender==='bot')renderBetVerificationCard(el,body)}if(m.sender==='visitor'){const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
+function renderCaseSummaryCard(container,body){
+ const source=String(body||"");
+ if(!/THÔNG TIN ĐÃ GHI NHẬN/i.test(source)||!/CÁC BƯỚC ĐỐI CHIẾU/i.test(source)||!/ID game/i.test(source))return false;
+ const section=(name,next)=>{const re=new RegExp(name+"\\s*([\\s\\S]*?)(?="+next+"|$)","i");const m=source.match(re);return m?m[1].trim():"";};
+ const info=section("THÔNG TIN ĐÃ GHI NHẬN","CÁC BƯỚC ĐỐI CHIẾU");
+ const checks=section("CÁC BƯỚC ĐỐI CHIẾU","LỊCH SỬ GIAO DỊCH");
+ const history=section("LỊCH SỬ GIAO DỊCH","Trạng thái\\s*:");
+ const statusMatch=source.match(/Trạng thái\\s*:\\s*([^\\n]+)/i);
+ const clean=line=>line.replace(/^\s*[-•]\s*/,"").replace(/\*\*/g,"").trim();
+ const items=info.split(/\r?\n/).map(clean).filter(Boolean);
+ const steps=checks.split(/\r?\n/).map(clean).filter(Boolean);
+ const root=document.createElement("section");root.className="case-check-card";
+ const header=document.createElement("div");header.className="case-check-header";
+ const heading=document.createElement("strong");heading.textContent="KẾT QUẢ KIỂM TRA";
+ const badge=document.createElement("span");badge.className="case-check-badge pending";badge.textContent="CẦN ĐỐI CHIẾU";
+ header.append(heading,badge);root.append(header);
+ const intro=document.createElement("p");intro.className="case-check-intro";intro.textContent="Thông tin khiếu nại đã được tiếp nhận trong phiên chat.";root.append(intro);
+ const makeSection=(title,cls)=>{const box=document.createElement("div");box.className="case-check-section "+(cls||"");const h=document.createElement("h4");h.textContent=title;box.append(h);root.append(box);return box;};
+ const details=makeSection("THÔNG TIN ĐÃ GHI NHẬN","case-check-details");
+ items.forEach(item=>{const pos=item.indexOf(":");const row=document.createElement("div");row.className="case-check-row";const label=document.createElement("span");label.textContent=pos>=0?item.slice(0,pos).trim():item;const value=document.createElement("b");value.textContent=pos>=0?item.slice(pos+1).trim():"";row.append(label,value);details.append(row);});
+ const verify=makeSection("CÁC BƯỚC ĐỐI CHIẾU","case-check-steps");
+ steps.forEach(step=>{const match=step.match(/^(\d+)\.\s*(.*?)\s*:\s*(.*)$/);const row=document.createElement("div");row.className="case-check-step";const num=document.createElement("span");num.className="case-check-number";num.textContent=match?match[1]:"•";const text=document.createElement("div");const name=document.createElement("strong");name.textContent=match?match[2]:step;const state=document.createElement("span");state.className="case-check-state";state.textContent=match?match[3]:"";text.append(name,state);row.append(num,text);verify.append(row);});
+ if(history){const hist=makeSection("LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP","case-check-history");const p=document.createElement("p");p.textContent=history.replace(/\*\*/g,"").replace(/\n+/g," ").trim();hist.append(p);}
+ const note=source.match(/Các bước trên là trạng thái tiếp nhận[\s\S]*$/i);if(note){const disclaimer=document.createElement("p");disclaimer.className="case-check-note";disclaimer.textContent=note[0].replace(/\\n/g," ").replace(/\n+/g," ").trim();root.append(disclaimer);}
+ container.append(root);return true;
+}
+function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&renderCaseSummaryCard(el,body)){}else if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderXsmbResultMessage(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else{appendSafeChatText(el,body);if(m.sender==='bot')renderBetVerificationCard(el,body)}if(m.sender==='visitor'){const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
 function renderMessages(list){
  $('#thread').innerHTML='';
  // Normalize and collapse identical adjacent bot records before creating DOM nodes.
