@@ -844,37 +844,8 @@ async function handleAIChat(request, env, sessionId) {
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if (lotDeMode && looksLikeLoginReply) {
-    const normalizedLogin = normalizeReviewText(cleanLoginReply);
-    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\D/g,"") === "353867322";
-    const warningBadge = isReviewIdentity ? " **⚠ CẢNH BÁO TÀI KHOẢN – CẦN XÁC MINH**" : "";
-    const date = mergedCaseMemory.betDate || "Chưa được cung cấp";
-    const time = mergedCaseMemory.betTime || "Chưa được cung cấp";
-    const lotto = mergedCaseMemory.lottoNumber || "Chưa được cung cấp";
-    const points = mergedCaseMemory.points ? mergedCaseMemory.points + " điểm" : "Chưa được cung cấp";
-    const ticket = mergedCaseMemory.ticketCode || "Chưa được cung cấp";
-    const visitorLines = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"").trim()).filter(Boolean);
-    const transactionLines = visitorLines.flatMap(line=>line.split(/\r?\n/)).map(line=>line.trim())
-      .filter(line=>line && /(?:\d{1,2}[:h]\d{2}|nạp|đặt cược|lô|xiên|trả thưởng|đã nhận)/i.test(line))
-      .slice(-8);
-    const timeline = transactionLines.length
-      ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
-      : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
-    // Sau khi nhận ID, không tự phát lịch sử cược/kết quả dựng sẵn.
-    // Tiếp tục quy trình hỏi từng dữ kiện còn thiếu theo prompt CSKH bên dưới.
-    const reply = [
-        "Dạ vâng ạ, em đã tiếp nhận ID game **353867322**. Anh/Chị chờ em trong giây lát, em đang chạy các bước kiểm tra theo kịch bản mô phỏng.",
-        "",
-        "**LỊCH SỬ GIAO DỊCH – DỮ LIỆU MÔ PHỎNG THEO KỊCH BẢN KHÁCH CUNG CẤP**",
-        "📅 **Ngày 18/12/2026**",
-        "💳 **17:10:21** – Nạp: **3.000.000đ**.",
-        "🎯 **17:25:43** – Lô tô XSMB **09–02**, mỗi số **50 điểm**; theo kịch bản, mỗi số 1.350.000đ, tổng cược lô **2.700.000đ**.",
-        "🎟️ **17:27:12** – Xiên 2 **09–02**, mỗi số 150.000đ, tổng cược **300.000đ**.",
-        "",
-        "⚠️ Đây là dữ liệu dựng để trình diễn luồng chat, không phải lịch sử giao dịch đã truy vấn từ D1 hoặc máy chủ SUN.WIN. ID game đã được ghi nhận trong phiên; chưa có kết nối vé cược, sổ cái thanh toán hoặc nhật ký IP để xác minh."
-      ].join("\n");
-      return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_demo_start")
-        : persistAndRespond(env.DB,sessionId,reply,"lot_de_demo_start");
-    }
+    // Không dùng ID/tên tài khoản làm khóa để phát kịch bản có sẵn.
+    // Tiếp nhận ID rồi hỏi từng dữ kiện còn thiếu theo quy tắc hội thoại tuần tự.
     const reply = [
       "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
       "",
