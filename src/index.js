@@ -560,8 +560,9 @@ async function handleAIChat(request, env, sessionId) {
   }
   // Kịch bản demo Lô Đề cho ID mẫu; dữ liệu bên dưới được ghi rõ là mô phỏng.
   const demoLotComplaint = lotDeMode && knownGameId === "353867322" &&
-    visitorCaseText.includes("18/12/2026") && /(?:lô|số)\s*0?9\b/i.test(visitorCaseText) &&
-    /(?:trả\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
+    /18[\\/.-]12[\\/.-]2026/i.test(visitorCaseText) &&
+    /(?:02\\s*[-–—/]\\s*09|09\\s*[-–—/]\\s*02)/i.test(visitorCaseText) &&
+    /(?:trả\\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
   if (!imageData && demoLotComplaint) {
     const demoReply = [
       "🧾 **KẾT QUẢ KIỂM TRA – KỊCH BẢN MÔ PHỎNG**",
