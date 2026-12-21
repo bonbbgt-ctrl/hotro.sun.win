@@ -1063,11 +1063,11 @@ function startLotDeDemoSequence(){
  const sessionAtStart=sessionId;
  lotDeDemoTimer=setTimeout(()=>{
   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-  localMessage("**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**\n**Tài khoản mẫu:** dinhvanthuy\n**17:10:21** – Nạp **3.000.000đ**.\n**17:25:43** – Lô tô XSMB **09-02**; mỗi số 50 điểm, giá trị mẫu **1.350.000đ/số**, tổng cược mẫu **2.700.000đ**.\n**17:27:12** – Lô xiên 2 **09-02**; mỗi số **150.000đ**, tổng cược mẫu **300.000đ**.\n**Mã vé mẫu:** SW27AVAE.\n\n*(Toàn bộ lịch sử và số tiền trong thẻ này là dữ liệu giả lập theo kịch bản kiểm thử, không phải bản ghi giao dịch đã tra cứu.)*");
+   localMessage("**ĐÃ TIẾP NHẬN THÔNG TIN**\nID game đã được ghi nhận trong cuộc trò chuyện. Hiện chưa có kết nối tới dữ liệu giao dịch/vé cược gốc nên chưa thể xác nhận lịch sử nạp, cược, kết quả hoặc khoản trả thưởng. Vui lòng cung cấp mã vé cược hoặc ảnh chi tiết vé để bổ sung hồ sơ.");
   lotDeDemoStage='waiting_warning';
   lotDeDemoTimer=setTimeout(()=>{
    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-   localMessage("⚠ **THÔNG BÁO RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\nTrong tình huống minh họa, kết quả mẫu có số **09** và hồ sơ được đưa vào diện rà soát khoản **2.475.000đ** do phát hiện dấu hiệu bất thường giả lập. Đây không phải kết luận tài khoản gian lận, cũng không xác nhận tiền thật đang bị giữ. Việc xử lý thực tế phải do bộ phận có thẩm quyền kiểm tra dữ liệu gốc.");
+    // Không tạo cảnh báo, giao dịch hay kết luận giả lập cho hồ sơ khách hàng.
    lotDeDemoStage='waiting_objection';
   },5000);
  },0);
@@ -1107,14 +1107,15 @@ async function processAIQueue(){
     continue;
    }
     const loginText=String(value||'').normalize('NFKC').trim();
-    const fixedDemoIdAnswer=lotDeModeActive&&/(?:^|\D)353867322(?:\D|$)/.test(loginText);
+     const fixedDemoIdAnswer=lotDeModeActive&&/^(?:(?:id\s*game|tên đăng nhập(?:\s*game)?)\s*[:：]?\s*)?353867322[.!]?$/i.test(loginText);
     const loginAnswer=fixedDemoIdAnswer;
     if(fixedDemoIdAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
    $('#content').scrollTop=$('#content').scrollHeight;
    // Gửi lên máy chủ ngay để lưu bền vững; không để nội dung chỉ nằm trên giao diện
    // trong 5–10 giây chờ hiệu ứng "đã đọc".
-   const ticketCodeMatch=lotDeModeActive?String(value||'').match(/(?:^|\\s)([A-Z0-9]{6,16})(?:$|\\s)/i):null;
+    const ticketCandidate=String(value||'').normalize('NFKC').trim();
+    const ticketCodeMatch=lotDeModeActive&&!/^(?:id\s*game\s*[:：]?\s*)?\d{6,15}[.!]?$/i.test(ticketCandidate)?ticketCandidate.match(/(?:^|\s)([A-Z][A-Z0-9]{5,15})(?:$|\s)/i):null;
    const isTicketCodeStep=!!ticketCodeMatch;
    const isGameIdStep=lotDeModeActive&&loginAnswer;
    let caseLoading=(isGameIdStep||isTicketCodeStep)?showCaseCheckLoading():null;
