@@ -177,10 +177,10 @@ const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
     "Vào lúc 17:25:43 Anh tiến hành đặt cược Lô tô XSMB là 09-02 mỗi số là 50 điểm = 1.350.000 tổng cược lô tô là 2.700.000, lúc 17:27:12 Anh tiến hành đặt cược tiếp lô xiên 2 số 09-02 mỗi số 150.000 tổng cược 300.000"
   ],
   resultDelayMs: 5000,
-  result: "Kết quả XSMB ngày 18/12/2026 Có 09 và tài khoản của anh là dinhvanthuy có trúng thưởng, nhưng hệ thống chúng tôi phát hiện 1 số bất thường nên đã giam lại 1 nửa số tiền trúng thưởng để check lại (Tài khoản được cho là gian lận) Số tiền sẽ được trả cho anh sau khi chúng tôi điều tra mà không phát hiện gian lận (hack, phá tài khoản) chúng tôi sẽ trả lại tài khoản đúng số tiền đã giữ",
+  result: "MÔ PHỎNG: Trong dữ liệu minh họa của kịch bản, vé được giả định có kết quả trùng số 09. Đây không phải kết luận trúng thưởng, không phải cảnh báo gian lận và không phản ánh trạng thái giữ hoặc thanh toán tiền thật.",
   turns: [
-    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ em rất hiểu cảm xúc của anh ạ, nhưng hệ thống quét và báo cáo những tài khoản bị hack, phá, hoặc gian lận tương tự rất nhiều, đây không phải ngẫu nhiên mà là có lý do ạ" },
-    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ bên em đã có đầy đủ ip đăng nhập của tài khoản này nên tạm thời chưa cần ạ" },
+    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ đây là tình huống giả lập để minh họa quy trình tiếp nhận khiếu nại thôi ạ. Hệ thống chưa có dữ liệu xác minh để kết luận tài khoản có gian lận hay không." },
+    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ trong ví dụ này, thông tin IP chưa được kết nối hoặc xác minh. Anh/chị không cần gửi mật khẩu hay OTP; nếu cần đối chiếu thật, bộ phận có thẩm quyền sẽ hướng dẫn qua kênh chính thức ạ." },
     { visitor: "dạ vâng thế bao giờ thì xong ạ", agent: "Dạ vâng ạ rất cám ơn anh đã dành thời gian trò chuyện ạ" }
   ],
   promotion: [
@@ -195,7 +195,7 @@ const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
     cloudflareOne: "https://one.one.one.one/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com",
     officialLink: "https://sunwin.supplies/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com"
   },
-  disclosure: "KỊCH BẢN MÔ PHỎNG: các giao dịch, kết quả xử lý, cảnh báo gian lận, việc giữ tiền và thông tin IP trong nội dung này không phải dữ liệu xác minh từ hệ thống giao dịch."
+  disclosure: "⚠️ KỊCH BẢN MÔ PHỎNG – KHÔNG PHẢI DỮ LIỆU GIAO DỊCH THẬT. Các số tiền, lịch sử nạp/cược, kết quả đối chiếu và trạng thái xử lý chỉ là dữ liệu minh họa; không xác nhận gian lận, giữ thưởng, IP hay nghĩa vụ chi trả."
 });
 
 async function settings(db) {
@@ -406,7 +406,14 @@ async function handleCodeChat(request, env, sessionId) {
     route = "code_image_received";
   } else if (topicMode || /lô đề|lô tô|xiên|trả thưởng|thiếu tiền thưởng|khiếu nại cược/i.test(allVisitorText)) {
     route = "lot_de_code_flow";
-    if (currentTicket) {
+    if (idMatch || /\\b\\d{6,15}\\b/.test(message)) {
+      const gameId = idMatch ? idMatch[1] : message.match(/\\b\\d{6,15}\\b/)[0];
+      reply = LOT_DE_COMPLAINT_SCRIPT.afterId;
+      route = "lot_de_demo_start";
+    } else if (!knownId && !knownTicket && !currentTicket) {
+      reply = LOT_DE_COMPLAINT_SCRIPT.opening;
+      route = "lot_de_demo_opening";
+    } else if (currentTicket) {
       const ticket = currentTicket[0].toUpperCase();
       reply = "Dạ em đã tiếp nhận mã vé cược **" + ticket + "** và lưu trong đúng cuộc trò chuyện của anh/chị. Trạng thái: **Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch**. Bộ phận hỗ trợ sẽ dùng mã vé này cùng ID game đã cung cấp để đối chiếu ạ.";
     } else if (knownTicket) {
