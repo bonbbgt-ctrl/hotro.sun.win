@@ -1196,6 +1196,8 @@ async function processAIQueue(){
     let answer='';
     let lotDeScenarioForReply=null;
     if(d.route==='lot_de_demo_start'){
+     // Khóa phiên vào đúng chế độ Lô Đề cho cả các lượt trả lời tiếp theo.
+     lotDeModeActive=true;
      // Kịch bản demo: chỉ chạy sau khi khách cung cấp ID game.
      removeTyping();
      answer=normalizeRepeatedMessage(String(d.reply||'Dạ vâng ạ anh chờ trong giây lát hệ thống đang kiểm tra'));
@@ -1260,7 +1262,10 @@ async function send(message){
  restartChatInactivity();
  // Trong lượt kịch bản Lô Đề, mọi tin nhắn đi thẳng vào bộ so khớp prompt,
  // không để bộ phát hiện chủ đề đưa khách về menu giữa cuộc hội thoại.
- if(lotDeModeActive&&lotDeDemoActive){
+ if(lotDeDemoActive){
+  // Khi kịch bản đã kết thúc phần kiểm tra, giữ mọi tin nhắn trong đúng lượt prompt;
+  // không để bộ phát hiện chủ đề hoặc trạng thái menu chuyển về lời chào mở đầu.
+  lotDeModeActive=true;
   queueAIReply(value,null,'lot_de');
   return;
  }
