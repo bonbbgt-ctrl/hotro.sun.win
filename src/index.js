@@ -844,40 +844,10 @@ async function handleAIChat(request, env, sessionId) {
   const looksLikeLoginReply = latestBotAskedGameLogin && /^[a-z0-9_.-]{3,40}$/i.test(cleanLoginReply)
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if (lotDeMode && looksLikeLoginReply) {
-    // Không dùng ID/tên tài khoản làm khóa để phát kịch bản có sẵn.
-    // Tiếp nhận ID rồi hỏi từng dữ kiện còn thiếu theo quy tắc hội thoại tuần tự.
-    const reply = [
-      "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
-      "",
-      "**THÔNG TIN ĐÃ GHI NHẬN**",
-      "• Tài khoản hiển thị: "+session.display_name,
-      "• ID game: "+cleanLoginReply,
-      "• Ngày cược: "+date,
-      "• Giờ cược: "+time,
-      "• Đài: "+mergedCaseMemory.draw,
-      "• Lô: "+lotto,
-      "• Điểm: "+points,
-      "• Mã vé: "+ticket,
-      "• Ảnh chứng từ: "+(savedAttachmentCount>0 || imageData ? "Đã nhận trong phiên" : "Chưa có"),
-      "",
-      "**CÁC BƯỚC ĐỐI CHIẾU**",
-      "1. Nhận diện ID game: **Đã ghi nhận**.",
-      "2. Kiểm tra bản ghi vé: **Chờ dữ liệu vé gốc**.",
-      "3. Đối chiếu ngày/giờ và lựa chọn cược: **Chờ dữ liệu vé gốc**.",
-      "4. Đối chiếu kết quả đúng kỳ quay: **Chỉ thực hiện khi xác định đủ ngày/đài**.",
-      "5. Đối chiếu giao dịch trả thưởng/số dư: **Chờ dữ liệu thanh toán nội bộ**.",
-      "6. Rà soát IP, thiết bị và dấu hiệu truy cập: **Chờ nhật ký hệ thống**.",
-      "",
-      "**LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP**",
-      ...timeline,
-      "",
-      "**Khoản tiền khách phản ánh:** 2.475.000đ (theo lời khách cung cấp; chưa đối chiếu dữ liệu máy chủ).",
-      "**Trạng thái:** CẦN ĐỐI CHIẾU – CHƯA CÓ KẾT LUẬN.",
-      "Các bước trên là trạng thái tiếp nhận, không phải kết quả tra cứu máy chủ. Hiện chưa có kết nối sổ cái giao dịch, vé cược gốc hoặc nhật ký đăng nhập; em không tự tạo giao dịch, số tiền, thời điểm hay kết luận vi phạm.",
-      "Em đã lưu ID và dữ liệu đã cung cấp trong phiên này; Anh/Chị không cần gửi lại."
-    ].join("\n");
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_case_intake_and_verification")
-      : persistAndRespond(env.DB,sessionId,reply,"lot_de_case_intake_and_verification");
+    // Chỉ xác nhận ID và hỏi đúng dữ kiện kế tiếp; không dựng lịch sử hoặc kết quả kiểm tra.
+    const reply = "Dạ, em đã ghi nhận ID game **"+cleanLoginReply+"** trong hồ sơ khiếu nại. Anh/Chị vui lòng gửi **mã vé cược hoặc ảnh chi tiết vé** để em tiếp tục tiếp nhận ạ.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_request_ticket")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_request_ticket");
   }
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
