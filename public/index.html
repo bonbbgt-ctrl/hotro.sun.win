@@ -1072,7 +1072,7 @@ async function handleLotDeDemoReply(value,processingSessionId){
   reply="Dạ, theo kịch bản mẫu, hiện Anh/Chị chưa cần cung cấp thêm thông tin vì ID và nội dung khiếu nại đã được ghi nhận. Riêng nhật ký IP/đăng nhập chỉ có thể xác nhận khi hệ thống thực tế cung cấp bản ghi; bản demo này không truy cập được dữ liệu đó ạ.";
   lotDeDemoStage='waiting_eta';
  }else if(lotDeDemoStage==='waiting_eta'){
-  reply="Dạ, em rất cảm ơn Anh/Chị đã dành thời gian trao đổi. Thời hạn xử lý thực tế cần do bộ phận phụ trách thông báo sau khi tiếp nhận và kiểm tra hồ sơ. Kịch bản mô phỏng xin kết thúc tại đây ạ.";
+  reply="Dạ vâng ạ, em rất cảm ơn Anh/Chị đã dành thời gian trò chuyện. Đây là kịch bản mô phỏng; mọi kết luận và thời hạn xử lý thực tế cần căn cứ dữ liệu gốc và thông báo từ bộ phận có thẩm quyền ạ.\n\n☀️ **SUN.WIN** – Kênh hỗ trợ trực tuyến.\n📱 Ứng dụng kết nối: https://one.one.one.one/\n➡️ Trang SUN.WIN: https://sun.win/\n📛 Anh/Chị vui lòng kiểm tra kỹ tên miền trước khi đăng nhập; không chia sẻ mật khẩu hoặc OTP.\n🔥 Cảm ơn Anh/Chị đã liên hệ.";
   lotDeDemoStage='finished';
  }else reply="Dạ, kịch bản kiểm thử đã kết thúc. Nếu Anh/Chị cần thử lại, vui lòng tạo phiên chat mới.";
  localMessage(reply);
@@ -1093,7 +1093,7 @@ async function processAIQueue(){
     $('#content').scrollTop=$('#content').scrollHeight;
     continue;
    }
-    const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(String(value||'').trim());
+    const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(String(value||'').trim());
     if(lotDeModeActive&&loginAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
    $('#content').scrollTop=$('#content').scrollHeight;
