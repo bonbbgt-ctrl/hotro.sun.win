@@ -960,6 +960,7 @@ async function startNewChat(){
   // Phiên mới bắt đầu với khung hội thoại sạch; không phát lại câu trả lời của phiên trước.
   $('#thread').innerHTML='';
   seenConversationMessageIds=new Set((d.messages||[]).map(m=>String(m.id)));
+  lotDeDemoActive=false;lotDeDemoStage='';clearTimeout(lotDeDemoTimer);
   withdrawalConversationActive=false;
   withdrawalReplyQueue=[];
   withdrawalReplyBusy=false;
@@ -1001,7 +1002,7 @@ $('#start').onclick=async()=>{
  $('#start').disabled=true;
  try{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
-  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=complaintLike;lotDeReviewActive=false;lotDeReviewStage=0;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
+  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];lotDeDemoActive=false;lotDeDemoStage='';clearTimeout(lotDeDemoTimer);withdrawalConversationActive=false;lotDeModeActive=complaintLike;lotDeReviewActive=false;lotDeReviewStage=0;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
   const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#content').scrollTop=$('#content').scrollHeight;
   if(existingMessages.length){
    await addWelcomeImageMessage('https://cdn.files-text.com/us-south1/api/lc/att/14834214/9d7a3d7a08e6d7085badb0c9b36c688b/T5qie4MQj4mE0QwL.png?impolicy=thumbnail','💥 SUN.WIN - Cổng game giải trí Hot nhất hiện nay.');
