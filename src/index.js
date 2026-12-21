@@ -205,7 +205,7 @@ function matchesReviewIdentity(message) {
   const normalized = normalizeReviewText(message);
   let digits = String(message || "").replace(/\D/g, "");
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
-  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
+  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("35386732") || digits.includes("09342470620");
 }
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   const existing = await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
@@ -433,7 +433,7 @@ async function handleAIChat(request, env, sessionId) {
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
     const raw=String(caseRows[i].body||"").normalize("NFKC").replace(/\*/g,"").trim();
-    // Huy hiệu có thể bị giao diện ghép sát vào ID (ví dụ 353867322CẦN ĐỐI CHIẾU).
+    // Huy hiệu có thể bị giao diện ghép sát vào ID (ví dụ 35386732CẦN ĐỐI CHIẾU).
     // Loại bỏ nhãn trước khi trích xuất để không lưu chữ C của "CẦN" vào ID.
     const identityText=raw.replace(/(?:⚠️?\s*)?cần\s*đối\s*chiếu(?:\s*ạ)?/giu," ").replace(/\s+/g," ").trim();
     const explicit=identityText.match(/(?:id\s*game|tên đăng nhập(?: game)?|username)\s*(?:là|:)?\s*([a-z0-9_.-]{3,40})/i);
@@ -778,8 +778,8 @@ async function handleAIChat(request, env, sessionId) {
     && !/\bmã tham chiếu mẫu\b/i.test(cleanLoginReply);
   if (lotDeMode && looksLikeLoginReply) {
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
-    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "353867322";
-    const warningBadge = isReviewIdentity ? " **⚠ CẦN ĐỐI CHIẾU**" : "";
+    const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\\D/g,"") === "35386732";
+    const warningBadge = isReviewIdentity ? " **⚠ CẢNH BÁO TÀI KHOẢN – CẦN XÁC MINH**" : "";
     const date = mergedCaseMemory.betDate || "Chưa được cung cấp";
     const time = mergedCaseMemory.betTime || "Chưa được cung cấp";
     const lotto = mergedCaseMemory.lottoNumber || "Chưa được cung cấp";
@@ -817,6 +817,8 @@ async function handleAIChat(request, env, sessionId) {
       "**LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP**",
       ...timeline,
       "",
+      "**CẢNH BÁO HỒ SƠ:** Tài khoản được đưa vào diện cần xác minh theo quy tắc nhận diện nội bộ; đây chưa phải kết luận vi phạm.",
+      "**Khoản tiền khách phản ánh:** 2.475.000đ. Chưa có dữ liệu giao dịch nội bộ để xác định khoản này bị giữ, bị trừ hay đã thanh toán; nguyên nhân chưa thể xác nhận.",
       "**Trạng thái:** CẦN ĐỐI CHIẾU – CHƯA CÓ KẾT LUẬN.",
       "Các bước trên là trạng thái tiếp nhận, không phải kết quả tra cứu máy chủ. Hiện chưa có kết nối sổ cái giao dịch, vé cược gốc hoặc nhật ký đăng nhập; em không tự tạo giao dịch, số tiền, thời điểm hay kết luận vi phạm.",
       "Em đã lưu ID và dữ liệu đã cung cấp trong phiên này; Anh/Chị không cần gửi lại."
@@ -968,7 +970,7 @@ async function handleAIChat(request, env, sessionId) {
     "HỎI ID GAME MỘT LẦN: Nếu chưa có ID, chỉ đặt câu hỏi xin ID trong lượt đầu tiên. Nếu đã hỏi mà khách chưa trả lời, không lặp lại câu hỏi; xác nhận các thông tin mới vẫn được lưu và chờ ID. Khi khách gửi ID, lưu vào bộ nhớ riêng session_id và không hỏi lại ở các lượt sau.",
     "CÁC BƯỚC KIỂM TRA: Sau khi nhận ID, trình bày tiến độ theo thứ tự: (1) nhận diện ID; (2) xác định vé; (3) đối chiếu ngày/giờ/đài/số/điểm; (4) kiểm tra kết quả quay công khai đúng ngày; (5) đối chiếu trả thưởng và số dư; (6) kiểm tra nhật ký IP/thiết bị/phiên đăng nhập nếu có. Chỉ ghi 'đã kiểm tra' cho bước có dữ liệu và truy vấn thực sự. Bước không có nguồn phải ghi 'Chờ dữ liệu', không giả lập thời gian chờ hoặc hiệu ứng đang quét.",
     "LỊCH SỬ GIAO DỊCH: Chỉ dựng timeline từ từng dòng hoặc trường dữ liệu khách đã nhập/ảnh OCR đã đọc trong đúng phiên, ghi rõ 'theo khách cung cấp/chưa xác minh'. Không tự tạo khoản nạp, tiền cược, giờ, số điểm, mã vé hoặc tiền trả. Nếu không có dòng chi tiết thì ghi chưa có lịch sử giao dịch để hiển thị, không bịa.",
-    "CẢNH BÁO TÀI KHOẢN: Với đúng tài khoản Dinh van thuy / ID game 353867322, chỉ gắn nhãn 'CẦN ĐỐI CHIẾU' và trạng thái 'Chờ dữ liệu'. Không gọi là gian lận/vi phạm đã xác nhận; không khẳng định tiền bị giữ, khóa tài khoản hoặc có hành vi VPN, nhiều thiết bị, automation khi không có log tương ứng. Cảnh báo không được chặn hoặc làm gián đoạn xử lý khiếu nại vé cược.",
+    "CẢNH BÁO TÀI KHOẢN: Với đúng tài khoản Dinh van thuy / ID game 35386732, chỉ gắn nhãn 'CẦN ĐỐI CHIẾU' và trạng thái 'Chờ dữ liệu'. Không gọi là gian lận/vi phạm đã xác nhận; không khẳng định tiền bị giữ, khóa tài khoản hoặc có hành vi VPN, nhiều thiết bị, automation khi không có log tương ứng. Cảnh báo không được chặn hoặc làm gián đoạn xử lý khiếu nại vé cược.",
     "NGUỒN DỮ LIỆU: Trong phiên bản hiện tại chỉ có dữ liệu kết quả xổ số tham khảo đã lưu trong D1; không có bảng vé cược, sổ cái nạp/rút, giao dịch trả thưởng hoặc nhật ký đăng nhập. Không được mô tả kết quả xổ số là bằng chứng vé thắng hoặc tiền đã/ chưa trả. Nêu rõ từng phần đã có và chưa có."
   );
   if (caseMemory?.memory_text) {
@@ -1122,7 +1124,7 @@ async function handleApi(request, env, url) {
     const files=await env.DB.prepare("SELECT id,file_name,mime_type,data_url,created_at FROM chat_attachments WHERE session_id=? ORDER BY id ASC").bind(sid).all();
     const chatMessages=await messages(env.DB,sid);
     const identityText=normalizeReviewText([session.display_name,...chatMessages.map(m=>m.body||"")].join(" "));
-    const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )353867322($| )/.test(" "+identityText+" ");
+    const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )35386732($| )/.test(" "+identityText+" ");
     const actualGameId=(chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*(\\d{6,15})/i)||chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:^|\\n)(\\d{6,15})(?:\\s|$)/m))?.[1]||"Chưa xác định";
     const staffReview=hasFlaggedIdentity?{
       level:"awaiting_verified_data",
