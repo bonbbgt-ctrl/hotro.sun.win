@@ -859,11 +859,9 @@ async function handleAIChat(request, env, sessionId) {
     const timeline = transactionLines.length
       ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
       : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
-    const isRequestedDemo = cleanLoginReply.replace(/\D/g,"") === "353867322"
-      && /18[\/.-]12[\/.-]2026/i.test(visitorLines.join(" "))
-      && /(?:3[.,]?000[.,]?000|3\s*triệu)/i.test(visitorLines.join(" "));
-    if (isRequestedDemo) {
-      const reply = [
+    // Sau khi nhận ID, không tự phát lịch sử cược/kết quả dựng sẵn.
+    // Tiếp tục quy trình hỏi từng dữ kiện còn thiếu theo prompt CSKH bên dưới.
+    const reply = [
         "Dạ vâng ạ, em đã tiếp nhận ID game **353867322**. Anh/Chị chờ em trong giây lát, em đang chạy các bước kiểm tra theo kịch bản mô phỏng.",
         "",
         "**LỊCH SỬ GIAO DỊCH – DỮ LIỆU MÔ PHỎNG THEO KỊCH BẢN KHÁCH CUNG CẤP**",
