@@ -68,6 +68,26 @@ async function ensureSchema(db) {
         outcome TEXT NOT NULL,
         received_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS internal_accounts (
+        game_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS internal_records (
+        id TEXT PRIMARY KEY, game_id TEXT NOT NULL, record_type TEXT NOT NULL
+          CHECK(record_type IN ('deposit','bet','login','draw_result','risk_review','prize_action','withdrawal')),
+        occurred_at TEXT NOT NULL, amount INTEGER, status TEXT NOT NULL DEFAULT '',
+        reference TEXT NOT NULL DEFAULT '', data_json TEXT NOT NULL DEFAULT '{}',
+        provenance TEXT NOT NULL DEFAULT 'staff_recorded', recorded_by TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY(game_id) REFERENCES internal_accounts(game_id)
+      )`).run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_internal_records_game_time ON internal_records(game_id,occurred_at DESC)").run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS internal_audit_logs (
+        id TEXT PRIMARY KEY, staff_id TEXT NOT NULL, action TEXT NOT NULL,
+        game_id TEXT NOT NULL DEFAULT '', record_id TEXT NOT NULL DEFAULT '',
+        details_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`).run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS lottery_draws (
         id TEXT PRIMARY KEY, region TEXT NOT NULL, draw_date TEXT NOT NULL,
         station TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'published_reference',
@@ -1372,6 +1392,61 @@ async function handleApi(request, env, url) {
     }
     return json({ok:true,settings:await settings(env.DB)});
   }
+  // Internal operational records: D1 is the source of truth for records entered by authorized staff.
+  if (path.startsWith("/api/admin/internal/")) {
+    if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
+    const staff = String(request.headers.get("x-staff-name") || "Nhân viên quản trị").trim().slice(0,80) || "Nhân viên quản trị";
+    const parseBody = async () => { const b=await request.json().catch(()=>null); return b && typeof b==="object" && !Array.isArray(b) ? b : null; };
+    const audit = async (action,gameId="",recordId="",details={}) => env.DB.prepare(
+      "INSERT INTO internal_audit_logs(id,staff_id,action,game_id,record_id,details_json) VALUES(?,?,?,?,?,?)"
+    ).bind(id(),staff,action,gameId,recordId,JSON.stringify(details)).run();
+    if (path === "/api/admin/internal/accounts" && request.method === "GET") {
+      const q=String(url.searchParams.get("q")||"").trim().slice(0,64);
+      const rows=await env.DB.prepare("SELECT game_id,username,status,notes,created_at,updated_at FROM internal_accounts WHERE game_id LIKE ? OR username LIKE ? ORDER BY updated_at DESC LIMIT 50").bind("%"+q+"%","%"+q+"%").all();
+      return json({items:rows.results||[]});
+    }
+    if (path === "/api/admin/internal/accounts" && request.method === "POST") {
+      const b=await parseBody(); if(!b)return json({error:"JSON không hợp lệ."},400);
+      const gameId=String(b.gameId||"").trim(), username=String(b.username||"").trim().slice(0,100);
+      if(!/^[A-Za-z0-9_-]{2,64}$/.test(gameId))return json({error:"ID game gồm 2–64 ký tự chữ, số, _ hoặc -."},400);
+      const exists=await env.DB.prepare("SELECT game_id FROM internal_accounts WHERE game_id=?").bind(gameId).first();
+      if(exists)return json({error:"ID game đã tồn tại."},409);
+      await env.DB.prepare("INSERT INTO internal_accounts(game_id,username,notes) VALUES(?,?,?)").bind(gameId,username,String(b.notes||"").slice(0,1000)).run();
+      await audit("account_create",gameId,"",{username});
+      return json({ok:true,gameId,provenance:"staff_recorded"},201);
+    }
+    const accountMatch=path.match(/^\/api\/admin\/internal\/accounts\/([A-Za-z0-9_-]+)\/overview$/);
+    if(accountMatch && request.method==="GET"){
+      const gameId=accountMatch[1], account=await env.DB.prepare("SELECT game_id,username,status,notes,created_at,updated_at FROM internal_accounts WHERE game_id=?").bind(gameId).first();
+      if(!account)return json({error:"Chưa có hồ sơ ID game này trong dữ liệu nội bộ."},404);
+      const rows=await env.DB.prepare("SELECT id,record_type,occurred_at,amount,status,reference,data_json,provenance,recorded_by,created_at FROM internal_records WHERE game_id=? ORDER BY occurred_at DESC,created_at DESC LIMIT 200").bind(gameId).all();
+      return json({account,records:(rows.results||[]).map(x=>({...x,data:JSON.parse(x.data_json||"{}")})),note:"Chỉ gồm dữ liệu đã được nhân viên ghi vào hệ thống nội bộ; không phải đối soát trực tiếp với nền tảng bên ngoài."});
+    }
+    const recordMatch=path.match(/^\/api\/admin\/internal\/accounts\/([A-Za-z0-9_-]+)\/records$/);
+    if(recordMatch && request.method==="POST"){
+      const gameId=recordMatch[1], b=await parseBody(); if(!b)return json({error:"JSON không hợp lệ."},400);
+      const types=new Set(["deposit","bet","login","draw_result","risk_review","prize_action","withdrawal"]);
+      const type=String(b.type||""), occurredAt=String(b.occurredAt||new Date().toISOString());
+      if(!types.has(type))return json({error:"Loại bản ghi không hợp lệ."},400);
+      if(!Number.isFinite(Date.parse(occurredAt)))return json({error:"Thời gian không hợp lệ."},400);
+      const account=await env.DB.prepare("SELECT game_id FROM internal_accounts WHERE game_id=?").bind(gameId).first();
+      if(!account)return json({error:"Hãy tạo hồ sơ tài khoản trước."},404);
+      const amount=b.amount===undefined||b.amount===null||b.amount===""?null:Number(b.amount);
+      if(amount!==null&&(!Number.isSafeInteger(amount)||amount<0))return json({error:"Số tiền phải là số nguyên không âm."},400);
+      const data=b.data&&typeof b.data==="object"&&!Array.isArray(b.data)?b.data:{};
+      const recordId=id();
+      await env.DB.prepare("INSERT INTO internal_records(id,game_id,record_type,occurred_at,amount,status,reference,data_json,recorded_by) VALUES(?,?,?,?,?,?,?,?,?)")
+        .bind(recordId,gameId,type,occurredAt,amount,String(b.status||"").slice(0,80),String(b.reference||"").slice(0,120),JSON.stringify(data),staff).run();
+      await env.DB.prepare("UPDATE internal_accounts SET updated_at=datetime('now') WHERE game_id=?").bind(gameId).run();
+      await audit("record_create:"+type,gameId,recordId,{amount,status:b.status||"",reference:b.reference||""});
+      return json({ok:true,id:recordId,gameId,type,provenance:"staff_recorded",recordedBy:staff},201);
+    }
+    if(path==="/api/admin/internal/audit" && request.method==="GET"){
+      const rows=await env.DB.prepare("SELECT id,staff_id,action,game_id,record_id,created_at FROM internal_audit_logs ORDER BY created_at DESC LIMIT 100").all();
+      return json({items:rows.results||[]});
+    }
+    return json({error:"Không tìm thấy API nội bộ."},404);
+  }
   return json({ error: "Not found" },404);
 }
 export default {
@@ -1387,7 +1462,7 @@ export default {
           return json({ok:false,error:"API route returned a non-JSON response.",code:"API_NON_JSON_RESPONSE",path:url.pathname},502);
         }
         const headers = new Headers(apiResponse.headers);
-        headers.set("X-SUNWIN-API-BUILD","transaction-ingest-v1");
+        headers.set("X-SUNWIN-API-BUILD","internal-records-v1");
         headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0");
         return new Response(apiResponse.body,{status:apiResponse.status,statusText:apiResponse.statusText,headers});
       } catch (error) {
