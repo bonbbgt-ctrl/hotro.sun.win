@@ -1046,7 +1046,7 @@ function detectTopic(value){
 }
 let lotDeDemoActive=false,lotDeDemoStage='',lotDeDemoTimer=null;
 function startLotDeDemoSequence(){
- lotDeDemoActive=true;lotDeDemoStage='waiting_objection';clearTimeout(lotDeDemoTimer);
+ lotDeDemoActive=true;lotDeDemoStage='waiting_auto';clearTimeout(lotDeDemoTimer);
  const sessionAtStart=sessionId;
  lotDeDemoTimer=setTimeout(()=>{
   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
@@ -1063,7 +1063,9 @@ async function handleLotDeDemoReply(value,processingSessionId){
  await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
  showTyping();await wait(1100);removeTyping();
  let reply='';
- if(lotDeDemoStage==='waiting_objection'){
+ if(lotDeDemoStage==='waiting_auto'||lotDeDemoStage==='waiting_warning'){
+  reply='Dạ, em đang hoàn tất bước tiếp nhận hồ sơ. Anh/Chị chờ em một chút ạ.';
+ }else if(lotDeDemoStage==='waiting_objection'){
   reply="Dạ, em hiểu cảm giác của Anh/Chị ạ. Trong kịch bản mô phỏng, hệ thống đưa hồ sơ vào diện cần rà soát vì có cảnh báo giả lập. Tuy nhiên, chỉ cảnh báo tự động không đủ để kết luận Anh/Chị hack, phá tài khoản hay gian lận. Kết luận thực tế phải dựa trên chứng cứ và dữ liệu xác minh được ạ.";
   lotDeDemoStage='waiting_need';
  }else if(lotDeDemoStage==='waiting_need'){
