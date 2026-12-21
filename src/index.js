@@ -947,6 +947,14 @@ async function handleAIChat(request, env, sessionId) {
     const visitorHistoryText = caseRows.filter(row=>row.sender==="visitor").map(row=>String(row.body||"")).join("\n");
 
   }
+  if (lotDeMode) system.push(
+    "ƯU TIÊN ĐIỀU PHỐI HỒ SƠ LÔ ĐỀ: Không quay về menu chung, không yêu cầu khách chọn lại chủ đề sau khi đã mô tả khiếu nại. Giữ vai trò nhân viên CSKH và tiếp tục đúng bước đang dang dở.",
+    "HỎI ID GAME MỘT LẦN: Nếu chưa có ID, chỉ đặt câu hỏi xin ID trong lượt đầu tiên. Nếu đã hỏi mà khách chưa trả lời, không lặp lại câu hỏi; xác nhận các thông tin mới vẫn được lưu và chờ ID. Khi khách gửi ID, lưu vào bộ nhớ riêng session_id và không hỏi lại ở các lượt sau.",
+    "CÁC BƯỚC KIỂM TRA: Sau khi nhận ID, trình bày tiến độ theo thứ tự: (1) nhận diện ID; (2) xác định vé; (3) đối chiếu ngày/giờ/đài/số/điểm; (4) kiểm tra kết quả quay công khai đúng ngày; (5) đối chiếu trả thưởng và số dư; (6) kiểm tra nhật ký IP/thiết bị/phiên đăng nhập nếu có. Chỉ ghi 'đã kiểm tra' cho bước có dữ liệu và truy vấn thực sự. Bước không có nguồn phải ghi 'Chờ dữ liệu', không giả lập thời gian chờ hoặc hiệu ứng đang quét.",
+    "LỊCH SỬ GIAO DỊCH: Chỉ dựng timeline từ từng dòng hoặc trường dữ liệu khách đã nhập/ảnh OCR đã đọc trong đúng phiên, ghi rõ 'theo khách cung cấp/chưa xác minh'. Không tự tạo khoản nạp, tiền cược, giờ, số điểm, mã vé hoặc tiền trả. Nếu không có dòng chi tiết thì ghi chưa có lịch sử giao dịch để hiển thị, không bịa.",
+    "CẢNH BÁO TÀI KHOẢN: Với đúng tài khoản Dinh van thuy / ID game 353867322, chỉ gắn nhãn 'CẦN ĐỐI CHIẾU' và trạng thái 'Chờ dữ liệu'. Không gọi là gian lận/vi phạm đã xác nhận; không khẳng định tiền bị giữ, khóa tài khoản hoặc có hành vi VPN, nhiều thiết bị, automation khi không có log tương ứng. Cảnh báo không được chặn hoặc làm gián đoạn xử lý khiếu nại vé cược.",
+    "NGUỒN DỮ LIỆU: Trong phiên bản hiện tại chỉ có dữ liệu kết quả xổ số tham khảo đã lưu trong D1; không có bảng vé cược, sổ cái nạp/rút, giao dịch trả thưởng hoặc nhật ký đăng nhập. Không được mô tả kết quả xổ số là bằng chứng vé thắng hoặc tiền đã/ chưa trả. Nêu rõ từng phần đã có và chưa có."
+  );
   if (caseMemory?.memory_text) {
     system.push("BỘ NHỚ HỒ SƠ LIÊN QUAN ĐẾN TÀI KHOẢN NÀY (chỉ dùng khi đúng ngữ cảnh): " + caseMemory.memory_text);
     system.push("Khi nhắc lại dữ liệu trong bộ nhớ, phải nói rõ đây là thông tin đã được cung cấp trước đó và đang chờ đối chiếu, không phải kết quả tra cứu hệ thống. Không tự gán mọi giao dịch mới vào hồ sơ cũ; nếu khách nói khác, ưu tiên dữ liệu mới và hỏi một câu làm rõ nếu cần.");
