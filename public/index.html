@@ -815,19 +815,27 @@ async function startNewChat(){
  }
 }
 $('#start').onclick=async()=>{
- const name=$('#visitor').value.trim();if(!name){$('#visitor').focus();return}
+ const entered=$('#visitor').value.trim();if(!entered){$('#visitor').focus();return}
+ // Nếu khách nhập thẳng nội dung khiếu nại vào ô tên, không lưu cả câu khiếu nại
+ // thành display_name và tuyệt đối không đẩy khách về menu chung.
+ const complaintLike=/(?:18[\/.-]12[\/.-]20\d{2}|\b(?:lô|lo|xiên|xien|XSMB|miền bắc|mien bac)\b|\b(?:nạp|nap|cược|cuoc|trả thưởng|tra thuong)\b|\d[\d,.]*\s*(?:đ|đồng|vnd))/i.test(entered);
+ const name=complaintLike?'Khách hàng':entered;
  $('#start').disabled=true;
  try{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
-  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=false;lotDeReviewActive=false;lotDeReviewStage=0;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
-  const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Vui lòng cung cấp tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);
-  const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#thread').prepend(visitorCard);$('#content').scrollTop=$('#content').scrollHeight;
-  // Backend là nguồn duy nhất tạo/lưu lời chào mở đầu trong D1.
-  // Frontend chỉ render d.messages, tuyệt đối không gửi lại cùng lời chào qua /events.
+  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=complaintLike;lotDeReviewActive=false;lotDeReviewStage=0;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
+  const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#content').scrollTop=$('#content').scrollHeight;
   if(existingMessages.length){
    await addWelcomeImageMessage('https://cdn.files-text.com/us-south1/api/lc/att/14834214/9d7a3d7a08e6d7085badb0c9b36c688b/T5qie4MQj4mE0QwL.png?impolicy=thumbnail','💥 SUN.WIN - Cổng game giải trí Hot nhất hiện nay.');
   }
-  showMainQuick();
+  if(complaintLike){
+   const visitorRow=addMessage({sender:'visitor',body:entered,receipt:'Đã gửi'});
+   $('#content').scrollTop=$('#content').scrollHeight;
+   queueAIReply(entered,null,'lot_de');
+  }else{
+   const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);$('#thread').prepend(visitorCard);
+   showMainQuick();
+  }
   restartChatInactivity();
  }catch(e){alert('Không thể bắt đầu chat: '+e.message)}
  finally{$('#start').disabled=false}
