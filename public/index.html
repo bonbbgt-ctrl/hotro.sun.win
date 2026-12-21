@@ -353,7 +353,7 @@ function applyAgent(){
 async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error([d.error,d.code,d.stage,d.diagnostic].filter(Boolean).join(' | ')||'Có lỗi xảy ra');return d}catch(error){throw error}finally{clearTimeout(timeout)}}
 function renderBetHistory(body,container){
  const lines=String(body||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const dataLines=lines.filter(x=>x.includes('║')).map(x=>x.split('║').map(v=>v.trim()).filter((v,i,a)=>i>0&&i<a.length-1));
+ const dataLines=lines.filter(x=>x.includes('║')).map(x=>x.split('║').map(v=>v.trim()).filter(Boolean));
  const rows=[];
  for(const cells of dataLines){if(cells.length<6)continue;const joined=cells.join(' ');if(/NGÀY XỔ|LOẠI ĐỀ|SỐ GHI|CƯỢC\/1|TỔNG CƯỢC|TIỀN THẮNG/i.test(joined))continue;if(!/\d{1,2}\/\d{1,2}\/\d{4}/.test(cells[0]))continue;rows.push(cells.slice(0,6))}
  if(!rows.length)return false;
@@ -1096,14 +1096,10 @@ function startLotDeDemoSequence(){
    // Kịch bản và thời gian chờ đều lấy từ API; không giữ nội dung hội thoại ở frontend.
    lotDeDemoTimer=setTimeout(async()=>{
     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-    // Chia kết luận thành các lượt ngắn, có nhịp đọc tự nhiên thay vì dồn một khối dài.
+    // Kết luận là một lượt trả lời duy nhất, không tự tách thành nhiều bong bóng chat.
     const resultText=String(scenario.result||'').trim();
-    const chunks=resultText.split(/(?=, nhưng| Số tiền sẽ)/i).map(part=>part.trim()).filter(Boolean);
-    for(let index=0;index<chunks.length;index++){
-     if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-     if(index>0)await wait(1100+Math.floor(Math.random()*900));
-     localMessage(chunks[index]);
-    }
+    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+    localMessage(resultText);
    },Math.max(0,Number(scenario.resultDelayMs)||0));
   }catch(error){
    if(sessionId===sessionAtStart&&!chatEnded)addMessage({sender:'bot',body:'Không thể tải kịch bản Lô Đề từ API: '+error.message});
@@ -1125,7 +1121,7 @@ async function handleLotDeDemoReply(value,processingSessionId){
     '1.1.1.1: '+scenario.links.cloudflareOne,
     'SUNWIN.SUPPLIES: '+scenario.links.officialLink,
     scenario.disclosure
-   ].join('\\n');
+   ].join('\n');
    localMessage(promo);
   }
  }else{
