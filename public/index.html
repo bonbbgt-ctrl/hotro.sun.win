@@ -633,7 +633,7 @@ function showCaseCheckLoading(){
  return ()=>{clearInterval(timer);row.remove();};
 }
 function renderCaseSummaryCard(container,body){
- // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \\n.
+ // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \n.
  const source=String(body||"").replace(/\r\n?/g,"\n").replace(/\\{1,2}n/g,"\n").replace(/\\{1,2}r/g,"").replace(/\\([*_#-])/g,"$1");
  if(!/THÔNG TIN ĐÃ GHI NHẬN/i.test(source)||!/CÁC BƯỚC ĐỐI CHIẾU/i.test(source)||!/ID game/i.test(source))return false;
  const section=(name,next)=>{const re=new RegExp(name+"\\s*([\\s\\S]*?)(?="+next+"|$)","i");const m=source.match(re);return m?m[1].trim():"";};
@@ -1050,11 +1050,11 @@ function startLotDeDemoSequence(){
  const sessionAtStart=sessionId;
  lotDeDemoTimer=setTimeout(()=>{
   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-  localMessage("**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**\\n17:10:21 – Nạp **3.000.000đ**.\\n17:25:43 – Lô tô XSMB **09-02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000đ**.\\n17:27:12 – Lô xiên 2 **09-02**, tổng cược mẫu **300.000đ**.\\n\\n*(Dữ liệu giả lập phục vụ kiểm thử, chưa được xác minh từ hệ thống giao dịch.)*");
+  localMessage("**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**\n17:10:21 – Nạp **3.000.000đ**.\n17:25:43 – Lô tô XSMB **09-02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000đ**.\n17:27:12 – Lô xiên 2 **09-02**, tổng cược mẫu **300.000đ**.\n\n*(Dữ liệu giả lập phục vụ kiểm thử, chưa được xác minh từ hệ thống giao dịch.)*");
   lotDeDemoStage='waiting_warning';
   lotDeDemoTimer=setTimeout(()=>{
    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-   localMessage("⚠ **THÔNG BÁO RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\\nTrong tình huống minh họa, kết quả mẫu có số **09** và hồ sơ được đưa vào diện rà soát khoản **2.475.000đ** do phát hiện dấu hiệu bất thường giả lập. Đây không phải kết luận tài khoản gian lận, cũng không xác nhận tiền thật đang bị giữ. Việc xử lý thực tế phải do bộ phận có thẩm quyền kiểm tra dữ liệu gốc.");
+   localMessage("⚠ **THÔNG BÁO RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\nTrong tình huống minh họa, kết quả mẫu có số **09** và hồ sơ được đưa vào diện rà soát khoản **2.475.000đ** do phát hiện dấu hiệu bất thường giả lập. Đây không phải kết luận tài khoản gian lận, cũng không xác nhận tiền thật đang bị giữ. Việc xử lý thực tế phải do bộ phận có thẩm quyền kiểm tra dữ liệu gốc.");
    lotDeDemoStage='waiting_objection';
   },5000);
  },2500);
