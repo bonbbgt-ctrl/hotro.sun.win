@@ -1117,6 +1117,20 @@ async function handleApi(request, env, url) {
     }, 503);
   }
   const path = url.pathname;
+  if (path === "/api/internal/ingest" && request.method === "POST") {
+    if (!env.INTERNAL_API_TOKEN || request.headers.get("authorization") !== "Bearer " + env.INTERNAL_API_TOKEN) return json({error:"Không có quyền ghi nhận sự kiện.",code:"INGEST_UNAUTHORIZED"},401);
+    const body=await request.json().catch(()=>null), events=Array.isArray(body?.events)?body.events:(body&&typeof body==="object"?[body]:[]);
+    if(!events.length||events.length>100)return json({error:"Gửi từ 1 đến 100 sự kiện mỗi lần."},400);
+    const sourceName=String(body?.sourceName||request.headers.get("x-source-name")||"internal-platform").trim().slice(0,80), accepted=[],duplicates=[],rejected=[],allowed=new Set(["deposit","bet","login","risk","prize_hold","prize_release","withdrawal"]);
+    for(let i=0;i<events.length;i++){
+      const e=events[i]||{}, sourceEventId=String(e.eventId||e.sourceEventId||"").trim().slice(0,120), gameId=String(e.gameId||e.accountId||"").trim(), eventType=String(e.type||e.eventType||"").trim(), occurredAt=String(e.occurredAt||"").trim(), amount=e.amount===undefined||e.amount===null||e.amount===""?null:Number(e.amount);
+      if(!sourceEventId||!/^[A-Za-z0-9_-]{2,64}$/.test(gameId)||!allowed.has(eventType)||!Number.isFinite(Date.parse(occurredAt))||(amount!==null&&(!Number.isSafeInteger(amount)||amount<0))){rejected.push({index:i,eventId:sourceEventId||null,reason:"Thiếu eventId/ID game hợp lệ, loại sự kiện, thời gian hoặc số tiền không hợp lệ."});continue;}
+      const result=await env.DB.prepare("INSERT OR IGNORE INTO transaction_events(id,source_event_id,account_id,event_type,occurred_at,amount,currency,status,reference,payload_json,source_name) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id(),sourceEventId,gameId,eventType,occurredAt,amount,String(e.currency||"VND").slice(0,8),String(e.status||"").slice(0,80),String(e.ticketCode||e.reference||"").slice(0,120),JSON.stringify(e.data&&typeof e.data==="object"?e.data:e),sourceName).run();
+      if(result.meta?.changes>0){await env.DB.prepare("INSERT INTO internal_accounts(game_id,username) VALUES(?,?) ON CONFLICT(game_id) DO UPDATE SET username=CASE WHEN excluded.username<>'' THEN excluded.username ELSE internal_accounts.username END,updated_at=datetime('now')").bind(gameId,String(e.username||"").slice(0,100)).run();await env.DB.prepare("INSERT INTO transaction_ingest_audit(source_event_id,account_id,outcome) VALUES(?,?,?)").bind(sourceEventId,gameId,"accepted").run();accepted.push(sourceEventId);}
+      else{await env.DB.prepare("INSERT INTO transaction_ingest_audit(source_event_id,account_id,outcome) VALUES(?,?,?)").bind(sourceEventId,gameId,"duplicate").run();duplicates.push(sourceEventId);}
+    }
+    return json({ok:true,sourceName,accepted:accepted.length,duplicates:duplicates.length,rejected,acceptedEventIds:accepted});
+  }
 
   // Legacy webhook endpoints removed: operational records are managed by the internal D1 API below.
 
@@ -1368,12 +1382,25 @@ async function handleApi(request, env, url) {
       await audit("account_create",gameId,"",{username});
       return json({ok:true,gameId,provenance:"staff_recorded"},201);
     }
+    if(path==="/api/admin/internal/tickets" && request.method==="GET"){
+      const ticket=String(url.searchParams.get("q")||"").trim().slice(0,120);
+      if(ticket.length<2)return json({error:"Nhập mã vé có ít nhất 2 ký tự."},400);
+      const like="%"+ticket+"%";
+      const manual=await env.DB.prepare("SELECT r.id,r.game_id,r.record_type,r.occurred_at,r.amount,r.status,r.reference,r.data_json,r.provenance,r.recorded_by,r.created_at,a.username FROM internal_records r JOIN internal_accounts a ON a.game_id=r.game_id WHERE UPPER(r.reference)=UPPER(?) OR UPPER(r.data_json) LIKE UPPER(?) ORDER BY r.occurred_at DESC LIMIT 100").bind(ticket,like).all();
+      const live=await env.DB.prepare("SELECT t.id,t.account_id AS game_id,t.event_type,t.occurred_at,t.amount,t.status,t.reference,t.payload_json,t.source_name,t.received_at,a.username FROM transaction_events t JOIN internal_accounts a ON a.game_id=t.account_id WHERE UPPER(COALESCE(t.reference,''))=UPPER(?) OR UPPER(t.payload_json) LIKE UPPER(?) ORDER BY t.occurred_at DESC LIMIT 100").bind(ticket,like).all();
+      const items=[...(manual.results||[]).map(x=>({id:x.id,game_id:x.game_id,username:x.username,record_type:x.record_type,occurred_at:x.occurred_at,amount:x.amount,status:x.status,reference:x.reference,data:JSON.parse(x.data_json||"{}"),provenance:x.provenance,recorded_by:x.recorded_by})),...(live.results||[]).map(x=>({id:x.id,game_id:x.game_id,username:x.username,record_type:x.event_type==="prize_hold"||x.event_type==="prize_release"?"prize_action":x.event_type==="risk"?"risk_review":x.event_type,occurred_at:x.occurred_at,amount:x.amount,status:x.status,reference:x.reference,data:JSON.parse(x.payload_json||"{}"),provenance:"source_api:"+x.source_name,recorded_by:"API · "+x.source_name}))].sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0,100);
+      return json({ok:true,query:ticket,items,note:"Kết quả tổng hợp từ D1: bản ghi nhân viên và sự kiện API nội bộ đã xác thực; kiểm tra nhãn nguồn trước khi kết luận."});
+    }
     const accountMatch=path.match(/^\/api\/admin\/internal\/accounts\/([A-Za-z0-9_-]+)\/overview$/);
     if(accountMatch && request.method==="GET"){
       const gameId=accountMatch[1], account=await env.DB.prepare("SELECT game_id,username,status,notes,created_at,updated_at FROM internal_accounts WHERE game_id=?").bind(gameId).first();
       if(!account)return json({error:"Chưa có hồ sơ ID game này trong dữ liệu nội bộ."},404);
       const rows=await env.DB.prepare("SELECT id,record_type,occurred_at,amount,status,reference,data_json,provenance,recorded_by,created_at FROM internal_records WHERE game_id=? ORDER BY occurred_at DESC,created_at DESC LIMIT 200").bind(gameId).all();
-      return json({account,records:(rows.results||[]).map(x=>({...x,data:JSON.parse(x.data_json||"{}")})),note:"Chỉ gồm dữ liệu đã được nhân viên ghi vào hệ thống nội bộ; không phải đối soát trực tiếp với nền tảng bên ngoài."});
+      const live=await env.DB.prepare("SELECT id,event_type,occurred_at,amount,status,reference,payload_json,source_name,received_at FROM transaction_events WHERE account_id=? ORDER BY occurred_at DESC,received_at DESC LIMIT 200").bind(gameId).all();
+      const manual=(rows.results||[]).map(x=>({...x,data:JSON.parse(x.data_json||"{}")}));
+      const mapped=(live.results||[]).map(x=>({id:x.id,record_type:x.event_type==="prize_hold"||x.event_type==="prize_release"?"prize_action":x.event_type==="risk"?"risk_review":x.event_type,occurred_at:x.occurred_at,amount:x.amount,status:x.status,reference:x.reference,data:JSON.parse(x.payload_json||"{}"),provenance:"source_api:"+x.source_name,recorded_by:"API · "+x.source_name,created_at:x.received_at}));
+      const records=[...manual,...mapped].sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0,300);
+      return json({account,records,note:"Gồm bản ghi nhân viên nhập và sự kiện được đẩy từ API nội bộ đã xác thực. Nhãn nguồn cho biết nguồn tạo dữ liệu; chỉ sự kiện API từ hệ thống giao dịch đã kết nối mới phản ánh dữ liệu hệ thống nguồn."});
     }
     const recordMatch=path.match(/^\/api\/admin\/internal\/accounts\/([A-Za-z0-9_-]+)\/records$/);
     if(recordMatch && request.method==="POST"){
