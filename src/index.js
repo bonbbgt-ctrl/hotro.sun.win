@@ -286,9 +286,11 @@ async function handleAIChat(request, env, sessionId) {
     const priorTopicText = topicRows.map(row => String(row.body || "")).join("\n");
     const normalizedTopicText = normalizeReviewText(priorTopicText);
     const hasLotDeSelection = /(?:lo de|lo 2 so|lo xien|lo mien bac|lo mien nam|lo mien trung|danh lo|doi chieu ve cuoc)/.test(normalizedTopicText);
-    const hasSupportContext = topicRows.some(row => row.sender === "bot" &&
-      /(?:tiếp nhận hỗ trợ mục lô đề|tiếp nhận mục lô đề|hỗ trợ mục lô đề|chọn thông tin cần hỗ trợ)/i.test(String(row.body || "")));
-    restoredLotDeFromHistory = hasLotDeSelection && hasSupportContext;
+    // Lời xác nhận chọn chủ đề ở frontend có thể chỉ được render cục bộ,
+    // không được ghi vào chat_messages. Vì vậy không bắt buộc phải có bot-row
+    // "đã tiếp nhận Lô Đề"; chỉ cần lịch sử khách trong CHÍNH session này có
+    // dấu hiệu Lô Đề rõ ràng là đủ khôi phục mode cho các lượt gửi sau (ví dụ ID game).
+    restoredLotDeFromHistory = hasLotDeSelection;
     lotDeMode = restoredLotDeFromHistory;
   }
   chatDiagnostic("lot_de_mode_resolution", {
