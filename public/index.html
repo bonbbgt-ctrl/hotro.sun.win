@@ -882,27 +882,11 @@ async function processAIQueue(){
     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
     const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
-    if(d.route==='lot_de_demo_case_353867322'){
-     const stages=['Đang kiểm tra ID game…','Đang kiểm tra lịch sử nạp…','Đang kiểm tra nhật ký đăng nhập…','Đang kiểm tra số tiền hợp lệ…','Đang kiểm tra lịch sử đặt cược…','Đang kiểm tra số lượng điểm cược…','Đang đối chiếu số tiền cược…'];
-     for(const stage of stages){
-      if(sessionId!==processingSessionId)break;
-      showTyping(stage);
-      await wait(850);
-     }
-    }else{
-     await wait(humanTypingDelay(answer));
-    }
+    await wait(humanTypingDelay(answer));
     lotDeReviewActive=false;lotDeReviewStage=0;
     removeTyping();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:answer});
-    // Kịch bản demo: gửi tin nhắn tiếp nối sau 5 giây như một lượt chat riêng.
-    // Chỉ áp dụng cho route demo đã được gắn nhãn mô phỏng ở backend.
-    if(d.route==='lot_de_demo_case_353867322'){
-     await wait(5000);
-     if(sessionId!==processingSessionId)break;
-     addMessage({sender:'bot',body:'Dạ anh ơi, em xin nói rõ thêm: trạng thái “cần đối chiếu” chỉ là trạng thái kiểm tra trong kịch bản mô phỏng, không phải kết luận tài khoản gian lận. Muốn xác định khoản 2.475.000 VNĐ có bị giữ hay không, bộ phận có thẩm quyền cần kiểm tra bản ghi vé, giao dịch trả thưởng và nhật ký liên quan. Hiện LiveChat chưa có các bản ghi đó nên em chưa thể xác nhận nguyên nhân hoặc thời hạn xử lý ạ.'});
-    }
    }catch(error){
     removeTyping();
     if(sessionId!==processingSessionId)break;
