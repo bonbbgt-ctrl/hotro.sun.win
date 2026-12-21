@@ -312,7 +312,7 @@ async function handleAIChat(request, env, sessionId) {
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
   // Kịch bản kiểm thử cố định: chỉ ID 353867322 trong luồng Lô Đề mới kích hoạt.
   // Không phụ thuộc bot ở lượt trước đã hỏi ID hay mã vé; không áp dụng cho khách khác.
-  const fixedDemoId = /^(?:(?:id\\s*game|tên đăng nhập(?:\\s*game)?)\\s*[:：]?\\s*)?353867322[.!]?$/i.test(message.normalize("NFKC").trim());
+  const fixedDemoId = /^(?:(?:id\s*game|tên đăng nhập(?:\s*game)?)\s*[:：]?\s*)?353867322[.!]?$/i.test(message.normalize("NFKC").trim());
   if (lotDeMode && fixedDemoId) {
     await env.DB.prepare("INSERT INTO chat_case_memory(account_key,memory_text,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(account_key) DO UPDATE SET memory_text=excluded.memory_text,updated_at=datetime('now')")
       .bind(sessionId,JSON.stringify({gameId:"353867322",ticketCode:"SW27AVAE",demo:true})).run();
