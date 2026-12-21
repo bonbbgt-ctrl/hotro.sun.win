@@ -388,7 +388,27 @@ function renderXsmbResultMessage(body,container){
  container.classList.add("has-xsmb-result");
  return true;
 }
-function appendSafeChatText(target,text){text=normalizeRepeatedMessage(text);const tokenPattern=/https:\/\/sun\.win\/?/gi;let last=0,match;while((match=tokenPattern.exec(text))){target.append(document.createTextNode(text.slice(last,match.index)));const link=document.createElement('a');link.href='https://sun.win/';link.textContent=match[0];link.target='_blank';link.rel='noopener noreferrer';link.className='chat-link';target.append(link);last=tokenPattern.lastIndex}target.append(document.createTextNode(text.slice(last)))}
+function appendSafeChatText(target,text){
+ text=normalizeRepeatedMessage(String(text||"")).replace(/\\\\n/g,"\n").replace(/\\r/g,"");
+ const lines=text.split("\n");
+ const appendInline=(parent,line)=>{
+  const pattern=/\\*\\*([\\s\\S]+?)\\*\\*|https:\\/\\/sun\\.win\\/?/gi;let last=0,match;
+  while((match=pattern.exec(line))){
+   if(match.index>last)parent.append(document.createTextNode(line.slice(last,match.index)));
+   if(match[1]){const strong=document.createElement("strong");strong.textContent=match[1];parent.append(strong);}
+   else{const link=document.createElement("a");link.href="https://sun.win/";link.textContent=match[0];link.target="_blank";link.rel="noopener noreferrer";link.className="chat-link";parent.append(link);}
+   last=pattern.lastIndex;
+  }
+  if(last<line.length)parent.append(document.createTextNode(line.slice(last)));
+ };
+ lines.forEach((line,index)=>{
+  if(index)target.append(document.createElement("br"));
+  const trimmed=line.trim();
+  if(/^#{1,3}\\s+/.test(trimmed)){const strong=document.createElement("strong");appendInline(strong,trimmed.replace(/^#{1,3}\\s+/,""));target.append(strong);}
+  else if(/^[-•]\\s*/.test(trimmed)){const bullet=document.createElement("span");bullet.className="chat-bullet";bullet.textContent="• ";target.append(bullet);appendInline(target,trimmed.replace(/^[-•]\\s*/,""));}
+  else appendInline(target,line);
+ });
+}
 function splitMarkdownCells(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim())}
 function renderChatFinancialTable(body,container){
  const lines=String(body||'').split(/\r?\n/);let rendered=false;
