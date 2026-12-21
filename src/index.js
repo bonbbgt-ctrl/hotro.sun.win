@@ -1117,7 +1117,7 @@ async function handleApi(request, env, url) {
     if (query) items = items.filter(x => (x.title+" "+x.content+" "+x.category+" "+x.keywords).toLowerCase().includes(query));
     return json({ok:true,items:items.map(x=>({...x,keywords:JSON.parse(x.keywords||"[]")})),total:items.length});
   }
-  const textItemMatch = path.match(/^\\/api\\/texts\\/([\\w-]+)$/);
+  const textItemMatch = path.match(/^\/api\/texts\/([\w-]+)$/);
   if (textItemMatch && request.method === "GET") {
     const item = await env.DB.prepare("SELECT id,title,content,category,keywords,sort_order,created_at,updated_at FROM chat_texts WHERE id=? AND active=1").bind(textItemMatch[1]).first();
     return item ? json({ok:true,item:{...item,keywords:JSON.parse(item.keywords||"[]")}}) : json({error:"Không tìm thấy nội dung."},404);
