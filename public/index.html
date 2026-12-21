@@ -1171,13 +1171,8 @@ async function processAIQueue(){
     let answer='';
     let lotDeScenarioForReply=null;
     if(d.route==='lot_de_demo_start'){
-     lotDeScenarioForReply=await getLotDeScenario();
-     // Thứ tự kịch bản: lời xác nhận trước, bảy bước loading, rồi mới đến lịch sử.
-     removeTyping();
-     addMessage({sender:'bot',body:lotDeScenarioForReply.afterId});
-     caseLoading=showCaseCheckLoading();
-     await caseLoading.done;
-     answer=lotDeScenarioForReply.timeline.join('\\n\\n');
+     // Fallback an toàn cho request cũ còn trong hàng đợi.
+     answer='Dạ em đã ghi nhận ID game. Để đối chiếu đúng vé và khoản trả thưởng, Anh/Chị cho em xin mã vé cược hoặc ảnh chi tiết vé nhé ạ.';
     }else{
      const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
      answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
@@ -1191,7 +1186,7 @@ async function processAIQueue(){
     if(sessionId!==processingSessionId)break;
     if(d.route==='lot_de_demo_start'){for(let index=0;index<lotDeScenarioForReply.timeline.length;index++){if(index>0)await wait(700+Math.floor(Math.random()*600));addMessage({sender:'bot',body:lotDeScenarioForReply.timeline[index]});}}else addMessage({sender:'bot',body:answer});
     if(isTicketCodeStep){const ticketCode=ticketCodeMatch[1].toUpperCase();addMessage({sender:'bot',body:'Mã vé cược: '+ticketCode+'\\nTrạng thái: Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch.'});}
-    if(d.route==='lot_de_demo_start')startLotDeDemoSequence();
+
    }catch(error){
     removeTyping();
     if(caseLoading)caseLoading.stop();
