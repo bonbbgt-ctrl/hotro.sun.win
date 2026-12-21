@@ -1095,10 +1095,10 @@ function startLotDeDemoSequence(){
    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoPending)return;
    // Kịch bản và thời gian chờ đều lấy từ API; không giữ nội dung hội thoại ở frontend.
    lotDeDemoTimer=setTimeout(async()=>{
-    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoPending)return;
     // Kết luận là một lượt trả lời duy nhất, không tự tách thành nhiều bong bóng chat.
     const resultText=String(scenario.result||'').trim();
-    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoPending)return;
     localMessage(resultText);
     // Chỉ mở lượt khách trả lời sau khi toàn bộ kết luận đã hiển thị xong.
     lotDeDemoPending=false;
