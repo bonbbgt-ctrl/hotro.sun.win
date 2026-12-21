@@ -441,7 +441,7 @@ async function handleAIChat(request, env, sessionId) {
     const isCustomerReference = /(?:mã\s*(?:vé|cược|tham chiếu|giao dịch)|\b[A-Z]{2,8}[A-Z0-9_-]{2,24}\b)/i.test(raw);
     if(!isCustomerReference && explicit) knownGameId=explicit[1];
     else if(!isCustomerReference && badge) knownGameId=badge[1];
-    else if((plain || lineCandidate) && /(?:id game|tên đăng nhập game|username game)/i.test(previousBot)) knownGameId=(plain||[null,lineCandidate])[1];
+    else if((plain || lineCandidate) && (/(?:id game|tên đăng nhập game|username game)/i.test(previousBot) || caseRows.slice(0,i).some(row=>row.sender==="bot" && /(?:id game|tên đăng nhập game|username game)/i.test(String(row.body||""))))) knownGameId=(plain||[null,lineCandidate])[1];
     // ID số có thể được xác nhận bằng tin nhắn bot ở vài lượt trước, rồi khách mới gửi ảnh.
     // Giữ ID đã bắt được, không để nội dung tin nhắn sau ghi đè bằng chuỗi trống.
   }
@@ -745,7 +745,7 @@ async function handleAIChat(request, env, sessionId) {
     const reply = "Dạ, em đã ghi nhận **mã vé " + cleanBetReference + "** cho khiếu nại vé cược. Anh/Chị không cần gửi lại mã này. Mã mới chỉ được ghi nhận trong cuộc trò chuyện; hiện chưa có kết nối dữ liệu vé/trả thưởng để xác nhận nguyên nhân khoản thanh toán.";
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_capture_bet_reference") : persistAndRespond(env.DB,sessionId,reply,"lot_de_capture_bet_reference");
   }
-  const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText);
+  const latestBotAskedGameLogin = /(?:id game|tên đăng nhập game|username game)/i.test(latestBotText) || orderedHistory.some(item=>item.sender==="bot" && /(?:id game|tên đăng nhập game|username game)/i.test(String(item.body||"")));
   // Chấp nhận ID kèm nhãn huy hiệu do giao diện gắn vào nội dung khách gửi.
   const rawLoginReply = String(message||"").normalize("NFKC").replace(/\*/g,"")
     // Badge có thể bị frontend ghép sát ID hoặc gửi thành phần chữ rời.
