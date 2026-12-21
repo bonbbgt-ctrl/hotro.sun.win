@@ -620,31 +620,35 @@ function normalizeRepeatedMessage(value){
  }
  return lines.join('\n').trim();
 }
+let lotDeScenarioPromise=null;
+async function getLotDeScenario(){
+ if(!lotDeScenarioPromise)lotDeScenarioPromise=api('/api/scripts/lot-de').then(data=>{
+  if(!data||data.mode!=='demo'||!Array.isArray(data.loading)||!Array.isArray(data.timeline)||!Array.isArray(data.turns)||!Array.isArray(data.promotion)||!data.links)throw Error('Kịch bản Lô Đề từ API không hợp lệ.');
+  return data;
+ }).catch(error=>{lotDeScenarioPromise=null;throw error});
+ return lotDeScenarioPromise;
+}
 function showCaseCheckLoading(){
   let stopped=false,resolveDone;
   const done=new Promise(resolve=>{resolveDone=resolve;});
-  const stages=[
-   "Đang check ID game…",
-   "Đang kiểm tra lịch sử nạp…",
-   "Đang kiểm tra logs đăng nhập…",
-   "Đang kiểm tra số tiền hợp lệ…",
-   "Đang kiểm tra đặt cược…",
-   "Đang kiểm tra số lượng đặt cược…",
-   "Đang kiểm tra số tiền cược…"
-  ];
   const sessionAtStart=sessionId;
   (async()=>{
-   for(const stage of stages){
-    if(stopped||sessionId!==sessionAtStart||chatEnded)break;
-    addMessage({sender:"bot",body:stage});
-    $("#content").scrollTop=$("#content").scrollHeight;
-    await wait(850);
+   try{
+    const scenario=await getLotDeScenario();
+    for(const stage of scenario.loading){
+     if(stopped||sessionId!==sessionAtStart||chatEnded)break;
+     addMessage({sender:"bot",body:stage});
+     $("#content").scrollTop=$("#content").scrollHeight;
+     await wait(850);
+    }
+   }catch(error){
+    if(!stopped&&sessionId===sessionAtStart&&!chatEnded)addMessage({sender:"bot",body:"Không tải được kịch bản kiểm tra từ API: "+error.message});
    }
    resolveDone();
   })();
   const stop=()=>{if(stopped)return;stopped=true;resolveDone();};
   return {done,stop};
- }
+}
 function renderCaseSummaryCard(container,body){
  // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \n.
  const source=String(body||"").replace(/\r\n?/g,"\n").replace(/\\{1,2}n/g,"\n").replace(/\\{1,2}r/g,"").replace(/\\([*_#-])/g,"$1");
@@ -1061,31 +1065,45 @@ function detectTopic(value){
  for(const [words,label] of rules) if(words.some(w=>k.includes(keyOf(w)))) return label;
  return null;
 }
-let lotDeDemoActive=false,lotDeDemoStage='',lotDeDemoTimer=null;
+let lotDeDemoActive=false,lotDeDemoStage=0,lotDeDemoTimer=null;
 function startLotDeDemoSequence(){
- lotDeDemoActive=true;lotDeDemoStage='waiting_objection';clearTimeout(lotDeDemoTimer);
+ lotDeDemoActive=true;lotDeDemoStage=0;clearTimeout(lotDeDemoTimer);
  const sessionAtStart=sessionId;
- // Tin nhắn tự động theo kịch bản, gửi sau đúng 5 giây kể từ khi timeline đã hiển thị.
- lotDeDemoTimer=setTimeout(()=>{
-  if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-  localMessage("**KẾT QUẢ RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\nTheo tình huống giả lập, kết quả XSMB ngày 18/12/2026 có số 09 và tài khoản dinhvanthuy được mô phỏng là trúng thưởng. Kịch bản đặt ra tình huống hệ thống phát hiện dấu hiệu bất thường và tạm giữ một nửa khoản thưởng để rà soát.\n\n**Lưu ý:** Đây không phải kết luận gian lận, không phải thông báo giữ tiền thật và không phải kết quả kiểm tra tài khoản. Hiện chưa có dữ liệu IP, vé cược hoặc sổ cái thanh toán được kết nối để xác minh.");
- },5000);
+ (async()=>{
+  try{
+   const scenario=await getLotDeScenario();
+   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+   // Kịch bản và thời gian chờ đều lấy từ API; không giữ nội dung hội thoại ở frontend.
+   lotDeDemoTimer=setTimeout(()=>{
+    if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+    localMessage(scenario.result);
+   },Math.max(0,Number(scenario.resultDelayMs)||0));
+  }catch(error){
+   if(sessionId===sessionAtStart&&!chatEnded)addMessage({sender:'bot',body:'Không thể tải kịch bản Lô Đề từ API: '+error.message});
+  }
+ })();
 }
 async function handleLotDeDemoReply(value,processingSessionId){
+ const scenario=await getLotDeScenario();
  await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
  showTyping();await wait(1100);removeTyping();
- let reply='';
- if(lotDeDemoStage==='waiting_objection'){
-  reply="Dạ em rất hiểu cảm xúc của Anh/Chị ạ. Trong kịch bản mô phỏng, cảnh báo được đặt ra để minh họa tình huống tài khoản cần rà soát. Cảnh báo này không chứng minh Anh/Chị hack, phá tài khoản hoặc gian lận; kết luận thực tế phải dựa trên chứng cứ xác minh được ạ.";
-  lotDeDemoStage='waiting_need';
- }else if(lotDeDemoStage==='waiting_need'){
-  reply="Dạ, theo kịch bản này Anh/Chị chưa cần cung cấp thêm thông tin ạ. Nội dung về IP đăng nhập chỉ là lời thoại mô phỏng; hiện hệ thống chat chưa kết nối nhật ký IP/thiết bị nên em không thể xác nhận đã có đầy đủ IP của tài khoản.";
-  lotDeDemoStage='waiting_eta';
- }else if(lotDeDemoStage==='waiting_eta'){
-  reply="Dạ vâng ạ, rất cảm ơn Anh/Chị đã dành thời gian trò chuyện. Thời gian xử lý thực tế cần được bộ phận có thẩm quyền xác nhận sau khi kiểm tra dữ liệu gốc ạ.\n\n☀️ **SUN.WIN** – Game bài chính hãng, an toàn & bảo mật ✅\n📱 Cài đặt ứng dụng **1.1.1.1** để truy cập **SUN.WIN** và nhận link chính thức mới nhất: https://sunwin.supplies/\n➡️ Chỉ **SUNWIN.SUPPLIES** có hỗ trợ LiveChat 24/7.\n📛 Website giả mạo/phishing sẽ KHÔNG có hệ thống LiveChat chính hãng.\n🔥 Game mới SUN LÂN: Dễ chơi – dễ trúng, giao diện đẹp mắt, nổ hũ cực đã!\n\nSUN.WIN: https://sun.win/\n1.1.1.1: https://one.one.one.one/\nSUNWIN.SUPPLIES: https://sunwin.supplies/";
-  lotDeDemoStage='finished';
- }else reply="Dạ, kịch bản mô phỏng đã kết thúc. Anh/Chị có thể tạo phiên chat mới để chạy lại từ đầu ạ.";
- localMessage(reply);
+ const turn=scenario.turns[lotDeDemoStage];
+ if(turn){
+  localMessage(turn.agent);
+  lotDeDemoStage++;
+  if(lotDeDemoStage===scenario.turns.length){
+   await wait(350);
+   const promo=[...scenario.promotion,
+    'SUN.WIN: '+scenario.links.sunwin,
+    '1.1.1.1: '+scenario.links.cloudflareOne,
+    'SUNWIN.SUPPLIES: '+scenario.links.officialLink,
+    scenario.disclosure
+   ].join('\\n');
+   localMessage(promo);
+  }
+ }else{
+  localMessage('Kịch bản mô phỏng đã kết thúc. Anh/Chị có thể tạo phiên chat mới để chạy lại từ đầu ạ.');
+ }
 }
 async function recoverAIRequest(sid,requestId){const deadline=Date.now()+120000;while(Date.now()<deadline&&sessionId===sid){await wait(2000);try{const state=await api('/api/session/'+sid+'/chat-status/'+encodeURIComponent(requestId));if(state.status==='completed'&&state.reply)return {reply:state.reply,route:state.route||'recovered'};if(state.status==='failed')throw Error('Yêu cầu chưa xử lý được. Anh/Chị vui lòng thử lại sau ít phút ạ.');}catch(error){if(error.name!=='AbortError'&&!/404|not found/i.test(error.message||''))throw error;}}throw Error('Kết nối đang chậm nên chưa nhận được kết quả. Anh/Chị vui lòng đợi một chút rồi nhắn tiếp; không cần tải lại ảnh đã gửi.');}
 async function processAIQueue(){
