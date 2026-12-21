@@ -112,6 +112,49 @@ async function ensureSchema(db) {
   return schemaReady;
 }
 
+// Kịch bản Lô Đề do chủ dự án cung cấp. Toàn bộ dữ liệu giao dịch/cảnh báo/IP
+// trong kịch bản này chỉ là nội dung DEMO, không phải dữ liệu tài khoản thực.
+const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
+  id: "lot-de-353867322-v1",
+  mode: "demo",
+  loading: [
+    "Đang check ID game...",
+    "Đang kiểm tra lịch sử nạp...",
+    "Đang kiểm tra logs đăng nhập...",
+    "Đang kiểm tra số tiền hợp lệ...",
+    "Đang kiểm tra đặt cược...",
+    "Đang kiểm tra số đặt cược...",
+    "Đang kiểm tra số tiền cược..."
+  ],
+  opening: "Dạ em chào anh/chị emm rất hiểu anh đang rất bức xúc vấn đề này, anh cho em xin ID game để em kiểm tra giúp trường hợp của anh nhé",
+  requestId: "Dạ id của em là **353867322**",
+  afterId: "Dạ vâng ạ anh chờ trong giây lát hệ thống đang kiểm tra",
+  timeline: [
+    "Ngày 18/12/2026 Vào lúc 17:10:21 Anh có tiến hành nạp số tiền là 3.000.000",
+    "Vào lúc 17:25:43 Anh tiến hành đặt cược Lô tô XSMB là 09-02 mỗi số là 50 điểm = 1.350.000 tổng cược lô tô là 2.700.000, lúc 17:27:12 Anh tiến hành đặt cược tiếp lô xiên 2 số 09-02 mỗi số 150.000 tổng cược 300.000"
+  ],
+  resultDelayMs: 5000,
+  result: "Kết quả XSMB ngày 18/12/2026 Có 09 và tài khoản của anh là dinhvanthuy có trúng thưởng, nhưng hệ thống chúng tôi phát hiện 1 số bất thường nên đã giam lại 1 nửa số tiền trúng thưởng để check lại (Tài khoản được cho là gian lận) Số tiền sẽ được trả cho anh sau khi chúng tôi điều tra mà không phát hiện gian lận (hack, phá tài khoản) chúng tôi sẽ trả lại tài khoản đúng số tiền đã giữ",
+  turns: [
+    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ em rất hiểu cảm xúc của anh ạ, nhưng hệ thống quét và báo cáo những tài khoản bị hack, phá, hoặc gian lận tương tự rất nhiều, đây không phải ngẫu nhiên mà là có lý do ạ" },
+    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ bên em đã có đầy đủ ip đăng nhập của tài khoản này nên tạm thời chưa cần ạ" },
+    { visitor: "dạ vâng thế bao giờ thì xong ạ", agent: "Dạ vâng ạ rất cám ơn anh đã dành thời gian trò chuyện ạ" }
+  ],
+  promotion: [
+    "☀️ SUN.WIN – Game bài chính hãng, an toàn & bảo mật ✅",
+    "📱 Cài đặt ứng dụng 1.1.1.1 để truy cập SUN.WIN và nhận link chính thức mới nhất: SUNWIN.SUPPLIES",
+    "➡️ Chỉ SUNWIN.SUPPLIES có hỗ trợ LiveChat 24/7",
+    "📛 Website giả mạo/phishing sẽ KHÔNG có hệ thống LiveChat chính hãng",
+    "🔥 Game mới SUN LÂN: Dễ chơi – dễ trúng, giao diện đẹp mắt, nổ hũ cực đã!"
+  ],
+  links: {
+    sunwin: "https://sun.win/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com",
+    cloudflareOne: "https://one.one.one.one/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com",
+    officialLink: "https://sunwin.supplies/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com"
+  },
+  disclosure: "KỊCH BẢN MÔ PHỎNG: các giao dịch, kết quả xử lý, cảnh báo gian lận, việc giữ tiền và thông tin IP trong nội dung này không phải dữ liệu xác minh từ hệ thống giao dịch."
+});
+
 async function settings(db) {
   const rows = await db.prepare("SELECT key,value FROM chat_settings").all();
   return Object.fromEntries((rows.results || []).map(x => [x.key, x.value]));
@@ -1148,6 +1191,9 @@ async function handleApi(request, env, url) {
     if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
     const result=await env.DB.prepare("DELETE FROM chat_texts WHERE id=?").bind(textItemMatch[1]).run();
     return result.meta?.changes ? json({ok:true}) : json({error:"Không tìm thấy nội dung."},404);
+  }
+  if (request.method === "GET" && path === "/api/scripts/lot-de") {
+    return json(LOT_DE_COMPLAINT_SCRIPT);
   }
   if (request.method === "GET" && path === "/api/config") {
     const s = await settings(env.DB);
