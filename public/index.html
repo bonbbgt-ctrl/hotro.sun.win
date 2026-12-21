@@ -659,7 +659,7 @@ function showCaseCheckLoading(){
      if(stopped||sessionId!==sessionAtStart||chatEnded)break;
      addMessage({sender:"bot",body:stage});
      $("#content").scrollTop=$("#content").scrollHeight;
-     await wait(850);
+     await wait(1100);
     }
    }catch(error){
     if(!stopped&&sessionId===sessionAtStart&&!chatEnded)addMessage({sender:"bot",body:"Không tải được kịch bản kiểm tra từ API: "+error.message});
@@ -718,7 +718,17 @@ function renderMessages(list){
 }
 function renderButtons(buttons){$('#quick').innerHTML='';buttons.forEach(([icon,label])=>addQuickButton(icon+' '+label,()=>handleQuick(label)))}
 function addQuickButton(label,action){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{restartQuickIdle();action()};$('#quick').append(b)}
-function localMessage(body,sender='bot'){addMessage({body,sender});$('#content').scrollTop=$('#content').scrollHeight;if(sender==='visitor'){restartQuickIdle();restartChatInactivity();}if(sessionId){const eventId=crypto.randomUUID();fetch('/api/session/'+sessionId+'/events',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({eventId,sender,body:String(body).slice(0,2000)})}).catch(()=>{})}}
+let localEventWriteQueue=Promise.resolve();
+function localMessage(body,sender='bot'){
+ addMessage({body,sender});
+ $('#content').scrollTop=$('#content').scrollHeight;
+ if(sender==='visitor'){restartQuickIdle();restartChatInactivity();}
+ if(sessionId){
+  const sid=sessionId,eventId=crypto.randomUUID(),payload={eventId,sender,body:String(body).slice(0,2000)};
+  // Ghi các tin nhắn theo đúng thứ tự chúng xuất hiện trên giao diện.
+  localEventWriteQueue=localEventWriteQueue.catch(()=>{}).then(()=>fetch('/api/session/'+sid+'/events',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})).catch(error=>console.warn('[SUNWIN_EVENT_WRITE]',error.message));
+ }
+}
 let quickIdleTimer=null;
 let chatInactivityTimer=null;
 let chatCloseGraceTimer=null;
@@ -1188,8 +1198,12 @@ async function processAIQueue(){
      const check=showCaseCheckLoading();
      await check.done;
      if(sessionId!==processingSessionId||chatEnded)continue;
+     // Hai phần này là hai bong bóng riêng, hiển thị và lưu lần lượt sau 7 bước kiểm tra.
      localMessage('⚠️ KỊCH BẢN MÔ PHỎNG – KHÔNG PHẢI DỮ LIỆU GIAO DỊCH THẬT.');
+     await wait(450);
+     if(sessionId!==processingSessionId||chatEnded)continue;
      localMessage('LỊCH SỬ MINH HỌA\n'+scenario.timeline.join('\n'));
+     await localEventWriteQueue;
      lotDeDemoPending=true;
      startLotDeDemoSequence();
      $('#content').scrollTop=$('#content').scrollHeight;
