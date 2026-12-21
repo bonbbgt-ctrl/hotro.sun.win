@@ -394,6 +394,10 @@ async function handleCodeChat(request, env, sessionId) {
     || message.match(/^\s*([0-9]{6,15})\s*$/);
   const knownId = allVisitorText.match(/(?:id\s*(?:game)?|mã\s*(?:game|tài khoản)|username)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
     || allVisitorText.match(/^\s*([0-9]{6,15})\s*$/m);
+  // Ticket codes are retained per session so the customer is never asked to resend one.
+  const ticketPattern = /\bSW[A-Z0-9]{6,18}\b/i;
+  const currentTicket = message.match(ticketPattern);
+  const knownTicket = allVisitorText.match(ticketPattern);
 
   let reply;
   let route = "code_rules";
@@ -402,7 +406,12 @@ async function handleCodeChat(request, env, sessionId) {
     route = "code_image_received";
   } else if (topicMode || /lô đề|lô tô|xiên|trả thưởng|thiếu tiền thưởng|khiếu nại cược/i.test(allVisitorText)) {
     route = "lot_de_code_flow";
-    if (idMatch) {
+    if (currentTicket) {
+      const ticket = currentTicket[0].toUpperCase();
+      reply = "Dạ em đã tiếp nhận mã vé cược **" + ticket + "** và lưu trong đúng cuộc trò chuyện của anh/chị. Trạng thái: **Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch**. Bộ phận hỗ trợ sẽ dùng mã vé này cùng ID game đã cung cấp để đối chiếu ạ.";
+    } else if (knownTicket) {
+      reply = "Dạ em vẫn giữ mã vé cược **" + knownTicket[0].toUpperCase() + "** cùng ID game đã cung cấp trong phiên này. Mã vé đã được tiếp nhận, anh/chị không cần gửi lại; hiện mã vé chưa được xác thực với máy chủ giao dịch ạ.";
+    } else if (idMatch) {
       reply = "Dạ em đã ghi nhận ID game " + idMatch[1] + " trong cuộc trò chuyện này. Hiện hệ thống chưa có kết nối dữ liệu vé cược, giao dịch nạp/trả thưởng hoặc nhật ký đăng nhập chính thức nên em chưa thể xác nhận lịch sử hay trạng thái giữ thưởng. Anh/chị vui lòng cung cấp mã vé cược để bộ phận hỗ trợ đối chiếu ạ.";
     } else if (knownId) {
       if (/mã vé|mã cược|vé cược/i.test(latestBot) && !/mã vé|mã cược/i.test(message)) {
