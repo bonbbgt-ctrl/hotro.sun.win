@@ -406,8 +406,8 @@ async function handleCodeChat(request, env, sessionId) {
     route = "code_image_received";
   } else if (topicMode || /lô đề|lô tô|xiên|trả thưởng|thiếu tiền thưởng|khiếu nại cược/i.test(allVisitorText)) {
     route = "lot_de_code_flow";
-    if (idMatch || /\\b\\d{6,15}\\b/.test(message)) {
-      const gameId = idMatch ? idMatch[1] : message.match(/\\b\\d{6,15}\\b/)[0];
+    if (idMatch || /\b\d{6,15}\b/.test(message)) {
+      const gameId = idMatch ? idMatch[1] : message.match(/\b\d{6,15}\b/)[0];
       reply = LOT_DE_COMPLAINT_SCRIPT.afterId;
       route = "lot_de_demo_start";
     } else if (!knownId && !knownTicket && !currentTicket) {
