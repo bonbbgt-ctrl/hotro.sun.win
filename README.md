@@ -18,6 +18,46 @@ Widget chat hỗ trợ tự động, giao diện responsive theo mẫu tham kh�
 ## Quản trị
 Mở `https://TEN-WORKER.workers.dev/admin.html`, nhập giá trị secret ADMIN_TOKEN, sau đó tải cấu hình và chỉnh tên thương hiệu, tên trợ lý, lời chào, thông báo tự động và thông báo hàng đợi.
 
+## Transaction integration API
+
+Worker này cung cấp lớp tiếp nhận sự kiện giao dịch từ hệ thống nguồn. Nó **không tự sinh dữ liệu giao dịch** và không thể đọc trực tiếp database của một nền tảng khác nếu chưa được cấp kết nối.
+
+### Cấu hình secret
+
+Tạo token riêng cho webhook, không dùng ADMIN_TOKEN:
+`npx wrangler secret put TRANSACTION_INGEST_TOKEN`
+
+Hệ thống giao dịch nguồn phải gửi:
+- `POST /api/integrations/transactions/events`
+- Header: `Authorization: Bearer <TRANSACTION_INGEST_TOKEN>`
+- JSON gồm `eventId`, `accountId`, `type`, `occurredAt`, `payload`; có thể thêm `amount`, `currency`, `status`, `reference`, `source`.
+
+Các `type` được hỗ trợ: `deposit`, `bet`, `login`, `risk`, `prize_hold`, `prize_release`, `withdrawal`.
+
+Ví dụ payload minh họa cấu trúc (không phải giao dịch thật):
+```json
+{
+  "eventId": "source-event-0001",
+  "accountId": "ACCOUNT_ID_FROM_SOURCE",
+  "type": "deposit",
+  "occurredAt": "2026-12-18T10:10:21+07:00",
+  "amount": 3000000,
+  "currency": "VND",
+  "status": "success",
+  "reference": "SOURCE_REFERENCE",
+  "source": "operator-system",
+  "payload": { "channel": "bank_transfer" }
+}
+```
+
+Tra cứu dữ liệu đã tiếp nhận (chỉ quản trị):
+`GET /api/admin/transactions/{accountId}` với `Authorization: Bearer <ADMIN_TOKEN>`.
+
+Kiểm tra trạng thái lớp tiếp nhận:
+`GET /api/integrations/transactions/health`.
+
+Webhook có chống trùng theo `eventId`, giới hạn payload 12 KB và lưu dữ liệu nguồn cùng thời điểm tiếp nhận. API tra cứu chỉ trả những bản ghi đã được webhook gửi vào; nếu chưa kết nối nguồn, kết quả sẽ rỗng. Việc xác minh IP, cảnh báo rủi ro hoặc giữ/nhả thưởng phải dựa trên sự kiện được hệ thống nguồn gửi, không suy luận từ dữ liệu khách tự nhập.
+
 ## API
 - `GET /api/config`
 - `POST /api/session` với JSON `{"name":"Tên hiển thị"}`
