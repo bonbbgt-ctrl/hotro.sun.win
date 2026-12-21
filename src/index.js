@@ -205,7 +205,7 @@ function matchesReviewIdentity(message) {
   const normalized = normalizeReviewText(message);
   let digits = String(message || "").replace(/\D/g, "");
   if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
-  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("35386732") || digits.includes("09342470620");
+  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
 }
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   const existing = await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
@@ -792,8 +792,32 @@ async function handleAIChat(request, env, sessionId) {
     const timeline = transactionLines.length
       ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
       : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
-    const reply = [
+    const isFixedDemoId = cleanLoginReply.replace(/\D/g,"") === "353867322";
+    const reply = isFixedDemoId ? [
+      "Dạ, em đã nhận ID game **353867322** ⚠ **CẢNH BÁO – HỒ SƠ MÔ PHỎNG CẦN RÀ SOÁT**. Em đang chạy kịch bản kiểm thử Lô Đề theo dữ liệu mẫu; các mốc giao dịch dưới đây không phải dữ liệu truy vấn thật.",
+      "",
+      "**ĐANG KIỂM TRA HỒ SƠ MẪU**",
+      "✓ Nhận diện ID game 353867322",
+      "✓ Rà soát lịch sử nạp (dữ liệu mô phỏng)",
+      "✓ Rà soát nhật ký đăng nhập (dữ liệu mô phỏng)",
+      "✓ Kiểm tra số tiền hợp lệ (dữ liệu mô phỏng)",
+      "✓ Đối chiếu lựa chọn cược và số điểm (dữ liệu mô phỏng)",
+      "",
+      "**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**",
+      "17:10:21 – Nạp: **3.000.000đ**.",
+      "17:25:43 – Lô tô XSMB: **09-02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000đ**.",
+      "17:27:12 – Lô xiên 2: **09-02**, tổng cược mẫu **300.000đ**.",
+      "",
+      "**KẾT QUẢ KỊCH BẢN MÔ PHỎNG**",
+      "Kết quả mẫu có số **09**. Trong kịch bản minh họa, hệ thống tạm đưa **2.475.000đ** vào diện rà soát. Đây chỉ là tình tiết giả lập để kiểm thử giao diện và hội thoại, không xác nhận có khoản tiền thực tế bị giữ hoặc tài khoản có hành vi gian lận.",
+      "",
+      "Dạ, em hiểu Anh/Chị có thể khẳng định mình chơi bình thường. Trong kịch bản mẫu, hồ sơ được chuyển bộ phận kiểm tra để rà soát dấu hiệu bất thường. Không thể kết luận hack, phá tài khoản hoặc gian lận nếu không có nhật ký và chứng cứ xác thực.",
+      "Dạ, trong kịch bản này khách chưa cần cung cấp thêm thông tin. Dữ liệu IP chỉ được nói là đã có khi hệ thống thực tế trả về bản ghi tương ứng; bản demo hiện không kết nối nhật ký IP.",
+      "",
+      "**Trạng thái:** KỊCH BẢN KIỂM THỬ – KHÔNG PHẢI KẾT QUẢ XÁC MINH THẬT."
+    ].join("\n") : [
       "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
+
       "",
       "**THÔNG TIN ĐÃ GHI NHẬN**",
       "• Tài khoản hiển thị: "+session.display_name,
@@ -822,7 +846,7 @@ async function handleAIChat(request, env, sessionId) {
       "**Trạng thái:** CẦN ĐỐI CHIẾU – CHƯA CÓ KẾT LUẬN.",
       "Các bước trên là trạng thái tiếp nhận, không phải kết quả tra cứu máy chủ. Hiện chưa có kết nối sổ cái giao dịch, vé cược gốc hoặc nhật ký đăng nhập; em không tự tạo giao dịch, số tiền, thời điểm hay kết luận vi phạm.",
       "Em đã lưu ID và dữ liệu đã cung cấp trong phiên này; Anh/Chị không cần gửi lại."
-    ].join("\\n");
+    ].join("\n");
     if (isReviewIdentity) {
       await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
         .bind(sessionId,"explicit_identity_match","needs_review").run();
@@ -970,7 +994,7 @@ async function handleAIChat(request, env, sessionId) {
     "HỎI ID GAME MỘT LẦN: Nếu chưa có ID, chỉ đặt câu hỏi xin ID trong lượt đầu tiên. Nếu đã hỏi mà khách chưa trả lời, không lặp lại câu hỏi; xác nhận các thông tin mới vẫn được lưu và chờ ID. Khi khách gửi ID, lưu vào bộ nhớ riêng session_id và không hỏi lại ở các lượt sau.",
     "CÁC BƯỚC KIỂM TRA: Sau khi nhận ID, trình bày tiến độ theo thứ tự: (1) nhận diện ID; (2) xác định vé; (3) đối chiếu ngày/giờ/đài/số/điểm; (4) kiểm tra kết quả quay công khai đúng ngày; (5) đối chiếu trả thưởng và số dư; (6) kiểm tra nhật ký IP/thiết bị/phiên đăng nhập nếu có. Chỉ ghi 'đã kiểm tra' cho bước có dữ liệu và truy vấn thực sự. Bước không có nguồn phải ghi 'Chờ dữ liệu', không giả lập thời gian chờ hoặc hiệu ứng đang quét.",
     "LỊCH SỬ GIAO DỊCH: Chỉ dựng timeline từ từng dòng hoặc trường dữ liệu khách đã nhập/ảnh OCR đã đọc trong đúng phiên, ghi rõ 'theo khách cung cấp/chưa xác minh'. Không tự tạo khoản nạp, tiền cược, giờ, số điểm, mã vé hoặc tiền trả. Nếu không có dòng chi tiết thì ghi chưa có lịch sử giao dịch để hiển thị, không bịa.",
-    "CẢNH BÁO TÀI KHOẢN: Với đúng tài khoản Dinh van thuy / ID game 35386732, chỉ gắn nhãn 'CẦN ĐỐI CHIẾU' và trạng thái 'Chờ dữ liệu'. Không gọi là gian lận/vi phạm đã xác nhận; không khẳng định tiền bị giữ, khóa tài khoản hoặc có hành vi VPN, nhiều thiết bị, automation khi không có log tương ứng. Cảnh báo không được chặn hoặc làm gián đoạn xử lý khiếu nại vé cược.",
+    "CẢNH BÁO TÀI KHOẢN: Với đúng tài khoản Dinh van thuy / ID game 353867322, chỉ gắn nhãn 'CẦN ĐỐI CHIẾU' và trạng thái 'Chờ dữ liệu'. Không gọi là gian lận/vi phạm đã xác nhận; không khẳng định tiền bị giữ, khóa tài khoản hoặc có hành vi VPN, nhiều thiết bị, automation khi không có log tương ứng. Cảnh báo không được chặn hoặc làm gián đoạn xử lý khiếu nại vé cược.",
     "NGUỒN DỮ LIỆU: Trong phiên bản hiện tại chỉ có dữ liệu kết quả xổ số tham khảo đã lưu trong D1; không có bảng vé cược, sổ cái nạp/rút, giao dịch trả thưởng hoặc nhật ký đăng nhập. Không được mô tả kết quả xổ số là bằng chứng vé thắng hoặc tiền đã/ chưa trả. Nêu rõ từng phần đã có và chưa có."
   );
   if (caseMemory?.memory_text) {
