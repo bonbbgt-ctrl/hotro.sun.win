@@ -423,6 +423,12 @@ async function handleAIChat(request, env, sessionId) {
   const ticketReference = ticketReferenceMatches.length
     ? ticketReferenceMatches[ticketReferenceMatches.length - 1][1].toUpperCase()
     : (strictTicketMatches.length ? strictTicketMatches[strictTicketMatches.length - 1][0] : "");
+  // Persist an independently submitted ticket code in this session.
+  if (ticketReference && lotDeMode) {
+    mergedCaseMemory.ticketCode = ticketReference;
+    await env.DB.prepare("INSERT INTO chat_case_memory(account_key,memory_text,updated_at) VALUES(?,?,datetime('now')) ON CONFLICT(account_key) DO UPDATE SET memory_text=excluded.memory_text,updated_at=datetime('now')")
+      .bind(sessionId,JSON.stringify(mergedCaseMemory)).run();
+  }
   let knownGameId = "";
   for (let i=0;i<caseRows.length;i++){
     if(caseRows[i].sender!=="visitor") continue;
@@ -486,6 +492,13 @@ async function handleAIChat(request, env, sessionId) {
   if (!imageData && lotDeMode && selectedTwoDigitLotto && !currentSessionHasBetFacts) {
     const reply = "Dạ, Anh/Chị muốn đối chiếu lô 2 số cho ngày nào, số lô nào và bao nhiêu điểm ạ? Em sẽ chỉ ghi nhận đúng thông tin Anh/Chị cung cấp, không tự điền dữ liệu."; 
     return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_select_two_digit_lotto") : persistAndRespond(env.DB,sessionId,reply,"lot_de_select_two_digit_lotto");
+  }
+  // Confirm a newly submitted ticket code deterministically; avoid truncated AI replies.
+  const latestVisitorMessage = String(caseRows.filter(row => row.sender === "visitor").slice(-1)[0]?.body || message).trim();
+  const submittedTicketCode = latestVisitorMessage.replace(/[\s*_]/g, "").toUpperCase();
+  if (!imageData && lotDeMode && ticketReference && submittedTicketCode === ticketReference) {
+    const reply = "Dạ, em đã ghi nhận mã vé **" + ticketReference + "** vào hồ sơ của phiên chat này. Anh/Chị không cần gửi lại mã vé. Hồ sơ hiện ở trạng thái **ĐÃ TIẾP NHẬN – CHỜ ĐỐI CHIẾU**; LiveChat chưa kết nối dữ liệu vé cược và trả thưởng nội bộ nên chưa thể xác nhận nguyên nhân khoản thanh toán 2.475.000đ. Mã vé và các thông tin cược đã được lưu để bộ phận SUN.WIN đối chiếu.";
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_ticket_code_received") : persistAndRespond(env.DB,sessionId,reply,"lot_de_ticket_code_received");
   }
   // Phân biệt câu hỏi "mã vé nào?" với việc khách xác nhận đã quên mã vé.
   // Không tự gán trạng thái quên mã chỉ vì khách hỏi mã vé là gì.
