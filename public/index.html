@@ -1123,11 +1123,8 @@ function startLotDeDemoSequence(){
  })();
 }
 function normalizeLotDePrompt(value){
- return String(value||'').normalize('NFKC').toLocaleLowerCase('vi')
-  .replace(/[\\u200B-\\u200D\\uFEFF]/g,'')
-  .replace(/[“”"']/g,'')
-  .replace(/[^\\p{L}\\p{N}]+/gu,' ')
-  .trim().replace(/\\s+/g,' ');
+ // Dùng cùng bộ chuẩn hóa tiếng Việt của bộ định tuyến chủ đề.
+ return keyOf(value);
 }
 async function handleLotDeDemoReply(value,processingSessionId){
  const scenario=await getLotDeScenario();
@@ -1261,6 +1258,13 @@ async function send(message){
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
  $('#message').value='';
  restartChatInactivity();
+ // Trong lượt kịch bản Lô Đề, mọi tin nhắn đi thẳng vào bộ so khớp prompt,
+ // không để bộ phát hiện chủ đề đưa khách về menu giữa cuộc hội thoại.
+ if(lotDeModeActive&&lotDeDemoActive){
+  queueAIReply(value,null,'lot_de');
+  return;
+ }
+
  // Một bản tường trình đủ trường không phải yêu cầu mở lại menu "Tài khoản".
  const structuredBetCase=/ngày cược\s*[:：]/i.test(value)&&/giờ cược\s*[:：]/i.test(value)&&/(?:lô|số cược)\s*[:：]/i.test(value)&&/(?:số điểm|điểm cược)\s*[:：]/i.test(value)&&/mã vé\s*[:：]/i.test(value);
  const topic=structuredBetCase?null:detectTopic(value);
