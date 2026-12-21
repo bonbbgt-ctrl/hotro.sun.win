@@ -816,10 +816,7 @@ async function handleAIChat(request, env, sessionId) {
     const timeline = transactionLines.length
       ? transactionLines.map(line=>"• "+line+" *(theo nội dung khách cung cấp; chưa xác minh sổ giao dịch)*")
       : ["• Chưa có dòng lịch sử giao dịch chi tiết do khách cung cấp trong phiên này."];
-    const isFixedDemoId = cleanLoginReply.replace(/\D/g,"") === "353867322";
-    const reply = isFixedDemoId ? [
-      "Dạ vâng ạ, em đã nhận ID game **353867322**. Anh/Chị chờ em một chút nhé. Em đang chạy các bước tiếp nhận hồ sơ trong kịch bản kiểm thử; các trạng thái hiển thị tiếp theo là mô phỏng, không phải truy vấn dữ liệu tài khoản thật."
-    ].join("\n") : [
+    const reply = [
       "Em đã nhận ID game **"+cleanLoginReply+"**"+warningBadge+" và gắn vào hồ sơ khiếu nại của phiên này.",
       "",
       "**THÔNG TIN ĐÃ GHI NHẬN**",
@@ -844,18 +841,13 @@ async function handleAIChat(request, env, sessionId) {
       "**LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP**",
       ...timeline,
       "",
-      "**CẢNH BÁO HỒ SƠ:** Tài khoản được đưa vào diện cần xác minh theo quy tắc nhận diện nội bộ; đây chưa phải kết luận vi phạm.",
-      "**Khoản tiền khách phản ánh:** 2.475.000đ. Chưa có dữ liệu giao dịch nội bộ để xác định khoản này bị giữ, bị trừ hay đã thanh toán; nguyên nhân chưa thể xác nhận.",
+      "**Khoản tiền khách phản ánh:** 2.475.000đ (theo lời khách cung cấp; chưa đối chiếu dữ liệu máy chủ).",
       "**Trạng thái:** CẦN ĐỐI CHIẾU – CHƯA CÓ KẾT LUẬN.",
       "Các bước trên là trạng thái tiếp nhận, không phải kết quả tra cứu máy chủ. Hiện chưa có kết nối sổ cái giao dịch, vé cược gốc hoặc nhật ký đăng nhập; em không tự tạo giao dịch, số tiền, thời điểm hay kết luận vi phạm.",
       "Em đã lưu ID và dữ liệu đã cung cấp trong phiên này; Anh/Chị không cần gửi lại."
     ].join("\n");
-    if (isReviewIdentity) {
-      await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
-        .bind(sessionId,"explicit_identity_match","needs_review").run();
-    }
-    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,isFixedDemoId?"lot_de_demo_start":"lot_de_case_intake_and_verification")
-      : persistAndRespond(env.DB,sessionId,reply,isFixedDemoId?"lot_de_demo_start":"lot_de_case_intake_and_verification");
+    return requestId ? completeAIRequest(env.DB,requestId,sessionId,reply,"lot_de_case_intake_and_verification")
+      : persistAndRespond(env.DB,sessionId,reply,"lot_de_case_intake_and_verification");
   }
   // Khóa trạng thái hồ sơ sau khi đã có ảnh + ID game.
   const shortAcknowledgement = /^(?:vâng(?: ạ)?|dạ(?: vâng)?(?: ạ)?|ok(?: ạ)?|đúng(?: rồi)?(?: ạ)?|ừ(?: ạ)?|được(?: ạ)?|chính xác(?: ạ)?)[.!]?$/i.test(String(message||"").normalize("NFKC").trim());
