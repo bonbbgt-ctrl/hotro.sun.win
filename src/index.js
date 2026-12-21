@@ -397,7 +397,7 @@ async function handleCodeChat(request, env, sessionId) {
   await env.DB.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?, 'visitor', ?)").bind(sessionId, visitorText).run();
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
 
-  const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 20").bind(sessionId).all();
+  const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 30").bind(sessionId).all();
   const rows = (history.results || []).reverse();
   const visitorRows = rows.filter(x => x.sender === "visitor");
   const botRows = rows.filter(x => x.sender === "bot");
