@@ -561,8 +561,8 @@ async function handleAIChat(request, env, sessionId) {
   // Kịch bản demo Lô Đề cho ID mẫu; dữ liệu bên dưới được ghi rõ là mô phỏng.
   const demoLotComplaint = lotDeMode && knownGameId === "353867322" &&
     /18[\\/.-]12[\\/.-]2026/i.test(visitorCaseText) &&
-    /(?:02\\s*[-–—/]\\s*09|09\\s*[-–—/]\\s*02)/i.test(visitorCaseText) &&
-    /(?:trả\\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
+    /(?:02\s*[-–—/]\s*09|09\s*[-–—/]\s*02)/i.test(visitorCaseText) &&
+    /(?:trả\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
   if (!imageData && demoLotComplaint) {
     const demoReply = [
       "🧾 **KẾT QUẢ KIỂM TRA – KỊCH BẢN MÔ PHỎNG**",
@@ -882,9 +882,9 @@ async function handleAIChat(request, env, sessionId) {
     // ID là lượt chat kết thúc bước thu thập định danh: kích hoạt ngay kịch bản demo,
     // không để nhánh trả lời ID chung return trước khi đến bộ xử lý demo phía dưới.
     const hasDemoComplaint = cleanLoginReply === "353867322" &&
-      /18\\/12\\/2026/i.test(visitorCaseText) &&
-      /(?:02\\s*[-–—/]\\s*09|09\\s*[-–—/]\\s*02)/i.test(visitorCaseText) &&
-      /(?:trả\\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
+      /18\/12\/2026/i.test(visitorCaseText) &&
+      /(?:02\s*[-–—/]\s*09|09\s*[-–—/]\s*02)/i.test(visitorCaseText) &&
+      /(?:trả\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
     if (hasDemoComplaint) {
       const demoReply = [
         "🧾 **ĐỐI CHIẾU HỒ SƠ – DỮ LIỆU MÔ PHỎNG**",
