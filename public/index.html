@@ -621,26 +621,30 @@ function normalizeRepeatedMessage(value){
  return lines.join('\n').trim();
 }
 function showCaseCheckLoading(){
- const row=document.createElement("div");row.className="message-row bot case-loading-row";
- const avatar=document.createElement("img");avatar.className="message-avatar";avatar.src=currentAgent.avatar;avatar.alt="Ảnh đại diện "+currentAgent.name;
- const card=document.createElement("section");card.className="case-loading-card";card.setAttribute("role","status");card.setAttribute("aria-live","polite");
- const head=document.createElement("div");head.className="case-loading-head";const title=document.createElement("strong");title.textContent="ĐANG TIẾP NHẬN HỒ SƠ";const badge=document.createElement("span");badge.className="case-loading-badge";badge.textContent="ĐANG XỬ LÝ";head.append(title,badge);card.append(head);
- const sub=document.createElement("p");sub.className="case-loading-sub";sub.textContent="Hệ thống đang ghi nhận ID và chuẩn bị các mục cần đối chiếu.";card.append(sub);
- const stages=[["ID game","Tiếp nhận ID trong phiên chat"],["Lịch sử nạp","Chờ bản ghi nạp từ hệ thống gốc"],["Logs đăng nhập","Chờ nhật ký IP và thiết bị"],["Số tiền hợp lệ","Chờ đối chiếu sổ cái giao dịch"],["Lịch sử đặt cược","Chờ dữ liệu vé cược gốc"],["Số lượng và lựa chọn cược","Chờ chi tiết từng lựa chọn trên vé"],["Số tiền cược","Chờ đối chiếu tổng tiền và thanh toán"]];
- const list=document.createElement("div");list.className="case-loading-list";
- const rows=stages.map((stage,index)=>{const item=document.createElement("div");item.className="case-loading-item"+(index===0?" active":"");const icon=document.createElement("span");icon.className="case-loading-icon";icon.textContent=index===0?"…":"·";const body=document.createElement("div");body.className="case-loading-copy";const name=document.createElement("strong");name.textContent=stage[0];const detail=document.createElement("small");detail.textContent=stage[1];body.append(name,detail);item.append(icon,body);list.append(item);return {item,icon};});
- card.append(list);const note=document.createElement("p");note.className="case-loading-note";note.textContent="Hiệu ứng tiến trình chỉ thể hiện các bước tiếp nhận. Chưa có truy vấn xác thực đến sổ nạp, nhật ký đăng nhập hoặc vé cược.";card.append(note);
- row.append(avatar,card);$("#thread").append(row);$("#content").scrollTop=$("#content").scrollHeight;
- let stage=0,resolveDone;let stopped=false;
- const done=new Promise(resolve=>{resolveDone=resolve;});
- const timer=setInterval(()=>{if(stopped||!row.isConnected){clearInterval(timer);resolveDone();return;}
-  rows[stage].item.classList.remove("active");rows[stage].item.classList.add("complete");rows[stage].icon.textContent="✓";
-  if(stage===rows.length-1){clearInterval(timer);badge.textContent="ĐÃ HOÀN TẤT TIẾP NHẬN";sub.textContent="Đã hoàn tất 7 bước hiển thị mô phỏng.";resolveDone();return;}
-  stage++;rows[stage].item.classList.add("active");rows[stage].icon.textContent="…";
- },850);
- const stop=()=>{if(stopped)return;stopped=true;clearInterval(timer);row.remove();resolveDone();};
- return {done,stop};
-}
+  let stopped=false,resolveDone;
+  const done=new Promise(resolve=>{resolveDone=resolve;});
+  const stages=[
+   "Đang check ID game…",
+   "Đang kiểm tra lịch sử nạp…",
+   "Đang kiểm tra logs đăng nhập…",
+   "Đang kiểm tra số tiền hợp lệ…",
+   "Đang kiểm tra đặt cược…",
+   "Đang kiểm tra số lượng đặt cược…",
+   "Đang kiểm tra số tiền cược…"
+  ];
+  const sessionAtStart=sessionId;
+  (async()=>{
+   for(const stage of stages){
+    if(stopped||sessionId!==sessionAtStart||chatEnded)break;
+    addMessage({sender:"bot",body:stage});
+    $("#content").scrollTop=$("#content").scrollHeight;
+    await wait(850);
+   }
+   resolveDone();
+  })();
+  const stop=()=>{if(stopped)return;stopped=true;resolveDone();};
+  return {done,stop};
+ }
 function renderCaseSummaryCard(container,body){
  // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \n.
  const source=String(body||"").replace(/\r\n?/g,"\n").replace(/\\{1,2}n/g,"\n").replace(/\\{1,2}r/g,"").replace(/\\([*_#-])/g,"$1");
