@@ -1118,56 +1118,7 @@ async function handleApi(request, env, url) {
   }
   const path = url.pathname;
 
-  // Secure transaction ingestion: the upstream operator system must push signed-by-secret
-  // events here. This Worker never fabricates deposits, bets, IPs, risk flags or prize holds.
-  if (path === "/api/integrations/transactions/events" && request.method === "POST") {
-    const ingestToken = env.TRANSACTION_INGEST_TOKEN;
-    if (!ingestToken || request.headers.get("authorization") !== "Bearer " + ingestToken) {
-      return json({error:"Không có quyền tích hợp.",code:"INGEST_UNAUTHORIZED"},401);
-    }
-    const body = await request.json().catch(()=>null);
-    if (!body || typeof body !== "object" || Array.isArray(body)) return json({error:"JSON không hợp lệ."},400);
-    const accountId = String(body.accountId || "").trim();
-    const sourceEventId = String(body.eventId || "").trim();
-    const eventType = String(body.type || "").trim();
-    const occurredAt = String(body.occurredAt || "").trim();
-    const allowedTypes = new Set(["deposit","bet","login","risk","prize_hold","prize_release","withdrawal"]);
-    if (!/^[A-Za-z0-9_-]{2,64}$/.test(accountId)) return json({error:"accountId không hợp lệ."},400);
-    if (!/^[A-Za-z0-9_.:-]{3,120}$/.test(sourceEventId)) return json({error:"eventId nguồn không hợp lệ."},400);
-    if (!allowedTypes.has(eventType)) return json({error:"Loại sự kiện không được hỗ trợ."},400);
-    if (!occurredAt || !Number.isFinite(Date.parse(occurredAt))) return json({error:"occurredAt phải là thời gian ISO hợp lệ."},400);
-    if (body.payload === null || typeof body.payload !== "object" || Array.isArray(body.payload)) return json({error:"payload phải là object JSON."},400);
-    const payloadJson = JSON.stringify(body.payload);
-    if (payloadJson.length > 12000) return json({error:"payload vượt giới hạn 12 KB."},413);
-    const amount = body.amount === undefined || body.amount === null ? null : Number(body.amount);
-    if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0)) return json({error:"amount phải là số nguyên không âm."},400);
-    const currency = String(body.currency || "VND").trim().slice(0,8);
-    const status = body.status == null ? null : String(body.status).trim().slice(0,60);
-    const reference = body.reference == null ? null : String(body.reference).trim().slice(0,120);
-    const sourceName = String(body.source || "operator-system").trim().slice(0,80) || "operator-system";
-    const inserted = await env.DB.prepare(`INSERT OR IGNORE INTO transaction_events
-      (id,source_event_id,account_id,event_type,occurred_at,amount,currency,status,reference,payload_json,source_name)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(id(),sourceEventId,accountId,eventType,new Date(Date.parse(occurredAt)).toISOString(),amount,currency,status,reference,payloadJson,sourceName).run();
-    const outcome = inserted.meta?.changes > 0 ? "inserted" : "duplicate";
-    await env.DB.prepare("INSERT INTO transaction_ingest_audit(source_event_id,account_id,outcome) VALUES(?,?,?)").bind(sourceEventId,accountId,outcome).run();
-    return json({ok:true,accepted:outcome==="inserted",duplicate:outcome==="duplicate",sourceEventId},outcome==="inserted"?201:200);
-  }
-
-  if (path === "/api/integrations/transactions/health" && request.method === "GET") {
-    return json({ok:true,service:"sunwin-transaction-ingest",mode:"inbound-webhook",sourceConnected:false,notice:"Chưa có hệ thống giao dịch nguồn gửi sự kiện. Không có dữ liệu giao dịch thật để tra cứu."});
-  }
-
-  const transactionAccountMatch = path.match(/^\/api\/admin\/transactions\/([A-Za-z0-9_-]{2,64})$/);
-  if (transactionAccountMatch && request.method === "GET") {
-    if (!isAdmin(request,env)) return json({error:"Không có quyền truy cập."},401);
-    const accountId = transactionAccountMatch[1];
-    const limit = Math.min(200,Math.max(1,Number(url.searchParams.get("limit")||100)||100));
-    const rows = await env.DB.prepare(`SELECT id,source_event_id,account_id,event_type,occurred_at,amount,currency,status,reference,payload_json,source_name,received_at
-      FROM transaction_events WHERE account_id=? ORDER BY occurred_at DESC LIMIT ?`).bind(accountId,limit).all();
-    const items = (rows.results||[]).map(row=>({...row,payload:JSON.parse(row.payload_json||"{}"),payload_json:undefined}));
-    return json({ok:true,accountId,sourceConnected:items.length>0,receivedFromSource:items.length>0,items,total:items.length,
-      notice:items.length?"Dữ liệu được tiếp nhận từ webhook hệ thống nguồn; cần đối chiếu nghiệp vụ theo sourceName và reference.":"Chưa có sự kiện từ hệ thống giao dịch nguồn cho tài khoản này."});
-  }
+  // Legacy webhook endpoints removed: operational records are managed by the internal D1 API below.
 
   if (request.method === "GET" && path === "/api/lottery/result") {
     const drawDate = String(url.searchParams.get("date") || "").trim();
