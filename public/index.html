@@ -221,27 +221,37 @@
 .quick.flow-tabs button:active{transform:none}
 @media(max-width:480px){.quick.flow-tabs{gap:20px;padding-left:3px;padding-right:3px}.quick.flow-tabs button{min-height:46px;padding:12px 3px 13px;font-size:13px}}
 \n/* Automatic ID-check detail tab shown with financial summary tables */\n.id-detail-card{width:100%;max-width:100%;min-width:0;border:1px solid #d5deea;border-radius:10px;background:#fff;padding:9px;overflow:hidden}.id-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px}.id-detail-head strong{font-size:10px;letter-spacing:.04em;color:#34445a}.id-detail-head span{font-size:8px;font-weight:800;color:#16704a;background:#eaf7ef;border-radius:20px;padding:4px 7px}.id-detail-tabs{display:flex;gap:14px;border-bottom:1px solid #e5eaf0;margin-bottom:8px}.id-detail-tabs button{position:relative;border:0;background:transparent;padding:8px 3px 9px;color:#172033;font:700 11px Arial;cursor:default}.id-detail-tabs button::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:#ed7612}\n
-.case-check-card{width:100%;max-width:520px;box-sizing:border-box;margin:2px 0;padding:14px;background:#fff;border:1px solid #e6ebf2;border-radius:16px;box-shadow:0 5px 18px rgba(15,23,42,.055);color:#182230;font-family:inherit;overflow-wrap:anywhere}
-.case-check-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;border-bottom:1px solid #edf0f4}
-.case-check-header strong{font-size:14px;letter-spacing:.01em}
-.case-check-badge{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
-.case-check-badge.pending{color:#9a5a00;background:#fff4d9}
-.case-check-intro{margin:10px 0 12px;color:#64748b;font-size:12px;line-height:1.5}
-.case-check-section{margin-top:12px;padding:11px;border:1px solid #edf0f4;border-radius:12px;background:#fbfcfe;min-width:0}
-.case-check-section h4{margin:0 0 9px;color:#64748b;font-size:10px;letter-spacing:.055em;font-weight:800}
-.case-check-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 0;border-bottom:1px solid #edf0f4;font-size:12px;line-height:1.45}
+.case-check-card{width:100%;max-width:540px;box-sizing:border-box;margin:4px 0;padding:18px;background:linear-gradient(180deg,#fff 0%,#fcfdff 100%);border:1px solid #e6eaf0;border-radius:18px;box-shadow:0 8px 26px rgba(16,24,40,.07);color:#172033;font-family:inherit;overflow:hidden;overflow-wrap:anywhere}
+.case-check-header{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:2px 0 15px;border-bottom:1px solid #edf0f4;text-align:center}
+.case-check-header strong{font-size:15px;line-height:1.35;letter-spacing:.025em;font-weight:800;color:#202939}
+.case-check-badge{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.035em;white-space:nowrap}
+.case-check-badge.pending{color:#986000;background:#fff4d6;border:1px solid #f8e5ae}
+.case-check-intro{margin:12px 2px 14px;color:#667085;font-size:12px;line-height:1.55;text-align:center}
+.case-check-section{margin-top:12px;padding:13px 14px;border:1px solid #e9edf3;border-radius:14px;background:#fff;min-width:0}
+.case-check-section h4{display:flex;align-items:center;gap:7px;margin:0 0 11px;color:#536174;font-size:10px;line-height:1.4;letter-spacing:.075em;font-weight:850}
+.case-check-section h4:before{content:"";display:block;width:3px;height:12px;border-radius:4px;background:#9aa9c0}
+.case-check-details{background:#f9fbff}
+.case-check-row{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);align-items:start;gap:12px;padding:8px 0;border-bottom:1px solid #edf1f6;font-size:12px;line-height:1.5}
+.case-check-row:first-of-type{padding-top:1px}
 .case-check-row:last-child{border-bottom:0;padding-bottom:0}
-.case-check-row span{color:#667085;flex:0 0 42%}
-.case-check-row b{font-weight:700;text-align:right;overflow-wrap:anywhere}
-.case-check-step{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-bottom:1px solid #edf0f4}
+.case-check-row span{color:#697586;min-width:0}
+.case-check-row b{min-width:0;color:#202939;font-weight:700;text-align:right;overflow-wrap:anywhere;word-break:normal}
+.case-check-step{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;gap:10px;padding:10px 0;border-bottom:1px solid #edf1f6}
+.case-check-step:first-of-type{padding-top:1px}
 .case-check-step:last-child{border-bottom:0;padding-bottom:0}
-.case-check-number{display:flex;align-items:center;justify-content:center;flex:none;width:21px;height:21px;border-radius:50%;background:#eef2ff;color:#4254a5;font-size:10px;font-weight:800}
-.case-check-step>div{min-width:0;display:flex;flex-direction:column;gap:3px}
-.case-check-step strong{font-size:11px;line-height:1.4}
-.case-check-state{font-size:11px;line-height:1.4;color:#9a6700}
-.case-check-history p{margin:0;color:#475467;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
-.case-check-note{margin:12px 2px 0;color:#7b8492;font-size:10px;line-height:1.5}
-@media(max-width:480px){.case-check-card{max-width:100%;padding:12px;border-radius:14px}.case-check-header strong{font-size:13px}.case-check-row{font-size:11px;gap:8px}.case-check-row span{flex-basis:39%}.case-check-step strong,.case-check-state{font-size:10.5px}.case-check-section{padding:9px}}
+.case-check-number{display:flex;align-items:center;justify-content:center;flex:none;width:25px;height:25px;border-radius:9px;background:#edf3ff;color:#315db7;font-size:11px;font-weight:850}
+.case-check-step>div{min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:1px}
+.case-check-step strong{font-size:12px;line-height:1.45;font-weight:750;color:#273449}
+.case-check-state{display:block;font-size:11px;line-height:1.45;color:#946000}
+.case-check-history{background:#fffaf2;border-color:#f2e8d5}
+.case-check-history h4:before{background:#d6a34a}
+.case-check-history p{position:relative;margin:0;padding:7px 0 7px 13px;color:#5c5140;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.case-check-history p+p{border-top:1px solid #f1e8d8}
+.case-check-history p:before{content:"";position:absolute;left:1px;top:14px;width:5px;height:5px;border-radius:50%;background:#d6a34a}
+.case-check-note{margin:13px 3px 0;padding:10px 11px;border-radius:10px;background:#f5f7fa;color:#778294;font-size:10px;line-height:1.6}
+@media(min-width:700px){.case-check-card{padding:20px}.case-check-section{padding:14px 16px}.case-check-row{font-size:12.5px}}
+@media(max-width:480px){.case-check-card{max-width:100%;padding:14px;border-radius:16px}.case-check-header{padding-bottom:13px}.case-check-header strong{font-size:14px}.case-check-intro{font-size:11.5px;margin:10px 1px 12px}.case-check-section{margin-top:10px;padding:11px;border-radius:12px}.case-check-row{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:8px;padding:7px 0;font-size:11px}.case-check-row b{font-size:11px}.case-check-step{grid-template-columns:24px minmax(0,1fr);gap:8px;padding:9px 0}.case-check-number{width:23px;height:23px;border-radius:8px;font-size:10px}.case-check-step strong{font-size:11px}.case-check-state{font-size:10.5px}.case-check-note{font-size:10px}}
+@media(max-width:340px){.case-check-card{padding:11px}.case-check-row{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px;font-size:10.5px}.case-check-row b{font-size:10.5px}}
 
 </style></head>
 <body><main class="widget">
