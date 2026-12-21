@@ -861,6 +861,7 @@ function handleQuick(label,skipEcho=false){
  const key=keyOf(label);
  if(key==='lo de'||key.startsWith('lo de ')||key.includes('lo de')){
   lotDeModeActive=true;withdrawalConversationActive=false;
+  $('#quickTitle')?.classList.add('hidden');
   if(!skipEcho)localMessage(label,'visitor');
   localMessage('Em '+currentAgent.name+' đang tiếp nhận hỗ trợ mục Lô Đề. Anh/Chị có thể chọn lô 2 số, lô xiên hoặc đối chiếu vé cược. Với khiếu nại trả thưởng, em sẽ ghi nhận nội dung và phân biệt rõ thông tin đã nhận với kết quả cần xác minh; không yêu cầu Anh/Chị tự cung cấp quy tắc trả thưởng.');
   showQuick([['🎯','Lô 2 số',()=>queueAIReply('Tôi cần hỗ trợ về lô 2 số.')],['🔗','Lô xiên',()=>queueAIReply('Tôi cần hỗ trợ về lô xiên.')],['🧾','Đối chiếu vé cược',()=>queueAIReply('Tôi cần đối chiếu chi tiết vé cược và số tiền hiển thị.')],['🧮','Tính điểm và tiền',()=>queueAIReply('Tôi cần tính điểm và tiền theo dữ liệu tôi cung cấp.')],['🏠','Về danh sách chủ đề',()=>{lotDeModeActive=false;showMainQuick()}]]);
