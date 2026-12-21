@@ -882,7 +882,16 @@ async function processAIQueue(){
     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
     const answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
-    await wait(humanTypingDelay(answer));
+    if(d.route==='lot_de_demo_case_353867322'){
+     const stages=['Đang kiểm tra ID game…','Đang kiểm tra lịch sử nạp…','Đang kiểm tra nhật ký đăng nhập…','Đang kiểm tra số tiền hợp lệ…','Đang kiểm tra lịch sử đặt cược…','Đang kiểm tra số lượng điểm cược…','Đang đối chiếu số tiền cược…'];
+     for(const stage of stages){
+      if(sessionId!==processingSessionId)break;
+      showTyping(stage);
+      await wait(850);
+     }
+    }else{
+     await wait(humanTypingDelay(answer));
+    }
     lotDeReviewActive=false;lotDeReviewStage=0;
     removeTyping();
     if(sessionId!==processingSessionId)break;
