@@ -554,16 +554,16 @@ function normalizeRepeatedMessage(value){
  return lines.join('\n').trim();
 }
 function renderCaseSummaryCard(container,body){
- const source=String(body||"");
+ // Chuẩn hóa newline trước khi tách section: API có thể gửi LF thật hoặc ký tự \n / \\n.
+ const source=String(body||"").replace(/\r\n?/g,"\n").replace(/\\{1,2}n/g,"\n").replace(/\\{1,2}r/g,"").replace(/\\([*_#-])/g,"$1");
  if(!/THÔNG TIN ĐÃ GHI NHẬN/i.test(source)||!/CÁC BƯỚC ĐỐI CHIẾU/i.test(source)||!/ID game/i.test(source))return false;
  const section=(name,next)=>{const re=new RegExp(name+"\\s*([\\s\\S]*?)(?="+next+"|$)","i");const m=source.match(re);return m?m[1].trim():"";};
  const info=section("THÔNG TIN ĐÃ GHI NHẬN","CÁC BƯỚC ĐỐI CHIẾU");
  const checks=section("CÁC BƯỚC ĐỐI CHIẾU","LỊCH SỬ GIAO DỊCH");
  const history=section("LỊCH SỬ GIAO DỊCH","Trạng thái\\s*:");
- const statusMatch=source.match(/Trạng thái\\s*:\\s*([^\\n]+)/i);
  const clean=line=>line.replace(/^\s*[-•]\s*/,"").replace(/\*\*/g,"").trim();
- const items=info.split(/\r?\n/).map(clean).filter(Boolean);
- const steps=checks.split(/\r?\n/).map(clean).filter(Boolean);
+ const items=info.split("\n").map(clean).filter(Boolean);
+ const steps=checks.split("\n").map(clean).filter(Boolean);
  const root=document.createElement("section");root.className="case-check-card";
  const header=document.createElement("div");header.className="case-check-header";
  const heading=document.createElement("strong");heading.textContent="KẾT QUẢ KIỂM TRA";
@@ -572,11 +572,11 @@ function renderCaseSummaryCard(container,body){
  const intro=document.createElement("p");intro.className="case-check-intro";intro.textContent="Thông tin khiếu nại đã được tiếp nhận trong phiên chat.";root.append(intro);
  const makeSection=(title,cls)=>{const box=document.createElement("div");box.className="case-check-section "+(cls||"");const h=document.createElement("h4");h.textContent=title;box.append(h);root.append(box);return box;};
  const details=makeSection("THÔNG TIN ĐÃ GHI NHẬN","case-check-details");
- items.forEach(item=>{const pos=item.indexOf(":");const row=document.createElement("div");row.className="case-check-row";const label=document.createElement("span");label.textContent=pos>=0?item.slice(0,pos).trim():item;const value=document.createElement("b");value.textContent=pos>=0?item.slice(pos+1).trim():"";row.append(label,value);details.append(row);});
+ items.forEach(item=>{const pos=item.indexOf(":");if(pos<0)return;const row=document.createElement("div");row.className="case-check-row";const label=document.createElement("span");label.textContent=item.slice(0,pos).trim();const value=document.createElement("b");value.textContent=item.slice(pos+1).trim();row.append(label,value);details.append(row);});
  const verify=makeSection("CÁC BƯỚC ĐỐI CHIẾU","case-check-steps");
- steps.forEach(step=>{const match=step.match(/^(\d+)\.\s*(.*?)\s*:\s*(.*)$/);const row=document.createElement("div");row.className="case-check-step";const num=document.createElement("span");num.className="case-check-number";num.textContent=match?match[1]:"•";const text=document.createElement("div");const name=document.createElement("strong");name.textContent=match?match[2]:step;const state=document.createElement("span");state.className="case-check-state";state.textContent=match?match[3]:"";text.append(name,state);row.append(num,text);verify.append(row);});
- if(history){const hist=makeSection("LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP","case-check-history");const p=document.createElement("p");p.textContent=history.replace(/\*\*/g,"").replace(/\n+/g," ").trim();hist.append(p);}
- const note=source.match(/Các bước trên là trạng thái tiếp nhận[\s\S]*$/i);if(note){const disclaimer=document.createElement("p");disclaimer.className="case-check-note";disclaimer.textContent=note[0].replace(/\\n/g," ").replace(/\n+/g," ").trim();root.append(disclaimer);}
+ steps.forEach(step=>{const match=step.match(/^(\d+)\.\s*(.*?)\s*:\s*(.*)$/);if(!match)return;const row=document.createElement("div");row.className="case-check-step";const num=document.createElement("span");num.className="case-check-number";num.textContent=match[1];const content=document.createElement("div");const name=document.createElement("strong");name.textContent=match[2];const state=document.createElement("span");state.className="case-check-state";state.textContent=match[3];content.append(name,state);row.append(num,content);verify.append(row);});
+ if(history){const hist=makeSection("LỊCH SỬ GIAO DỊCH KHÁCH CUNG CẤP","case-check-history");history.split("\n").map(clean).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line.replace(/\*\*/g,"");hist.append(p);});}
+ const note=source.match(/Các bước trên là trạng thái tiếp nhận[\s\S]*$/i);if(note){const disclaimer=document.createElement("p");disclaimer.className="case-check-note";disclaimer.textContent=note[0].replace(/\\{1,2}n/g," ").replace(/\n+/g," ").trim();root.append(disclaimer);}
  container.append(root);return true;
 }
 function addMessage(m){const bodyText=normalizeRepeatedMessage(m.body);const previous=$('#thread').lastElementChild;const previousMessage=previous?.querySelector('.message');if(previousMessage&&previousMessage.classList.contains(m.sender==='visitor'?'user':'bot')&&previousMessage.dataset.messageBody===bodyText&&Date.now()-Number(previousMessage.dataset.messageAt||0)<120000)return previous;const row=document.createElement('div');row.className='message-row '+(m.sender==='visitor'?'user':'bot');const el=document.createElement('div');el.className='message '+(m.sender==='visitor'?'user':'bot');const body=bodyText;el.dataset.messageBody=body;el.dataset.messageAt=String(Date.now());if(m.sender==='bot'&&renderCaseSummaryCard(el,body)){}else if(m.sender==='bot'&&/LỊCH SỬ CƯỢC/i.test(body)&&renderBetHistory(body,el)){}else if(m.sender==='bot'&&renderXsmbResultMessage(body,el)){}else if(m.sender==='bot'&&renderChatFinancialTable(body,el)){}else{appendSafeChatText(el,body);if(m.sender==='bot')renderBetVerificationCard(el,body)}if(m.sender==='visitor'){const receipt=document.createElement('small');receipt.className='message-receipt';receipt.textContent=m.receipt||'Đã gửi';el.append(receipt);row.append(el);row._receipt=receipt}else{const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;row.append(avatar,el)}$('#thread').append(row);return row}
