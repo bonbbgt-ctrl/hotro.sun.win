@@ -879,6 +879,36 @@ async function handleAIChat(request, env, sessionId) {
     const normalizedLogin = normalizeReviewText(cleanLoginReply);
     const isReviewIdentity = /(^| )dinh van thuy($| )/.test(" " + normalizedLogin + " ") || cleanLoginReply.replace(/\D/g,"") === "353867322";
     const warningBadge = isReviewIdentity ? " **⚠ CẦN ĐỐI CHIẾU**" : "";
+    // ID là lượt chat kết thúc bước thu thập định danh: kích hoạt ngay kịch bản demo,
+    // không để nhánh trả lời ID chung return trước khi đến bộ xử lý demo phía dưới.
+    const hasDemoComplaint = cleanLoginReply === "353867322" &&
+      /18\\/12\\/2026/i.test(visitorCaseText) &&
+      /(?:02\\s*[-–—/]\\s*09|09\\s*[-–—/]\\s*02)/i.test(visitorCaseText) &&
+      /(?:trả\\s*thưởng|2[.,]?475[.,]?000)/i.test(visitorCaseText);
+    if (hasDemoComplaint) {
+      const demoReply = [
+        "🧾 **ĐỐI CHIẾU HỒ SƠ – DỮ LIỆU MÔ PHỎNG**",
+        "",
+        "Dạ, em đã nhận ID game **353867322**. Các giao dịch dưới đây là dữ liệu mẫu để kiểm thử giao diện, không phải dữ liệu thật lấy từ tài khoản.",
+        "",
+        "**Ngày 18/12/2026**",
+        "• 17:10:21 – Nạp tiền: **3.000.000 VNĐ**",
+        "• 17:25:43 – Lô tô XSMB: **09 – 02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000 VNĐ**",
+        "• 17:27:12 – Xiên 2: **09 – 02**, tổng cược mẫu **300.000 VNĐ**",
+        "",
+        "**Khoản khách phản ánh:** đã nhận **2.475.000 VNĐ**.",
+        "Trạng thái: **CẦN ĐỐI CHIẾU**. Hiện chưa có dữ liệu vé gốc, sổ cái trả thưởng hoặc nhật ký đăng nhập để xác nhận khoản tiền bị giữ hay nguyên nhân.",
+        "",
+        "Dạ, em đã lưu thông tin anh vừa cung cấp trong phiên chat. Anh không cần gửi lại ID, ngày cược hoặc cặp số ạ."
+      ].join("\\n");
+      if (isReviewIdentity) {
+        await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
+          .bind(sessionId,"dinh-van-thuy-0934270620","needs_review").run();
+      }
+      return requestId
+        ? completeAIRequest(env.DB,requestId,sessionId,demoReply,"lot_de_demo_case_353867322")
+        : persistAndRespond(env.DB,sessionId,demoReply,"lot_de_demo_case_353867322");
+    }
     const knownNumber = visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{1,2})\b/i)?.[1] || "";
     const knownPoints = visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i)?.[1] || "";
     const knownTicket = ticketReference ? " và mã vé **"+ticketReference+"**" : "";
