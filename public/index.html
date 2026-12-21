@@ -1059,38 +1059,30 @@ function detectTopic(value){
 }
 let lotDeDemoActive=false,lotDeDemoStage='',lotDeDemoTimer=null;
 function startLotDeDemoSequence(){
- lotDeDemoActive=true;lotDeDemoStage='waiting_auto';clearTimeout(lotDeDemoTimer);
+ lotDeDemoActive=true;lotDeDemoStage='waiting_objection';clearTimeout(lotDeDemoTimer);
  const sessionAtStart=sessionId;
+ // Tin nhắn tự động theo kịch bản, gửi sau đúng 5 giây kể từ khi timeline đã hiển thị.
  lotDeDemoTimer=setTimeout(()=>{
   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-   localMessage("**ĐÃ TIẾP NHẬN THÔNG TIN**\nID game đã được ghi nhận trong cuộc trò chuyện. Hiện chưa có kết nối tới dữ liệu giao dịch/vé cược gốc nên chưa thể xác nhận lịch sử nạp, cược, kết quả hoặc khoản trả thưởng. Vui lòng cung cấp mã vé cược hoặc ảnh chi tiết vé để bổ sung hồ sơ.");
-  lotDeDemoStage='waiting_warning';
-  lotDeDemoTimer=setTimeout(()=>{
-   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
-    // Không tạo cảnh báo, giao dịch hay kết luận giả lập cho hồ sơ khách hàng.
-   lotDeDemoStage='waiting_objection';
-  },5000);
- },0);
+  localMessage("**KẾT QUẢ RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\nTheo tình huống giả lập, kết quả XSMB ngày 18/12/2026 có số 09 và tài khoản dinhvanthuy được mô phỏng là trúng thưởng. Kịch bản đặt ra tình huống hệ thống phát hiện dấu hiệu bất thường và tạm giữ một nửa khoản thưởng để rà soát.\n\n**Lưu ý:** Đây không phải kết luận gian lận, không phải thông báo giữ tiền thật và không phải kết quả kiểm tra tài khoản. Hiện chưa có dữ liệu IP, vé cược hoặc sổ cái thanh toán được kết nối để xác minh.");
+ },5000);
 }
 async function handleLotDeDemoReply(value,processingSessionId){
  await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
  showTyping();await wait(1100);removeTyping();
  let reply='';
- if(lotDeDemoStage==='waiting_auto'||lotDeDemoStage==='waiting_warning'){
-  reply='Dạ, em đang hoàn tất bước tiếp nhận hồ sơ. Anh/Chị chờ em một chút ạ.';
- }else if(lotDeDemoStage==='waiting_objection'){
-  reply="Dạ, em hiểu cảm giác của Anh/Chị ạ. Trong kịch bản mô phỏng, hệ thống đưa hồ sơ vào diện cần rà soát vì có cảnh báo giả lập. Tuy nhiên, chỉ cảnh báo tự động không đủ để kết luận Anh/Chị hack, phá tài khoản hay gian lận. Kết luận thực tế phải dựa trên chứng cứ và dữ liệu xác minh được ạ.";
+ if(lotDeDemoStage==='waiting_objection'){
+  reply="Dạ em rất hiểu cảm xúc của Anh/Chị ạ. Trong kịch bản mô phỏng, cảnh báo được đặt ra để minh họa tình huống tài khoản cần rà soát. Cảnh báo này không chứng minh Anh/Chị hack, phá tài khoản hoặc gian lận; kết luận thực tế phải dựa trên chứng cứ xác minh được ạ.";
   lotDeDemoStage='waiting_need';
  }else if(lotDeDemoStage==='waiting_need'){
-  reply="Dạ, theo kịch bản mẫu, hiện Anh/Chị chưa cần cung cấp thêm thông tin vì ID và nội dung khiếu nại đã được ghi nhận. Riêng nhật ký IP/đăng nhập chỉ có thể xác nhận khi hệ thống thực tế cung cấp bản ghi; bản demo này không truy cập được dữ liệu đó ạ.";
+  reply="Dạ, theo kịch bản này Anh/Chị chưa cần cung cấp thêm thông tin ạ. Nội dung về IP đăng nhập chỉ là lời thoại mô phỏng; hiện hệ thống chat chưa kết nối nhật ký IP/thiết bị nên em không thể xác nhận đã có đầy đủ IP của tài khoản.";
   lotDeDemoStage='waiting_eta';
  }else if(lotDeDemoStage==='waiting_eta'){
-  reply="Dạ vâng ạ, em rất cảm ơn Anh/Chị đã dành thời gian trò chuyện. Đây là kịch bản mô phỏng; mọi kết luận và thời hạn xử lý thực tế cần căn cứ dữ liệu gốc và thông báo từ bộ phận có thẩm quyền ạ.\n\n☀️ **SUN.WIN** – Kênh hỗ trợ trực tuyến.\n📱 Ứng dụng kết nối: https://one.one.one.one/\n➡️ Trang SUN.WIN: https://sun.win/\n📛 Anh/Chị vui lòng kiểm tra kỹ tên miền trước khi đăng nhập; không chia sẻ mật khẩu hoặc OTP.\n🔥 Cảm ơn Anh/Chị đã liên hệ.";
+  reply="Dạ vâng ạ, rất cảm ơn Anh/Chị đã dành thời gian trò chuyện. Thời gian xử lý thực tế cần được bộ phận có thẩm quyền xác nhận sau khi kiểm tra dữ liệu gốc ạ.\n\n☀️ **SUN.WIN** – Game bài chính hãng, an toàn & bảo mật ✅\n📱 Cài đặt ứng dụng **1.1.1.1** để truy cập **SUN.WIN** và nhận link chính thức mới nhất: https://sunwin.supplies/\n➡️ Chỉ **SUNWIN.SUPPLIES** có hỗ trợ LiveChat 24/7.\n📛 Website giả mạo/phishing sẽ KHÔNG có hệ thống LiveChat chính hãng.\n🔥 Game mới SUN LÂN: Dễ chơi – dễ trúng, giao diện đẹp mắt, nổ hũ cực đã!\n\nSUN.WIN: https://sun.win/\n1.1.1.1: https://one.one.one.one/\nSUNWIN.SUPPLIES: https://sunwin.supplies/";
   lotDeDemoStage='finished';
- }else reply="Dạ, kịch bản kiểm thử đã kết thúc. Nếu Anh/Chị cần thử lại, vui lòng tạo phiên chat mới.";
+ }else reply="Dạ, kịch bản mô phỏng đã kết thúc. Anh/Chị có thể tạo phiên chat mới để chạy lại từ đầu ạ.";
  localMessage(reply);
 }
-
 async function recoverAIRequest(sid,requestId){const deadline=Date.now()+120000;while(Date.now()<deadline&&sessionId===sid){await wait(2000);try{const state=await api('/api/session/'+sid+'/chat-status/'+encodeURIComponent(requestId));if(state.status==='completed'&&state.reply)return {reply:state.reply,route:state.route||'recovered'};if(state.status==='failed')throw Error('Yêu cầu chưa xử lý được. Anh/Chị vui lòng thử lại sau ít phút ạ.');}catch(error){if(error.name!=='AbortError'&&!/404|not found/i.test(error.message||''))throw error;}}throw Error('Kết nối đang chậm nên chưa nhận được kết quả. Anh/Chị vui lòng đợi một chút rồi nhắn tiếp; không cần tải lại ảnh đã gửi.');}
 async function processAIQueue(){
  if(aiReplyBusy||!sessionId)return;
