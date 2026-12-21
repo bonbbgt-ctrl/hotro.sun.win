@@ -1043,7 +1043,38 @@ function detectTopic(value){
  for(const [words,label] of rules) if(words.some(w=>k.includes(keyOf(w)))) return label;
  return null;
 }
-let aiReplyQueue=[],aiReplyBusy=false;
+let lotDeDemoActive=false,lotDeDemoStage='',lotDeDemoTimer=null;
+function startLotDeDemoSequence(){
+ lotDeDemoActive=true;lotDeDemoStage='waiting_objection';clearTimeout(lotDeDemoTimer);
+ const sessionAtStart=sessionId;
+ lotDeDemoTimer=setTimeout(()=>{
+  if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+  localMessage("**LỊCH SỬ GIAO DỊCH MẪU – 18/12/2026**\\n17:10:21 – Nạp **3.000.000đ**.\\n17:25:43 – Lô tô XSMB **09-02**, mỗi số 50 điểm; tổng cược mẫu **2.700.000đ**.\\n17:27:12 – Lô xiên 2 **09-02**, tổng cược mẫu **300.000đ**.\\n\\n*(Dữ liệu giả lập phục vụ kiểm thử, chưa được xác minh từ hệ thống giao dịch.)*");
+  lotDeDemoStage='waiting_warning';
+  lotDeDemoTimer=setTimeout(()=>{
+   if(sessionId!==sessionAtStart||chatEnded||!lotDeDemoActive)return;
+   localMessage("⚠ **THÔNG BÁO RÀ SOÁT – KỊCH BẢN MÔ PHỎNG**\\nTrong tình huống minh họa, kết quả mẫu có số **09** và hồ sơ được đưa vào diện rà soát khoản **2.475.000đ** do phát hiện dấu hiệu bất thường giả lập. Đây không phải kết luận tài khoản gian lận, cũng không xác nhận tiền thật đang bị giữ. Việc xử lý thực tế phải do bộ phận có thẩm quyền kiểm tra dữ liệu gốc.");
+   lotDeDemoStage='waiting_objection';
+  },5000);
+ },2500);
+}
+async function handleLotDeDemoReply(value,processingSessionId){
+ await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
+ showTyping();await wait(1100);removeTyping();
+ let reply='';
+ if(lotDeDemoStage==='waiting_objection'){
+  reply="Dạ, em hiểu cảm giác của Anh/Chị ạ. Trong kịch bản mô phỏng, hệ thống đưa hồ sơ vào diện cần rà soát vì có cảnh báo giả lập. Tuy nhiên, chỉ cảnh báo tự động không đủ để kết luận Anh/Chị hack, phá tài khoản hay gian lận. Kết luận thực tế phải dựa trên chứng cứ và dữ liệu xác minh được ạ.";
+  lotDeDemoStage='waiting_need';
+ }else if(lotDeDemoStage==='waiting_need'){
+  reply="Dạ, theo kịch bản mẫu, hiện Anh/Chị chưa cần cung cấp thêm thông tin vì ID và nội dung khiếu nại đã được ghi nhận. Riêng nhật ký IP/đăng nhập chỉ có thể xác nhận khi hệ thống thực tế cung cấp bản ghi; bản demo này không truy cập được dữ liệu đó ạ.";
+  lotDeDemoStage='waiting_eta';
+ }else if(lotDeDemoStage==='waiting_eta'){
+  reply="Dạ, em rất cảm ơn Anh/Chị đã dành thời gian trao đổi. Thời hạn xử lý thực tế cần do bộ phận phụ trách thông báo sau khi tiếp nhận và kiểm tra hồ sơ. Kịch bản mô phỏng xin kết thúc tại đây ạ.";
+  lotDeDemoStage='finished';
+ }else reply="Dạ, kịch bản kiểm thử đã kết thúc. Nếu Anh/Chị cần thử lại, vui lòng tạo phiên chat mới.";
+ localMessage(reply);
+}
+
 async function recoverAIRequest(sid,requestId){const deadline=Date.now()+120000;while(Date.now()<deadline&&sessionId===sid){await wait(2000);try{const state=await api('/api/session/'+sid+'/chat-status/'+encodeURIComponent(requestId));if(state.status==='completed'&&state.reply)return {reply:state.reply,route:state.route||'recovered'};if(state.status==='failed')throw Error('Yêu cầu chưa xử lý được. Anh/Chị vui lòng thử lại sau ít phút ạ.');}catch(error){if(error.name!=='AbortError'&&!/404|not found/i.test(error.message||''))throw error;}}throw Error('Kết nối đang chậm nên chưa nhận được kết quả. Anh/Chị vui lòng đợi một chút rồi nhắn tiếp; không cần tải lại ảnh đã gửi.');}
 async function processAIQueue(){
  if(aiReplyBusy||!sessionId)return;
@@ -1053,6 +1084,12 @@ async function processAIQueue(){
   while(aiReplyQueue.length&&sessionId===processingSessionId){
    const queued=aiReplyQueue.shift();
    const value=queued.text;
+   if(lotDeDemoActive){
+    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
+    try{await handleLotDeDemoReply(value,processingSessionId);if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}}catch(error){removeTyping();addMessage({sender:'bot',body:error.message||'Không thể tiếp tục kịch bản kiểm thử.'});}
+    $('#content').scrollTop=$('#content').scrollHeight;
+    continue;
+   }
     const loginAnswer=/^(?:(?:là|la|id game là|tên đăng nhập là|username là)\\s*)?[a-z0-9_.-]{3,40}[.!?]?$/i.test(String(value||'').trim());
     if(lotDeModeActive&&loginAnswer){lotDeReviewActive=true;lotDeReviewStage=0;}
    const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
@@ -1076,6 +1113,7 @@ async function processAIQueue(){
     if(stopCaseLoading)stopCaseLoading();
     if(sessionId!==processingSessionId)break;
     addMessage({sender:'bot',body:answer});
+    if(d.route==='lot_de_demo_start')startLotDeDemoSequence();
    }catch(error){
     removeTyping();
     if(stopCaseLoading)stopCaseLoading();
