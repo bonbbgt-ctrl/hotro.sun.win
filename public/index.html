@@ -1271,23 +1271,11 @@ async function processAIQueue(){
     if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}
     $('#content').scrollTop=$('#content').scrollHeight;
     let answer='';
-    let lotDeScenarioForReply=null;
-    {
-     // Không chạy kịch bản demo/đối chiếu giả lập ở frontend; chỉ hiển thị nội dung API trả về.
-     const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
-     answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
-    }
-    /* legacy demo branch removed */
-    if(false){
-     const rawReply='';
-     answer=rawReply;
-    }
-    /* end legacy demo branch */
-    if(false){
-     const rawReply='';
-     answer=rawReply;
-    }
-    
+    // Chỉ hiển thị phản hồi do API trả về; không tự phát timeline hoặc dữ liệu cược demo.
+    const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
+    answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
+    if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
+
     if(caseLoading)await caseLoading.done;
     await wait(humanTypingDelay(answer));
     lotDeReviewActive=false;lotDeReviewStage=0;
