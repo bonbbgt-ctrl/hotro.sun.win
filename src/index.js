@@ -363,8 +363,9 @@ async function handleCodeChat(request, env, sessionId) {
   const idReply = idPromptIndex >= 0
     ? rows.slice(idPromptIndex + 1).find(row => row.sender === "visitor" && /^\s*[a-z0-9_.-]{4,40}\s*$/i.test(String(row.body || "")))
     : null;
-  const knownId = allVisitorText.match(/(?:id\s*(?:game|tài khoản)?|mã\s*(?:game|tài khoản)|username|tên đăng nhập)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
+  const knownIdRaw = allVisitorText.match(/(?:id\s*(?:game|tài khoản)?|mã\s*(?:game|tài khoản)|username|tên đăng nhập)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
     || (idReply ? String(idReply.body).trim().match(/^([a-z0-9_.-]{4,40})$/i) : null);
+  const knownId = knownIdRaw ? [knownIdRaw[0], String(knownIdRaw[1] || "").replace(/[.,!?]+$/, "")] : null;
   const ticketPattern = /\b(?:SW[A-Z0-9]{6,18}|[A-Z]{2,5}[-_][A-Z0-9]{5,20})\b/i;
   const currentTicket = message.match(ticketPattern);
   const ticketPromptIndex = rows.findIndex(row => row.sender === "bot" && /mã vé|mã cược/i.test(String(row.body || "")));
@@ -377,6 +378,8 @@ async function handleCodeChat(request, env, sessionId) {
   const numbersReply = numbersPromptIndex >= 0
     ? rows.slice(numbersPromptIndex + 1).filter(row => row.sender === "visitor").map(row => String(row.body || "")).join(" ")
     : "";
+  const numbersCaptured = numbersReply.match(/\\b\\d{2}\\b/g) || [];
+  const numbersLabel = numbersCaptured.slice(0, 2).join(" và ");
   const numbersKnown = /\b\d{2}\b/.test(numbersReply) || /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(allVisitorText) || /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(allVisitorText);
   const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
   const amountKnown = /(?:nhận|trả thưởng|thưởng|thiếu|chênh lệch|nạp)\D{0,30}\d[\d.,]*/i.test(compact);
@@ -468,7 +471,7 @@ async function handleCodeChat(request, env, sessionId) {
       reply = "Dạ, em đã ghi nhận. Anh/chị nhớ mình đã đặt những con số nào trong lượt này không ạ?";
       route = "lot_de_ask_numbers";
     } else if (!stakeKnown) {
-      reply = "Dạ, em đã ghi nhận hai số anh/chị cung cấp. Anh/chị cho em hỏi mỗi số mình đặt bao nhiêu điểm ạ?";
+      reply = "Dạ, em đã ghi nhận hai số " + (numbersLabel || "anh/chị cung cấp") + ". Anh/chị cho em hỏi mỗi số mình đặt bao nhiêu điểm ạ?";
       route = "lot_de_ask_stake";
     } else if (!saysHasTicket && !saysNoTicket) {
       reply = "Dạ, em đã ghi nhận mức cược. Anh/chị còn lưu mã vé hoặc ảnh lịch sử đặt cược không ạ? Em cần đối chiếu đúng vé trước khi xác định khoản trả thưởng.";
