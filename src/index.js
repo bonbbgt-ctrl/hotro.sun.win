@@ -17,7 +17,6 @@ async function ensureSchema(db) {
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_agent_messages (id INTEGER PRIMARY KEY AUTOINCREMENT,session_id TEXT NOT NULL,agent_name TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')),FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_attachments (id INTEGER PRIMARY KEY AUTOINCREMENT,session_id TEXT NOT NULL,file_name TEXT NOT NULL,mime_type TEXT NOT NULL,data_url TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')),FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_chat_human_queue_state ON chat_human_queue(state,lucky DESC,created_at ASC)").run();
-      await db.prepare(`CREATE TABLE IF NOT EXISTS chat_ai_requests (request_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'processing', reply TEXT, route TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_event_keys (event_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY(session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE)`).run();
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_messages (
         id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL,
@@ -181,26 +180,6 @@ async function messages(db, sessionId) {
   return output;
 }
 
-function chatDiagnosticText(value) {
-  const text = String(value || "");
-  const compact = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, "").toLowerCase();
-  const half = compact.length / 2;
-  const repeatedHalf = compact.length >= 24 && Number.isInteger(half) && compact.slice(0, half) === compact.slice(half);
-  const lines = text.replace(/\r/g, "").split("\n").map(line => line.trim()).filter(Boolean);
-  const repeatedAdjacentLines = lines.some((line, index) => index > 0 &&
-    line.normalize("NFKC").replace(/\s+/g, "").toLowerCase() ===
-    lines[index - 1].normalize("NFKC").replace(/\s+/g, "").toLowerCase());
-  return {
-    chars: text.length,
-    compactChars: compact.length,
-    lines: lines.length,
-    repeatedHalf,
-    repeatedAdjacentLines
-  };
-}
-function chatDiagnostic(stage, details) {
-  console.log("[SUNWIN_CHAT_DIAG]", JSON.stringify({ stage, at: new Date().toISOString(), ...details }));
-}
 function normalizeRepeatedReply(value) {
   const key = input => String(input || "").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, "").toLowerCase();
   const cleanUnit = input => {
@@ -251,72 +230,6 @@ function normalizeRepeatedReply(value) {
   }
   return lines.join("\n").trim();
 }
-function normalizeReviewText(value) {
-  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
-}
-async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
-  const existing = await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
-  if (matchCandidate && !existing) {
-    await env.DB.prepare("INSERT OR IGNORE INTO chat_review_flags(session_id,rule_key,status) VALUES(?,?,?)")
-      .bind(sessionId, "explicit_identity_match", "needs_review").run();
-  }
-  const flag = existing || await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
-  if (!flag) return null;
-  const normalized = normalizeReviewText(message);
-  const relevant = /(ra soat|xac minh|gian lan|vi pham|can doi chieu|canh bao|tiep theo|xu ly sao|ket qua|ma ve|ma cuoc)/.test(normalized);
-  if (!matchCandidate && !relevant) return null;
-  const reply = "Em đã ghi nhận yêu cầu đối chiếu cho tài khoản đang trao đổi. Trạng thái hiện tại là **CẦN ĐỐI CHIẾU – CHỜ DỮ LIỆU**; đây không phải kết luận vi phạm. Các thông tin như IP, VPN/Proxy, thiết bị, phần mềm bên thứ ba, nhật ký đăng nhập và giao dịch chỉ được đánh giá khi có bản ghi hệ thống gắn đúng tài khoản. Em vẫn tiếp tục hỗ trợ nội dung vé cược trong phiên này; Anh/Chị không cần gửi lại dữ liệu đã cung cấp.";
-  return requestId
-    ? completeAIRequest(env.DB, requestId, sessionId, reply, "identity_review_pending_data")
-    : persistAndRespond(env.DB, sessionId, reply, "identity_review_pending_data");
-}
-
-async function completeAIRequest(db, requestId, sessionId, rawReply, route = null) {
-  const beforeD1 = String(rawReply || "");
-  const reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
-  // The caller has already atomically claimed requestId with INSERT OR IGNORE.
-  // Avoid another SELECT on every message; duplicate requests are handled before
-  // reaching this function.
-  const inserted = await db.prepare(
-    "INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=? AND created_at>=datetime('now','-15 seconds'))"
-  ).bind(sessionId, reply, sessionId, reply).run();
-  await db.prepare(
-    "UPDATE chat_ai_requests SET status='completed',reply=?,route=?,updated_at=datetime('now') WHERE request_id=? AND session_id=?"
-  ).bind(reply, route, requestId, sessionId).run();
-  await db.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
-  const apiPayload = route ? { reply, route } : { reply };
-  chatDiagnostic("d1_and_api_response", {
-    requestId, sessionId, route: route || "code_rules",
-    beforeD1: chatDiagnosticText(beforeD1),
-    d1Body: chatDiagnosticText(reply),
-    d1InsertChanges: inserted?.meta?.changes ?? null,
-    d1InsertedMessageId: inserted?.meta?.last_row_id ?? null,
-    apiReply: chatDiagnosticText(apiPayload.reply),
-    apiReplyMatchesD1: apiPayload.reply === reply
-  });
-  return json(apiPayload);
-}
-
-// Centralize direct replies: normalize once, persist that exact value, return it to the API.
-async function persistAndRespond(db, sessionId, rawReply, route = null) {
-  const beforeD1 = String(rawReply || "");
-  const reply = normalizeRepeatedReply(beforeD1).slice(0, 1800);
-  await db.batch([
-    db.prepare("INSERT INTO chat_messages(session_id,sender,body) SELECT ?, 'bot', ? WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE session_id=? AND sender='bot' AND body=? AND created_at>=datetime('now','-15 seconds'))").bind(sessionId, reply, sessionId, reply),
-    db.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId)
-  ]);
-  const payload = route ? { reply, route } : { reply };
-  chatDiagnostic("d1_and_api_response", {
-    sessionId, route: route || "direct_reply",
-    beforeD1: chatDiagnosticText(beforeD1),
-    d1Body: chatDiagnosticText(reply),
-    apiReply: chatDiagnosticText(payload.reply),
-    apiReplyMatchesD1: payload.reply === reply
-  });
-  return json(payload);
-}
-
 async function handleApi(request, env, url) {
   if (!env.DB) return json({ error: "D1 chưa được cấu hình." }, 503);
   try {
@@ -471,10 +384,6 @@ async function handleApi(request, env, url) {
   }
   if(path==='/api/admin/queue'&&request.method==='GET'){if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);const rows=await env.DB.prepare("SELECT q.session_id,q.lucky,q.state,q.assigned_to,q.created_at,s.display_name FROM chat_human_queue q JOIN chat_sessions s ON s.id=q.session_id WHERE q.state IN ('waiting','assigned') ORDER BY CASE q.state WHEN 'assigned' THEN 0 ELSE 1 END,q.lucky DESC,q.created_at ASC LIMIT 200").all();const total=await env.DB.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();return json({waiting:Number(total?.total||0),items:rows.results||[]});}
   if(path==='/api/admin/queue/action'&&request.method==='POST'){if(!isAdmin(request,env))return json({error:'Không có quyền truy cập.'},401);const b=await request.json().catch(()=>({}));const sid=String(b.sessionId||'').trim(),action=String(b.action||''),agent=String(b.agent||'Nhân viên hỗ trợ').trim().slice(0,60);if(!sid||!['claim','release','finish'].includes(action))return json({error:'Thao tác không hợp lệ.'},400);if(action==='claim'){const r=await env.DB.prepare("UPDATE chat_human_queue SET state='assigned',assigned_to=?,updated_at=datetime('now') WHERE session_id=? AND state='waiting'").bind(agent,sid).run();if(!(r.meta?.changes>0))return json({error:'Lượt này đã được nhận hoặc không còn chờ.'},409);await env.DB.prepare("UPDATE chat_sessions SET status='assigned',updated_at=datetime('now') WHERE id=?").bind(sid).run();}else if(action==='release'){await env.DB.prepare("UPDATE chat_human_queue SET state='waiting',assigned_to=NULL,updated_at=datetime('now') WHERE session_id=? AND state='assigned'").bind(sid).run();await env.DB.prepare("UPDATE chat_sessions SET status='waiting',updated_at=datetime('now') WHERE id=?").bind(sid).run();}else{await env.DB.prepare("UPDATE chat_human_queue SET state='closed',updated_at=datetime('now') WHERE session_id=? AND state IN ('waiting','assigned')").bind(sid).run();await env.DB.prepare("UPDATE chat_sessions SET status='closed',updated_at=datetime('now') WHERE id=?").bind(sid).run();}return json({ok:true});}
-  const chatMatch = path.match(/^\/api\/session\/([\w-]+)\/chat$/);
-  if (request.method === "POST" && chatMatch) {
-    return json({error:"Luồng trả lời tự động cũ đã được gỡ. Chưa cài kịch bản mới.",code:"CHAT_FLOW_NOT_CONFIGURED"},410);
-  }
   const eventMatch = path.match(/^\/api\/session\/([\w-]+)\/events$/);
   if (request.method === "POST" && eventMatch) {
     const sessionId = eventMatch[1];
