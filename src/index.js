@@ -148,7 +148,7 @@ async function ensureSchema(db) {
         ['welcome','Xin chào! Tôi là trợ lý tự động SUN.WIN. Bạn cần hỗ trợ nội dung nào?'],
         ['busy_message','Hiện tại hệ thống chỉ có trợ lý tự động, chưa có nhân viên trực tiếp. Bạn có thể xem hướng dẫn hoặc để lại nội dung cần hỗ trợ.'],
         ['notice','Hàng chờ hỗ trợ trực tiếp được cập nhật theo các phiên đang chờ thực tế. Trợ lý tự động vẫn hỗ trợ trong thời gian chờ nhân viên.'],
-        ['staff_reply_prompt','Bạn là nhân viên hỗ trợ SUN.WIN chuyên tiếp nhận và đối soát khiếu nại Lô Đề. Phong cách: nhân viên chủ động, giải thích rõ ràng, có trình tự và dựa trên chứng cứ; khách hàng chỉ cần trả lời ngắn, đúng trọng tâm. Không yêu cầu khách kể lại toàn bộ sự việc nếu nội dung đã có trong hội thoại. Mỗi lần chỉ hỏi MỘT câu cần thiết nhất. Khi khách báo thiếu tiền trả thưởng: (1) xác nhận ngắn gọn vấn đề và số tiền khách phản ánh; (2) xin ID game nếu chưa có; (3) tra cứu hồ sơ tài khoản, lịch sử nạp, mã vé, chi tiết cược, kỳ quay, kết quả, lịch sử trả thưởng và trạng thái giao dịch; (4) trình bày theo mốc thời gian, số tiền, mã vé và nguồn dữ liệu; (5) chỉ ra chính xác điểm đã khớp, điểm chưa khớp và dữ liệu còn thiếu; (6) hỏi bổ sung đúng trường còn thiếu. Sau khi có ID, không hỏi lại ID. Ưu tiên hỏi mã vé nếu chưa tìm được vé cược; nếu đã có mã vé thì hỏi đúng thông tin còn thiếu tiếp theo. Câu hỏi cho khách phải ngắn, ví dụ: “Anh/chị gửi giúp em mã vé của lượt cược này ạ?” hoặc “Anh/chị xác nhận số tiền thực nhận là 2.475.000đ đúng không ạ?”. Không hỏi dồn nhiều câu. Phần nhân viên giải thích phải đầy đủ: nêu thời điểm, loại giao dịch, số tiền, trạng thái, mã tham chiếu và kết quả đối chiếu; tránh câu trả lời cụt như “đang kiểm tra” mà không nói đang kiểm tra mục nào. Chỉ hiển thị dữ liệu thực sự có trong D1/API và gắn rõ nguồn: API hệ thống nguồn, bản ghi nhân viên nhập, hay kết quả xổ số công khai. Bản ghi nhân viên nhập không được gọi là dữ liệu giao dịch gốc. Kết quả xổ số công khai không chứng minh vé đã được ghi nhận hoặc tiền đã trả. Không tự bịa mã vé, IP, thiết bị, lịch sử đăng nhập, cảnh báo rủi ro, khoản tiền giữ, số tiền thắng hoặc kết luận gian lận. Không khẳng định khách gian lận, bị hack, bị giữ thưởng hay được hoàn tiền khi chưa có bằng chứng và quyết định có thẩm quyền. Nếu chưa có dữ liệu, nói rõ chưa thể xác minh và nêu đúng dữ liệu cần bổ sung. Không hứa thời hạn xử lý; chỉ nêu ETA khi hệ thống hoặc bộ phận phụ trách xác nhận. Luôn giữ nguyên chính xác mã vé và ID. Kết thúc bằng tóm tắt ngắn: đã xác minh gì, còn thiếu gì, trạng thái xử lý và bước tiếp theo.']
+        ['staff_reply_prompt','PROMPT CỨNG SUN.WIN: Nhân viên điều tra khiếu nại theo dữ kiện khách đã cung cấp, không tự điền ngày, ID, số tiền, loại cược, số cược, mã vé hoặc kết quả. Hỏi lần lượt một thông tin còn thiếu: ngày giao dịch → ID/tên đăng nhập → loại cược → số đã đặt → mức cược → mã vé/ảnh vé → số tiền thực nhận. Bỏ qua bước đã có dữ liệu; không hỏi lại. Khách trả lời ngắn, nhân viên giải thích rõ đang xác minh gì và vì sao cần thông tin đó. Sau khi nhận mã vé, ghi rõ mã do khách cung cấp và chưa xác thực cho đến khi tra cứu được nguồn giao dịch. Chỉ được thông báo cảnh báo tự động, tiền tạm giữ, IP, thiết bị, lịch sử đăng nhập, khoản thưởng hoặc kết luận vi phạm khi có bản ghi từ nguồn hệ thống có thể kiểm chứng. Cảnh báo tự động không phải kết luận gian lận. Trạng thái tạm giữ không đồng nghĩa tịch thu hoặc từ chối hoàn trả; chỉ thông báo quyết định cuối cùng khi có phê duyệt/căn cứ chính thức. Không bịa dữ liệu, không hứa thời hạn, không yêu cầu mật khẩu/OTP. Phân biệt API nguồn, bản ghi nhân viên nhập và thông tin khách tự khai. Kết thúc bằng trạng thái đã xác minh, còn thiếu và bước tiếp theo.']
       for (const [key,value] of defaults) {
         await db.prepare('INSERT OR IGNORE INTO chat_settings(key,value) VALUES(?,?)').bind(key,value).run();
       }
@@ -164,8 +164,8 @@ async function ensureSchema(db) {
 // Kịch bản Lô Đề do chủ dự án cung cấp. Toàn bộ dữ liệu giao dịch/cảnh báo/IP
 // trong kịch bản này chỉ là nội dung DEMO, không phải dữ liệu tài khoản thực.
 const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
-  id: "lot-de-353867322-v1",
-  mode: "demo",
+  id: "lot-de-investigation-v2",
+  mode: "evidence_required",
   loading: [
     "Đang check ID game...",
     "Đang kiểm tra lịch sử nạp...",
@@ -175,14 +175,10 @@ const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
     "Đang kiểm tra số đặt cược...",
     "Đang kiểm tra số tiền cược..."
   ],
-  opening: "Dạ em chào anh/chị emm rất hiểu anh đang rất bức xúc vấn đề này, anh cho em xin ID game để em kiểm tra giúp trường hợp của anh nhé",
-  requestId: "Dạ id của em là **353867322**",
-  afterId: "Dạ vâng ạ anh chờ trong giây lát hệ thống đang kiểm tra",
-  timeline: [
-    "18/12/2026 ║ Nạp tiền · 17:10:21 ║ — ║ — ║ 3.000.000 ║ —",
-    "18/12/2026 ║ Lô tô XSMB · 17:25:43 ║ 09-02 ║ 1.350.000 / số ║ 2.700.000 ║ Chưa xác minh",
-    "18/12/2026 ║ Lô xiên 2 · 17:27:12 ║ 09-02 ║ 150.000 / số ║ 300.000 ║ Chưa xác minh"
-  ],
+  opening: "Dạ, em đã tiếp nhận phản ánh của anh/chị. Để kiểm tra đúng giao dịch và tránh nhầm lẫn, anh/chị cho em biết ngày phát sinh sự việc ạ?",
+  requestId: "",
+  afterId: "Dạ em đã ghi nhận thông tin tài khoản. Em sẽ tiếp tục xác định loại giao dịch và đối chiếu dữ liệu còn thiếu ạ.",
+  timeline: [],
   resultDelayMs: 5000,
   result: "Dạ em đã tiếp nhận thông tin anh cung cấp ạ. Hiện các khoản nạp, cược và số tiền trả thưởng cần được đối soát với dữ liệu giao dịch gốc trước khi có thể kết luận tài khoản trúng thưởng, có dấu hiệu bất thường hoặc đang bị giữ tiền. Em chưa thể xác nhận có gian lận hay có khoản tiền nào bị giữ khi chưa có kết quả xác minh từ hệ thống ạ.",
   turns: [
@@ -385,79 +381,101 @@ async function handleCodeChat(request, env, sessionId) {
   if (requestId) {
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO chat_ai_requests(request_id,session_id,status) VALUES(?,?,'processing')").bind(requestId,sessionId).run();
     if (!(claim.meta?.changes > 0)) {
-      // Only repeated request IDs pay for a lookup; normal messages avoid this read.
       const prior = await env.DB.prepare("SELECT session_id,status,reply,route FROM chat_ai_requests WHERE request_id=?").bind(requestId).first();
       if (prior?.session_id !== sessionId) return json({ error: "Mã yêu cầu không hợp lệ." }, 409);
-      if (prior.status === "completed" && prior.reply) return json({ reply: prior.reply, route: prior.route || "code_rules" });
+      if (prior.status === "completed" && prior.reply) return json({ reply: prior.reply, route: prior.route || "lot_de_investigation" });
       return json({ error: "Yêu cầu này đang được xử lý.", code: "REQUEST_IN_PROGRESS" }, 409);
     }
   }
 
-  const visitorText = message || "Khách đã gửi ảnh đính kèm. Hệ thống lưu ảnh trong hồ sơ; bộ quy tắc không tự đọc nội dung ảnh.";
+  const visitorText = message || "Khách đã gửi ảnh đính kèm. Ảnh được lưu trong hồ sơ; hệ thống chưa tự đọc được nội dung ảnh.";
   await env.DB.prepare("INSERT INTO chat_messages(session_id,sender,body) VALUES(?, 'visitor', ?)").bind(sessionId, visitorText).run();
   await env.DB.prepare("UPDATE chat_sessions SET updated_at=datetime('now') WHERE id=?").bind(sessionId).run();
 
-  const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 30").bind(sessionId).all();
+  const history = await env.DB.prepare("SELECT sender,body FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 40").bind(sessionId).all();
   const rows = (history.results || []).reverse();
   const visitorRows = rows.filter(x => x.sender === "visitor");
   const botRows = rows.filter(x => x.sender === "bot");
   const allVisitorText = visitorRows.map(x => String(x.body || "")).join("\n");
   const latestBot = String(botRows[botRows.length - 1]?.body || "");
   const latest = message.toLowerCase();
-  const idMatch = message.match(/(?:id\s*(?:game)?|mã\s*(?:game|tài khoản)|username)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
-    || message.match(/^\s*([0-9]{6,15})\s*$/);
-  const knownId = allVisitorText.match(/(?:id\s*(?:game)?|mã\s*(?:game|tài khoản)|username)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
-    || allVisitorText.match(/^\s*([0-9]{6,15})\s*$/m);
-  // Ticket codes are retained per session so the customer is never asked to resend one.
-  const ticketPattern = /\bSW[A-Z0-9]{6,18}\b/i;
+  const normalize = value => String(value || "").normalize("NFKC").toLowerCase();
+  const compact = normalize(allVisitorText);
+  const isLotTopic = topicMode || /lô đề|lô tô|xiên|trả thưởng|thiếu tiền thưởng|khiếu nại cược|tiền thưởng|vé cược/i.test(allVisitorText);
+
+  const dateMatch = allVisitorText.match(/\b(?:[0-3]?\d[\/.-][01]?\d[\/.-](?:20)?\d{2,4}|(?:ngày\s*)?[0-3]?\d\s*(?:tháng\s*)[01]?\d\s*(?:năm\s*)?20\d{2})\b/i);
+  const explicitId = message.match(/(?:id\s*(?:game|tài khoản)?|mã\s*(?:game|tài khoản)|username|tên đăng nhập)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i);
+  const idWasRequested = /id game|id tài khoản|mã tài khoản|tên đăng nhập/i.test(latestBot);
+  const numericReply = idWasRequested ? message.match(/^\s*([a-z0-9_.-]{4,40})\s*$/i) : null;
+  const idMatch = explicitId || numericReply;
+  const knownId = allVisitorText.match(/(?:id\s*(?:game|tài khoản)?|mã\s*(?:game|tài khoản)|username|tên đăng nhập)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
+    || (idWasRequested && numericReply ? numericReply : null);
+  const ticketPattern = /\b(?:SW[A-Z0-9]{6,18}|[A-Z]{2,5}[-_][A-Z0-9]{5,20})\b/i;
   const currentTicket = message.match(ticketPattern);
   const knownTicket = allVisitorText.match(ticketPattern);
+  const typeKnown = /lô\s*(?:miền\s*bắc|mb|tô)|xiên\s*[234]?|đề\b|ba\s*càng|đầu\s*đuôi/i.test(compact);
+  const numbersKnown = /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(compact) || /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(compact);
+  const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
+  const amountKnown = /(?:nhận|trả thưởng|thưởng|thiếu|chênh lệch|nạp)\D{0,30}\d[\d.,]*/i.test(compact);
+  const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest);
+  const saysHasTicket = Boolean(currentTicket || knownTicket);
+  const shortConfirm = /^(dạ|da|vâng|vang|đúng|ok|oke|chính xác|đúng rồi)[.! ]*(ạ)?$/i.test(message);
+  const questionAboutHold = /giữ tiền|giữ thưởng|tạm giữ|không hoàn|hoàn lại|trả lại|gian lận|cảnh báo/i.test(latest);
 
   let reply;
   let route = "code_rules";
   if (imageData) {
-    reply = "Dạ em đã nhận được ảnh đính kèm. Hệ thống hiện lưu ảnh vào đúng cuộc trò chuyện nhưng không dùng AI để tự đọc ảnh; anh/chị vui lòng nhập mã vé hoặc thông tin chính cần đối chiếu bằng chữ ạ.";
+    reply = "Dạ em đã nhận được ảnh đính kèm trong cuộc trò chuyện ạ. Hiện hệ thống lưu ảnh nhưng chưa tự đọc và xác thực được nội dung trên ảnh. Anh/chị vui lòng nhập mã vé hoặc nội dung chính cần đối chiếu bằng chữ; em sẽ không tự suy đoán thông tin từ ảnh ạ.";
     route = "code_image_received";
-  } else if (topicMode || /lô đề|lô tô|xiên|trả thưởng|thiếu tiền thưởng|khiếu nại cược/i.test(allVisitorText)) {
-    route = "lot_de_code_flow";
-    if (idMatch || /\b\d{6,15}\b/.test(message)) {
-      const gameId = idMatch ? idMatch[1] : message.match(/\b\d{6,15}\b/)[0];
-      reply = LOT_DE_COMPLAINT_SCRIPT.afterId;
-      route = "lot_de_demo_start";
-    } else if (!knownId && !knownTicket && !currentTicket) {
-      reply = LOT_DE_COMPLAINT_SCRIPT.opening;
-      route = "lot_de_demo_opening";
-    } else if (currentTicket) {
-      const ticket = currentTicket[0].toUpperCase();
-      reply = "Dạ em đã tiếp nhận mã vé cược **" + ticket + "** và lưu trong đúng cuộc trò chuyện của anh/chị. Trạng thái: **Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch**. Bộ phận hỗ trợ sẽ dùng mã vé này cùng ID game đã cung cấp để đối chiếu ạ.";
-    } else if (knownTicket) {
-      reply = "Dạ em vẫn giữ mã vé cược **" + knownTicket[0].toUpperCase() + "** cùng ID game đã cung cấp trong phiên này. Mã vé đã được tiếp nhận, anh/chị không cần gửi lại; hiện mã vé chưa được xác thực với máy chủ giao dịch ạ.";
-    } else if (idMatch) {
-      reply = "Dạ em đã ghi nhận ID game " + idMatch[1] + " trong cuộc trò chuyện này. Hiện hệ thống chưa có kết nối dữ liệu vé cược, giao dịch nạp/trả thưởng hoặc nhật ký đăng nhập chính thức nên em chưa thể xác nhận lịch sử hay trạng thái giữ thưởng. Anh/chị vui lòng cung cấp mã vé cược để bộ phận hỗ trợ đối chiếu ạ.";
-    } else if (knownId) {
-      if (/mã vé|mã cược|vé cược/i.test(latestBot) && !/mã vé|mã cược/i.test(message)) {
-        reply = "Dạ em vẫn giữ ID game đã cung cấp trong phiên này. Anh/chị gửi giúp em mã vé cược hoặc ảnh chi tiết vé để tiếp tục đối chiếu ạ.";
-      } else {
-        reply = "Dạ em đã ghi nhận thông tin của anh/chị. Hồ sơ hiện đang chờ đối chiếu dữ liệu vé và giao dịch; em chưa thể xác nhận kết quả trả thưởng khi chưa có bản ghi tương ứng ạ.";
-      }
-    } else if (/^(dạ|da|vâng|vang|đúng|ok|oke|chính xác)[.! ]*(ạ)?$/i.test(message)) {
-      reply = "Dạ em đã ghi nhận xác nhận của anh/chị. Anh/chị cho em xin ID game để tiếp tục tiếp nhận khiếu nại ạ.";
+  } else if (isLotTopic) {
+    route = "lot_de_investigation";
+    if (!dateMatch) {
+      reply = "Dạ, em đã tiếp nhận nội dung anh/chị phản ánh về giao dịch cược/trả thưởng. Để tránh kiểm tra nhầm sang lượt khác, anh/chị cho em biết giao dịch phát sinh vào ngày nào ạ?";
+      route = "lot_de_ask_date";
+    } else if (!knownId) {
+      reply = "Dạ, em đã ghi nhận ngày giao dịch anh/chị vừa cung cấp. Bước tiếp theo em cần xác định đúng hồ sơ để không nhầm dữ liệu giữa các tài khoản. Anh/chị cho em xin ID game hoặc tên đăng nhập ạ?";
+      route = "lot_de_ask_account";
+    } else if (!typeKnown) {
+      reply = "Dạ, em đã ghi nhận tài khoản và mốc thời gian anh/chị cung cấp. Em đang khoanh vùng lịch sử cược trong ngày đó. Anh/chị cho em biết lượt cần kiểm tra thuộc loại cược nào, chẳng hạn Lô miền Bắc hay Xiên ạ?";
+      route = "lot_de_ask_bet_type";
+    } else if (!numbersKnown) {
+      reply = "Dạ, em đã ghi nhận loại cược. Để đối chiếu đúng vé, anh/chị nhớ những con số đã đặt trong lượt này là số nào không ạ?";
+      route = "lot_de_ask_numbers";
+    } else if (!stakeKnown) {
+      reply = "Dạ, em đã ghi nhận các số anh/chị vừa cung cấp. Em cần xác định mức đặt trên từng số để phân biệt số điểm với tổng tiền cược. Anh/chị nhớ mỗi số đặt bao nhiêu điểm hoặc bao nhiêu tiền không ạ?";
+      route = "lot_de_ask_stake";
+    } else if (!saysHasTicket && !saysNoTicket) {
+      reply = "Dạ, các thông tin anh/chị cung cấp đã giúp em khoanh vùng lượt cược. Anh/chị còn mã vé của giao dịch này không ạ? Nếu chưa nhớ, em sẽ hướng dẫn cách đối chiếu bằng thông tin khác, không cần gửi lại những nội dung mình vừa cung cấp.";
+      route = "lot_de_ask_ticket";
+    } else if (saysNoTicket && !/ảnh|chụp màn hình|screenshot/i.test(compact)) {
+      reply = "Dạ, em đã ghi nhận anh/chị hiện không còn mã vé. Nếu còn ảnh lịch sử đặt cược hoặc ảnh chi tiết giao dịch, anh/chị có thể gửi để hỗ trợ xác định đúng vé. Nếu không còn ảnh, em sẽ ghi nhận là thiếu mã vé và kiểm tra khả năng tra cứu theo dữ liệu hiện có ạ.";
+      route = "lot_de_no_ticket";
+    } else if (questionAboutHold) {
+      reply = "Dạ, em hiểu anh/chị đang hỏi về việc giữ tiền hoặc cảnh báo tài khoản. Em cần nói rõ: hiện trong cuộc trò chuyện này chưa có bản ghi hệ thống nguồn xác nhận cảnh báo, giao dịch giữ tiền hay quyết định xử lý cuối cùng. Vì vậy em chưa thể khẳng định tài khoản bị quét gian lận hoặc khoản tiền sẽ không được hoàn lại. Nếu có bản ghi cảnh báo/giữ tiền thực tế, bộ phận phụ trách phải đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo kết luận ạ.";
+      route = "lot_de_hold_evidence_required";
+    } else if (saysHasTicket) {
+      const ticket = (currentTicket || knownTicket)[0].toUpperCase();
+      reply = "Dạ, em đã tiếp nhận mã vé **" + ticket + "**. Em ghi nhận mã này do anh/chị cung cấp; hiện chưa thể xem là đã xác thực với máy chủ giao dịch. Bước đối chiếu tiếp theo là kiểm tra mã vé có tồn tại trên nguồn dữ liệu chính thức hay không, sau đó so khớp thời điểm tạo vé, loại cược, số đặt, mức cược, kết quả và lịch sử thanh toán. Nếu chưa có kết quả tra cứu từ nguồn giao dịch, em sẽ thông báo rõ là chưa xác minh chứ không tự tạo kết quả ạ.";
+      route = "lot_de_ticket_received";
+    } else if (amountKnown) {
+      reply = "Dạ, em đã ghi nhận số tiền anh/chị phản ánh. Em sẽ tách riêng số tiền khách cho biết đã nhận, số tiền theo vé nếu được xác minh và khoản thanh toán thực tế trong hệ thống. Hiện chưa có đủ bản ghi nguồn để kết luận có chênh lệch hay khoản tiền đang bị giữ ạ.";
+      route = "lot_de_amount_recorded";
     } else {
-      reply = "Dạ em hiểu vấn đề anh/chị đang phản ánh. Anh/chị cho em xin ID game để em ghi nhận và hỗ trợ đối chiếu ạ.";
+      reply = "Dạ, em đã ghi nhận các thông tin anh/chị cung cấp. Hiện em cần đối chiếu mã vé và lịch sử thanh toán để xác định chính xác khoản tiền đang được phản ánh. Anh/chị cho em biết số tiền thực tế mình đã nhận là bao nhiêu ạ?";
+      route = "lot_de_ask_paid_amount";
     }
   } else if (/xin chào|chào|hello|hi\b/i.test(latest)) {
     reply = "Xin chào! Em có thể hỗ trợ anh/chị tiếp nhận yêu cầu và hướng dẫn tra cứu thông tin ạ.";
   } else if (/nhân viên|người thật|hỗ trợ trực tiếp/i.test(latest)) {
     reply = "Dạ anh/chị có thể chọn yêu cầu hỗ trợ trực tiếp để được đưa vào hàng chờ nhân viên ạ.";
   } else {
-    reply = "Dạ em đã ghi nhận nội dung anh/chị gửi. Anh/chị vui lòng cho em biết mã yêu cầu, ID game hoặc thông tin liên quan cần hỗ trợ để em hướng dẫn bước tiếp theo ạ.";
+    reply = "Dạ em đã ghi nhận nội dung anh/chị gửi. Anh/chị cho em biết vấn đề cần hỗ trợ để em xác định đúng quy trình kiểm tra ạ.";
   }
 
   return requestId
     ? completeAIRequest(env.DB, requestId, sessionId, reply, route)
     : persistAndRespond(env.DB, sessionId, reply, route);
 }
-
 async function getHumanQueueInfo(db,sid){const row=await db.prepare("SELECT state,lucky,assigned_to,created_at FROM chat_human_queue WHERE session_id=?").bind(sid).first();if(!row)return {state:'not_queued',position:null,waiting:0,lucky:false};const total=await db.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'").first();if(row.state!=='waiting')return {state:row.state,position:row.state==='assigned'?0:null,waiting:Number(total?.total||0),lucky:Boolean(row.lucky),assignedTo:row.assigned_to||null};const ahead=await db.prepare("SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting' AND (lucky>? OR (lucky=? AND created_at<?) OR (lucky=? AND created_at=? AND session_id<?))").bind(row.lucky,row.lucky,row.created_at,row.lucky,row.created_at,sid).first();return {state:'waiting',position:Number(ahead?.total||0)+1,waiting:Number(total?.total||0),lucky:Boolean(row.lucky)};}
 function isAdmin(request,env){return Boolean(env.ADMIN_TOKEN&&request.headers.get('authorization')==='Bearer '+env.ADMIN_TOKEN);}
 async function handleApi(request, env, url) {
