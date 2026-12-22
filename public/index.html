@@ -1147,24 +1147,23 @@ async function send(message){
 }
 $('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
 $('#attachImage').onclick=()=>$('#imageUpload').click();
-$('#pasteClipboard').onclick=async()=>{
- const button=$('#pasteClipboard'),input=$('#message');
+$('#pasteClipboard').onclick=()=>{
+ const input=$('#message');
  if(!sessionId||chatEnded)return;
+ input.focus({preventScroll:true});
  if(!navigator.clipboard||typeof navigator.clipboard.readText!=='function'){
-  alert('Trình duyệt chưa cho phép đọc clipboard. Anh/Chị hãy chạm vào ô nhập và chọn Dán.');
-  input.focus({preventScroll:true});return;
+  showToast('iPhone chưa hỗ trợ dán nhanh tại đây. Nhấn giữ ô nhập rồi chọn Dán.');
+  return;
  }
- try{
-  const copied=await navigator.clipboard.readText();
-  if(!copied){alert('Clipboard hiện không có nội dung văn bản.');return;}
+ navigator.clipboard.readText().then(copied=>{
+  if(!copied){showToast('Clipboard không có nội dung văn bản.');return;}
   const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
   input.value=input.value.slice(0,start)+copied+input.value.slice(end);
   const caret=start+copied.length;input.focus({preventScroll:true});input.setSelectionRange(caret,caret);
   input.dispatchEvent(new Event('input',{bubbles:true}));
- }catch(error){
-  alert('Không thể đọc clipboard. Hãy chạm vào ô nhập và chọn Dán trong menu của iPhone.');
-  input.focus({preventScroll:true});
- }
+ }).catch(()=>{
+  showToast('Safari cần bạn xác nhận quyền Dán. Nếu không hiện lựa chọn, nhấn giữ ô nhập rồi chọn Dán.');
+ });
 };
 $('#imageUpload').addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];e.target.value='';
