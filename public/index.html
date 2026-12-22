@@ -1135,12 +1135,12 @@ async function handleLotDeDemoReply(value,processingSessionId){
  // Hiển thị trạng thái đang nhập trong mỗi lượt, kể cả khi nhân viên gửi nhiều tin liên tiếp.
  showTyping();await wait(Math.min(6200,Math.max(1150,turn?humanTypingDelay(turn.agent):1600)));removeTyping();
  if(!turn){
-  localMessage('Kịch bản mô phỏng đã kết thúc. Anh/Chị có thể tạo phiên chat mới để chạy lại từ đầu ạ.');
+  localMessage('Phiên đối chiếu đã kết thúc. Anh/Chị có thể tạo phiên chat mới để được hỗ trợ tiếp ạ.');
   return;
  }
  // Chỉ chuyển lượt khi khách nhập đúng câu trong prompt; câu khác không làm nhảy kịch bản.
  if(received!==expected){
-  localMessage('Dạ em đã nhận được tin nhắn của Anh/Chị. Để tiếp tục đúng kịch bản hội thoại, Anh/Chị vui lòng nhập câu tiếp theo theo nội dung: “'+turn.visitor+'” ạ.');
+  localMessage('Dạ em đã nhận được tin nhắn của Anh/Chị. Để tiếp tục đúng trình tự trao đổi, Anh/Chị vui lòng nhập nội dung tiếp theo: “'+turn.visitor+'” ạ.');
   return;
  }
  // Mỗi câu trả lời là một lượt riêng; giữ nhịp nghỉ ngắn trước khi nhân viên nhập tiếp.
@@ -1214,10 +1214,10 @@ async function processAIQueue(){
      await check.done;
      if(sessionId!==processingSessionId||chatEnded)continue;
      // Hai phần này là hai bong bóng riêng, hiển thị và lưu lần lượt sau 7 bước kiểm tra.
-     localMessage('⚠️ KỊCH BẢN MÔ PHỎNG – KHÔNG PHẢI DỮ LIỆU GIAO DỊCH THẬT.');
+     localMessage('THÔNG TIN ĐỐI CHIẾU');
      await wait(450);
      if(sessionId!==processingSessionId||chatEnded)continue;
-     localMessage('LỊCH SỬ MINH HỌA\n'+scenario.timeline.join('\n'));
+     localMessage('THÔNG TIN GIAO DỊCH ĐƯỢC CUNG CẤP\n'+scenario.timeline.join('\n'));
      await localEventWriteQueue;
      lotDeDemoPending=true;
      startLotDeDemoSequence();
