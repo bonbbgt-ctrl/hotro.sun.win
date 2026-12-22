@@ -341,9 +341,6 @@
 <footer class="footer"><a href="https://www.livechat.com/powered-by-livechat/?utm_campaign=lc14834214&amp;utm_medium=referral&amp;partner=lc14834214&amp;utm_source=chat_window" rel="noreferrer" target="_blank" draggable="false" class="powered-by-text"><span>Powered by </span><span class="powered-by-logo" aria-hidden="true"><svg height="14" viewBox="0 0 2554 2566" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 169.481C0 75.8794 75.8794 0 169.481 0H2384.39C2477.99 0 2553.87 75.8794 2553.87 169.481V2396.5C2553.87 2490.1 2477.99 2565.98 2384.39 2565.98H169.481C75.8792 2565.98 0 2490.1 0 2396.5V169.481Z" fill="#FF0000"></path><path d="M314 314H629.387C629.387 679.504 924.671 974.53 1290.35 974.53H2239.81V1350.05H605.922C639.471 1702.11 934.755 1977.05 1297.07 1977.05C1605.74 1977.05 1860.75 1789.26 1961.39 1487.51H2239.87V2251.98H314V314Z" fill="#FCFCF7"></path></svg></span><span>Text</span></a></footer>
 </main>
 <script>
-// Trạng thái hàng đợi AI phải được khởi tạo trước mọi hàm sử dụng.
-let aiReplyQueue=[];
-let aiReplyBusy=false;
 const $=s=>document.querySelector(s);
 const contentScroller=$('#content');
 const topHeader=document.querySelector('.topbar');
@@ -736,7 +733,7 @@ function restartChatInactivity(){
  chatInactivityTimer=setTimeout(async()=>{
   if(!sessionId||chatEnded)return;
   // Không nhắc/đóng phiên khi khách đang gửi ảnh hoặc hệ thống còn xử lý hàng đợi.
-  if(aiReplyBusy||aiReplyQueue.length||withdrawalReplyBusy||withdrawalReplyQueue.length){
+  if(withdrawalReplyBusy||withdrawalReplyQueue.length){
    restartChatInactivity();
    return;
   }
@@ -744,7 +741,7 @@ function restartChatInactivity(){
   await typeBotMessage('Anh/Chị còn ở đó không ạ? Nếu Anh/Chị vẫn cần hỗ trợ, vui lòng nhắn lại để em tiếp tục cuộc trò chuyện nhé.');
   if(sessionId!==timerSession||chatEnded)return;
   chatCloseGraceTimer=setTimeout(()=>{
-   if(!sessionId||sessionId!==timerSession||chatEnded||aiReplyBusy||aiReplyQueue.length||withdrawalReplyBusy||withdrawalReplyQueue.length)return;
+   if(!sessionId||sessionId!==timerSession||chatEnded||withdrawalReplyBusy||withdrawalReplyQueue.length)return;
    chatEnded=true;
    localMessage('Do chưa nhận được phản hồi, cuộc trò chuyện đã được kết thúc tự động. Khi cần hỗ trợ, Anh/Chị có thể bắt đầu cuộc trò chuyện mới ạ.');
    $('#composer').classList.remove('show');
@@ -976,11 +973,6 @@ async function startNewChat(){
   sessionId=d.sessionId;
   startQueuePolling();
   chatEnded=false;
-  aiReplyQueue=[];
-  aiReplyBusy=false;
-  lotDeModeActive=false;
-  lastQueuedSignature='';
-  lastQueuedAt=0;
   lastSubmitSignature='';
   lastSubmitAt=0;
   // Phiên mới bắt đầu với khung hội thoại sạch; không phát lại câu trả lời của phiên trước.
@@ -1027,7 +1019,7 @@ $('#start').onclick=async()=>{
  $('#start').disabled=true;
  try{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
-  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
+  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();withdrawalConversationActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
   const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#content').scrollTop=$('#content').scrollHeight;
   if(existingMessages.length){
    await addWelcomeImageMessage('https://cdn.files-text.com/us-south1/api/lc/att/14834214/9d7a3d7a08e6d7085badb0c9b36c688b/T5qie4MQj4mE0QwL.png?impolicy=thumbnail','💥 SUN.WIN - Cổng game giải trí Hot nhất hiện nay.');
@@ -1145,7 +1137,7 @@ function resizeMessageInput(){const el=$('#message');if(!el)return;el.style.heig
  $('#message').addEventListener('focus',resizeMessageInput);
 $('#message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#composer').requestSubmit()}});
 $('#message').addEventListener('keydown',restartQuickIdle);
-$('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];aiReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else history.back()};
+$('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else history.back()};
 $('#more').onclick=()=>alert(currentAgent.name+' · Trợ lý AI SUN.WIN. Cuộc trò chuyện được hỗ trợ tự động, không phải nhân viên trực tiếp.');
 $('#close').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else{$('#welcome').classList.remove('hidden')}};
 boot();
