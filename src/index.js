@@ -331,11 +331,8 @@ async function handleApi(request, env, url) {
       await env.DB.prepare("INSERT INTO chat_human_queue(session_id,lucky,state) VALUES(?,?,'waiting')").bind(sessionId,lucky).run();
       createStage = "load_settings";
       await settings(env.DB);
-      const opening = [
-        "Tốc độ vượt trội, bảo mật tối ưu – Tải và Bật App 1.1.1.1 để truy cập SUN.WIN",
-        "📌 Anh/Chị lưu ý, truy cập đúng SUN.WIN hoặc SUNWIN.ACCOUNTANT để tránh bị lừa đảo. LiveChat hỗ trợ 24/7 chỉ có tại trang chính hãng. Các trang giả mạo, lừa đảo sẽ KHÔNG có LiveChat.",
-        "🌟 SUN.WIN – Cổng game giải trí. Anh/Chị vui lòng chọn thông tin cần hỗ trợ:"
-      ];
+      // Kịch bản khiếu nại cố định bắt đầu từ tin nhắn đầu tiên của khách; không chèn lời chào/menu cũ.
+      const opening = [];
       for (const rawLine of opening) {
         createStage = "insert_opening_message";
         const line = normalizeRepeatedReply(rawLine).slice(0, 2000);
