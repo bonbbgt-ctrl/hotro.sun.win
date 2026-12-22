@@ -378,7 +378,7 @@ async function handleCodeChat(request, env, sessionId) {
   const numbersReply = numbersPromptIndex >= 0
     ? rows.slice(numbersPromptIndex + 1).filter(row => row.sender === "visitor").map(row => String(row.body || "")).join(" ")
     : "";
-  const numbersCaptured = numbersReply.match(/\\b\\d{2}\\b/g) || [];
+  const numbersCaptured = numbersReply.match(/\b\d{2}\b/g) || [];
   const numbersLabel = numbersCaptured.slice(0, 2).join(" và ");
   const numbersKnown = /\b\d{2}\b/.test(numbersReply) || /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(allVisitorText) || /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(allVisitorText);
   const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
