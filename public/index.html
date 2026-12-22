@@ -360,61 +360,6 @@ body{background:radial-gradient(ellipse at 50% 0%,#dceaff 0%,#f5f7ff 58%,#edf2ff
 }
 @media(max-width:360px){.quick.flow-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar .agent-identity:after{font-size:9px}}
 
-
-/* SUN.WIN red-and-gold brand skin, aligned to the supplied mobile reference */
-:root{font-family:Arial,Helvetica,sans-serif;color:#182238;background:#f2f3f8}
-body{background:#f2f3f8}
-.widget{background:#f2f3f8;border:0;border-radius:0;box-shadow:none}
-.topbar{height:118px!important;min-height:118px;display:grid;grid-template-columns:42px minmax(0,1fr) 42px;grid-template-areas:"back brand close";gap:12px;padding:14px 18px 18px;background:radial-gradient(ellipse at 75% 0%,#ff5a18 0%,transparent 38%),linear-gradient(120deg,#650000 0%,#b90000 48%,#760000 100%);border-bottom:3px solid #f7c34d;position:relative;overflow:hidden}
-.topbar:after{content:"";position:absolute;left:-8%;right:-8%;bottom:-27px;height:48px;border-top:3px solid #ffdc76;border-radius:50%;box-shadow:0 -5px 12px #ffb52b55;pointer-events:none}
-.topbar #back{grid-area:back}.topbar #more{display:none}.topbar .agent{grid-area:brand;justify-self:start;max-width:none;width:100%;padding:0;background:transparent!important;box-shadow:none!important;color:#fff;gap:14px}
-.topbar .agent-avatar-wrap,.topbar .agent-avatar-wrap img,.topbar .agent img{width:76px!important;height:76px!important;border-radius:20px!important;border:3px solid #ffdb76;object-fit:cover}
-.topbar .agent-identity{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.topbar .agent strong{font-size:22px!important;font-weight:850;color:#fff}
-.topbar .agent-verified{width:24px;height:24px}
-.topbar .agent:after{content:"Kênh hỗ trợ khách hàng trực tuyến  •  🟢 Online 24/7";display:block;position:absolute;left:108px;top:67px;color:#fff;font-size:12px;font-weight:650;white-space:normal}
-.topbar .close{grid-area:close;background:transparent;color:#fff;border:0;font-size:30px}
-.topbar.compact{height:82px!important;min-height:82px}
-.topbar.compact .agent-avatar-wrap,.topbar.compact .agent-avatar-wrap img,.topbar.compact .agent img{width:54px!important;height:54px!important;border-radius:15px!important}
-.topbar.compact .agent:after{display:none}
-.content{background:linear-gradient(180deg,#f1f3f8,#f6f7fa);padding:12px 14px 16px}
-.chat{gap:11px}
-.chat-brand{display:none}
-.warning-top{max-width:none;width:100%;margin:0 0 4px;padding:12px 14px;background:#ffebbd;border:0;border-radius:12px;color:#5b2410;font-size:14px;font-weight:800;text-align:center}
-.visitor-card{margin-left:46px;width:calc(100% - 46px);max-width:none;background:#f8fafc;border:1px solid #e7eaf0;border-radius:22px;padding:15px 17px;color:#1d2a42;font-size:15px;box-shadow:0 4px 12px #1a2b4610}
-.visitor-card strong{color:#1266c5;font-size:17px;font-weight:800}
-.message-row{gap:9px}
-.message-avatar{width:38px;height:38px;border-radius:50%;border:2px solid #fff}
-.message{border-radius:22px!important;font-size:15px!important;line-height:1.48!important;box-shadow:0 4px 12px #1a2b460b}
-.message.bot{background:#fff;border:1px solid #e8ebf0;color:#172238}
-.message.user{background:#edf4ff;border:1px solid #d2e2fa;color:#143e76}
-.quick-title{color:#7b8290;font-size:12px;letter-spacing:.06em;font-weight:900;margin:12px 3px 2px}
-.quick.flow-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:4px 0 10px}
-.quick.flow-tabs button,.quick button{min-height:74px;border:1px solid #edf0f5;border-radius:14px;background:#fff;color:#0758bb;box-shadow:0 3px 9px #10264a0b;font-size:12px;font-weight:800;gap:5px}
-.composer{background:#fff;border-top:1px solid #e8ebf1;padding:10px 13px calc(10px + env(safe-area-inset-bottom))}
-.plus{background:#fff;border:1px solid #e7eaf0;color:#192b46}
-.composer textarea{background:#f8fafc;border:1px solid #e1e6ee;border-radius:28px}
-.send{background:linear-gradient(145deg,#ed1b24,#b90012);color:#fff}
-.footer{background:#fff;color:#a0a7b4}
-@media(max-width:480px){
- .topbar{height:132px!important;min-height:132px;padding:13px 16px 18px;grid-template-columns:42px minmax(0,1fr) 42px}
- .topbar .agent-avatar-wrap,.topbar .agent-avatar-wrap img,.topbar .agent img{width:82px!important;height:82px!important}
- .topbar .agent strong{font-size:21px!important}
- .topbar .agent:after{left:112px;top:75px;font-size:12px}
- .content{padding:10px 14px 12px}
- .quick.flow-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- .quick.flow-tabs button,.quick button{min-height:70px;padding:7px 2px;font-size:11px}
- .message{font-size:15.5px!important;padding:13px 14px}
-}
-
-.sunwin-promo{width:100%;max-width:none;margin:2px 0 7px 0;min-height:100px;display:flex;align-items:center;gap:12px;padding:14px 13px;border-radius:19px;border:2px solid #f4bf39;background:radial-gradient(circle at 15% 30%,#ff9c17 0%,transparent 30%),linear-gradient(110deg,#7b0000,#c90008 52%,#7b0000);color:#fff;box-shadow:0 5px 14px #85000025;overflow:hidden}
-.promo-mark{flex:none;width:82px;height:72px;border:3px solid #ffdf7b;border-radius:18px;display:grid;place-content:center;text-align:center;background:radial-gradient(circle,#f7a600,#9a0000 72%);font-size:20px;font-weight:950;line-height:1;color:#ffe65c;text-shadow:0 2px 2px #610000}
-.promo-mark span{font-size:14px;color:#fff}
-.promo-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
-.promo-copy strong{font-size:17px;line-height:1.15;color:#ffe88d}
-.promo-copy small{font-size:11px;line-height:1.4;color:#fff1cf}
-.promo-play{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;background:#ffe7a2;color:#8b1600;font-size:16px}
-@media(max-width:480px){.sunwin-promo{min-height:102px;padding:12px 10px}.promo-mark{width:76px;height:70px}.promo-copy strong{font-size:16px}}
 </style></head>
 <body><main class="widget">
 <header class="topbar">
@@ -441,7 +386,6 @@ body{background:#f2f3f8}
 <div class="warning-top" id="notice">🔒 SUN.WIN lưu ý: Không chia sẻ mật khẩu, mã OTP hoặc thông tin bảo mật trong cuộc trò chuyện.</div>
 <div class="queue" id="queue"></div>
 <div class="thread" id="thread"></div>
-<div class="chat-banner sunwin-promo"><div class="promo-mark">SUN<span>.WIN</span></div><div class="promo-copy"><strong>Hình giới thiệu SUN.WIN</strong><small>✨ SUN.WIN – Cổng game giải trí hot nhất hiện nay.</small></div><span class="promo-play">▶</span></div>
 <div class="quick-title">CHỌN CHỦ ĐỀ BẠN CẦN HỖ TRỢ</div>
 <div class="quick" id="quick"></div>
 </div>
@@ -466,7 +410,7 @@ const agentProfiles=[
  {name:'Hoàng',avatar:'https://cdn.livechat-files.com/api/file/lc/img/14834214/d707be9b583c3ef817aad738cc65eb87.jpeg'},
  {name:'Lan',avatar:'https://static.thairath.co.th/media/Dtbezn3nNUxytg04ayx5qwUilW78QRgvq6rD5RCItYET4C.jpg'}
 ];
-let currentAgent={name:'SUN.WIN',avatar:'/sun88.svg'};
+let currentAgent=agentProfiles.find(x=>x.name==='Hoàng')||agentProfiles[0];
 let seenConversationMessageIds=new Set();
 let queueDisplayRemaining=null,queueDisplayTimer=null,queueLastPosition=null,queueDisplayTotal=0;
 function stopQueueDisplay(){clearTimeout(queueDisplayTimer);queueDisplayTimer=null;queueDisplayRemaining=null;queueLastPosition=null;queueDisplayTotal=0;}
@@ -873,8 +817,9 @@ function restartChatInactivity(){
 }
 function showMainQuick(){
  const buttons=[
-  ['🎱','Lô Đề'],['🎮','Thể Thao'],['🎰','Slot Game'],['🐠','Bắn Cá'],
-  ['🎁','Khuyến Mãi'],['🎧','Hỗ Trợ'],['🧾','Đối Chiếu Vé'],['⠿','Khác']
+  ['💰','Nạp Tiền'],['💲','Rút Tiền'],['💳','Thẻ Cào'],['📃','Hướng Dẫn Nạp Rút'],
+  ['👦','Tài Khoản'],['🎁','Code Tân Thủ'],['📥','Tải Game'],['⭐','Giới Thiệu'],
+  ['📛','Cảnh Báo'],['🎟️','Lô Đề'],['💭','Xem Thêm']
  ];
  showQuick(buttons.map(([icon,label])=>[icon,label,()=>handleQuick(label)]));
  $('#quick').classList.remove('flow-tabs','quick-idle-hidden');
