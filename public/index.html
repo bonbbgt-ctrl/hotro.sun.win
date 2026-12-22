@@ -829,7 +829,7 @@ async function send(message){
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
  $('#message').value='';
  restartChatInactivity();
- saveVisitorMessage(value);
+ saveVisitorMessage(value);const fixedReply=window.SUNWIN_FIXED_CASE_REPLY?.(value);if(fixedReply)setTimeout(()=>localMessage(fixedReply,'bot'),350);
 }
 $('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
 $('#attachImage').onclick=()=>$('#imageUpload').click();
@@ -923,4 +923,4 @@ $('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatE
 $('#more').onclick=()=>alert(currentAgent.name+' · Trợ lý AI SUN.WIN. Cuộc trò chuyện được hỗ trợ tự động, không phải nhân viên trực tiếp.');
 $('#close').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else{$('#welcome').classList.remove('hidden')}};
 boot();
-</script></body></html>
+</script><script src="/sunwin-case-script.js?v=20261222-1"></script></body></html>
