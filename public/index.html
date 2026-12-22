@@ -285,6 +285,25 @@
 
 /* Inline red chips for important identifiers and status words. */
 .chat-highlight-red{display:inline-block;padding:1px 7px;margin:0 1px;border-radius:5px;background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;white-space:nowrap;line-height:1.55}
+
+/* Refined support-chat visual system: soft motion, icon-like chips and message entrance */
+:root{--sun-blue:#2563eb;--sun-orange:#f07818;--sun-ink:#172033;--sun-line:#e7edf5}
+.message-row{animation:messageEnter .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes messageEnter{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.message.bot{border-color:#e7edf5;box-shadow:0 4px 14px rgba(22,34,55,.055),0 1px 2px rgba(22,34,55,.035)}
+.message.user{background:linear-gradient(135deg,#fff4e9,#ffead8);border-color:#ffdec1;box-shadow:0 4px 13px rgba(234,116,22,.08)}
+.message-avatar{box-shadow:0 0 0 2px #fff,0 2px 7px #17203318}
+.agent{border-color:#e5ebf4;box-shadow:0 5px 16px rgba(20,35,60,.09)}
+.agent-dot,.online-dot{box-shadow:0 0 0 3px rgba(22,199,132,.12),0 1px 5px #0002}
+.quick button{border-color:#e4eaf2;box-shadow:0 3px 10px rgba(20,35,60,.045);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+.quick button:hover{transform:translateY(-2px);box-shadow:0 7px 18px rgba(37,99,235,.11);background:linear-gradient(135deg,#fff,#eff6ff);border-color:#bfdbfe;color:#1d4ed8}
+.start,.send,.new-chat-action{background:linear-gradient(135deg,#fb923c,#ea6b0b);box-shadow:0 5px 14px rgba(234,107,11,.2);transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.start:active,.send:active,.new-chat-action:active{transform:scale(.96);filter:brightness(.97)}
+.brand-warning,.warning-top{box-shadow:0 4px 14px rgba(180,130,30,.055)}
+.chat-table-wrap,.xsmb-result-card{box-shadow:0 7px 20px rgba(15,23,42,.055)}
+.typing-bubble{border-color:#dce7f5;box-shadow:0 5px 15px rgba(37,99,235,.07)}
+.typing-bubble span{background:var(--sun-blue)}
+@media(prefers-reduced-motion:reduce){.message-row{animation:none!important}.quick button,.start,.send,.new-chat-action{transition:none!important}}
 </style></head>
 <body><main class="widget">
 <header class="topbar">
