@@ -391,56 +391,100 @@ async function handleCodeChat(request, env, sessionId) {
 
   let reply;
   let route = "code_rules";
+  // Kịch bản mặc định SUN.WIN: giữ đúng thứ tự 6 giai đoạn do quản trị viên cung cấp.
+  // Các thông tin cảnh báo/tạm giữ chỉ được nói là đã xác thực khi có sự kiện từ nguồn giao dịch.
+  let verifiedRisk = false;
+  let verifiedHold = false;
+  let verifiedRelease = false;
+  if (knownId) {
+    try {
+      const gameId = String(knownId[1] || "").trim();
+      const isoDate = dateMatch
+        ? (() => {
+            const m = String(dateMatch[0]).match(/(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})/);
+            return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
+          })()
+        : "";
+      const evidence = await env.DB.prepare(
+        "SELECT event_type,status,source_name,occurred_at FROM transaction_events WHERE account_id=? AND event_type IN ('risk','prize_hold','prize_release') AND (?='' OR substr(occurred_at,1,10)=?) ORDER BY occurred_at DESC LIMIT 100"
+      ).bind(gameId, isoDate, isoDate).all();
+      const events = evidence.results || [];
+      verifiedRisk = events.some(e => e.event_type === "risk" && String(e.source_name || "").trim());
+      verifiedHold = events.some(e => e.event_type === "prize_hold" && String(e.source_name || "").trim() && !/released|paid|completed|đã trả|đã giải phóng/i.test(String(e.status || "")));
+      verifiedRelease = events.some(e => e.event_type === "prize_release" && String(e.source_name || "").trim());
+    } catch (error) {
+      console.warn("[SUNWIN_CHAT] Không đọc được dữ liệu sự kiện xác minh:", error?.message || error);
+    }
+  }
+
   if (imageData) {
-    reply = "Dạ em đã nhận được ảnh đính kèm trong cuộc trò chuyện ạ. Hiện hệ thống lưu ảnh nhưng chưa tự đọc và xác thực được nội dung trên ảnh. Anh/chị vui lòng nhập mã vé hoặc nội dung chính cần đối chiếu bằng chữ; em sẽ không tự suy đoán thông tin từ ảnh ạ.";
+    reply = "Dạ, em đã nhận được ảnh đính kèm trong cuộc trò chuyện ạ. Hiện hệ thống chưa tự đọc và xác thực được nội dung ảnh. Anh/chị vui lòng mô tả nội dung cần đối chiếu bằng chữ để em tiếp nhận chính xác ạ.";
     route = "code_image_received";
   } else if (isLotTopic) {
     route = "lot_de_investigation";
     if (genericOpening) {
-      reply = "Dạ, em Hoàng chào anh/chị ạ. Anh/chị cứ trao đổi ngắn gọn vấn đề đang gặp phải, em sẽ ghi nhận từng ý và hướng dẫn kiểm tra lần lượt. Anh/chị đang cần hỗ trợ nội dung gì về Lô Đề ạ?";
+      reply = "Dạ, em chào anh/chị ạ. Anh/chị đang gặp vấn đề gì cần hỗ trợ để em tiếp nhận và kiểm tra giúp mình ạ?";
       route = "lot_de_opening";
     } else if (questionAboutTicket) {
-      reply = "Dạ, em hỏi mã vé chỉ để tìm đúng lượt cược trong lịch sử giao dịch và đối chiếu số đã đặt, mức cược, kết quả cùng khoản thanh toán; mã vé giúp tránh nhầm với lượt khác trong cùng ngày. Đây không phải yêu cầu để đánh giá anh/chị có gian lận hay không ạ. Nếu anh/chị không còn mã vé thì em đã ghi nhận, mình không cần gửi lại; có thể dùng ID game, ngày giờ và thông tin lượt cược để kiểm tra khả năng tra cứu. Hiện em chưa có dữ liệu nguồn để xác nhận giao dịch, nên sẽ không kết luận trước ạ.";
-      route = "lot_de_explain_ticket";
-    } else if (questionAboutHold) {
-      reply = "Dạ, em hiểu anh/chị đang hỏi về trạng thái giữ tiền hoặc giữ thưởng. Em đã kiểm tra dữ liệu hiện có trong cuộc trò chuyện nhưng chưa có bản ghi nguồn xác nhận việc giữ tiền, cảnh báo hay quyết định xử lý. Vì vậy em không thể nói tài khoản đang bị giữ tiền hoặc bị kết luận gian lận. Nếu có trạng thái thực tế, bộ phận phụ trách cần đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo ạ.";
-      route = "lot_de_hold_evidence_required";
+      reply = "Dạ, vì ngoài việc xác định vé cược có kết quả như thế nào, bên em còn phải kiểm tra trạng thái thanh toán. Nếu có cảnh báo kiểm soát hoặc giao dịch tạm giữ thì cần xác minh riêng căn cứ và trạng thái xử lý, tránh nhầm khoản thưởng đang chờ xác minh với khoản đã được thanh toán ạ.";
+      if (verifiedRisk && verifiedHold) {
+        reply += "\n\nDạ, dữ liệu sự kiện từ nguồn giao dịch hiện ghi nhận cảnh báo kiểm soát và khoản tiền đang ở trạng thái tạm giữ để xác minh. Đây là trạng thái rà soát, chưa phải kết luận cuối cùng về hành vi vi phạm ạ.";
+      } else {
+        reply += "\n\nHiện chưa có sự kiện nguồn đủ điều kiện xác nhận cảnh báo kiểm soát hoặc trạng thái tạm giữ cho tài khoản này, nên em chưa thể thông báo rằng khoản thưởng đang bị giữ ạ.";
+      }
+      route = "lot_de_explain_control_status";
+    } else if (questionAboutHold || /thế tiền.*(?:trả lại|hoàn lại)|tiền.*(?:được trả|được hoàn)|bao giờ.*(?:nhận|trả)/i.test(latest)) {
+      if (verifiedHold && !verifiedRelease) {
+        reply = "Dạ, hiện dữ liệu nguồn ghi nhận khoản tiền đang trong trạng thái tạm giữ. Vì chưa có sự kiện giải phóng hoặc kết luận cuối cùng nên em chưa thể xác nhận việc hoàn trả. Khoản tiền chỉ được xử lý theo quyết định chính thức của bộ phận có thẩm quyền. Em sẽ ghi nhận yêu cầu của anh/chị về việc làm rõ khoản tiền này ạ.";
+      } else if (verifiedRelease) {
+        reply = "Dạ, dữ liệu nguồn hiện đã ghi nhận sự kiện giải phóng khoản tiền. Bộ phận phụ trách cần đối chiếu thêm lịch sử thanh toán để xác nhận thời điểm tiền được hạch toán vào tài khoản của anh/chị ạ.";
+      } else {
+        reply = "Dạ, hiện chưa có dữ liệu nguồn xác nhận khoản thưởng đang bị tạm giữ hoặc có quyết định hoàn trả. Vì vậy em chưa thể khẳng định tiền đã bị giữ hay sẽ được trả vào thời điểm nào. Em sẽ ghi nhận yêu cầu để bộ phận phụ trách đối chiếu lịch sử vé cược và thanh toán ạ.";
+      }
+      route = "lot_de_refund_status";
     } else if (/gian lận|quét gian lận|có gì mà gian lận|chơi bình thường/i.test(latest)) {
-      reply = "Dạ, em không có căn cứ để nói anh/chị gian lận và cũng chưa có dữ liệu nguồn nào xác nhận tài khoản bị cảnh báo hay giữ tiền. Em chỉ đang thu thập thông tin để xác định đúng lượt cược bị phản ánh thiếu tiền trả thưởng. Việc hỏi mã vé hoặc thông tin giao dịch là để đối chiếu, không phải nghi ngờ anh/chị vi phạm ạ.";
+      if (verifiedRisk && verifiedHold) {
+        reply = "Dạ, em hiểu ý kiến của anh/chị. Cảnh báo tự động không đồng nghĩa với việc tài khoản đã được xác định gian lận. Bộ phận kỹ thuật cần kiểm tra dữ liệu liên quan và đưa ra kết luận chính thức trước khi quyết định hướng xử lý khoản tiền đang tạm giữ ạ.";
+      } else {
+        reply = "Dạ, em hiểu ý kiến của anh/chị ạ. Hiện em chưa có dữ liệu nguồn xác nhận cảnh báo kiểm soát, tạm giữ hay kết luận vi phạm đối với tài khoản. Việc tiếp nhận thông tin chỉ nhằm xác định đúng lượt cược và khoản trả thưởng anh/chị đang phản ánh ạ.";
+      }
       route = "lot_de_reassure_no_risk_claim";
+    } else if (/bao giờ|khi nào|mất bao lâu|thời gian.*xử lý|bao lâu.*xong/i.test(latest) && /kết quả|xong|xử lý/i.test(latest)) {
+      reply = "Dạ, thời gian xử lý phụ thuộc vào quá trình xác minh của bộ phận phụ trách. Em chưa có thời hạn chính thức nên không muốn thông báo sai cho anh/chị. Khi có kết quả, bên em cần thông báo rõ căn cứ kiểm tra, trạng thái khoản tiền và hướng giải quyết tiếp theo ạ.";
+      route = "lot_de_closing_timeline";
+    } else if (/^(dạ|da|vâng|vang)[.! ]*(ạ)?$/i.test(message) && /thời gian xử lý phụ thuộc|chưa có thời hạn chính thức/i.test(latestBot)) {
+      reply = "Dạ, em cảm ơn anh/chị đã phối hợp. Nội dung khiếu nại và yêu cầu kiểm tra khoản tiền đã được ghi nhận. Chúc anh/chị một ngày tốt lành ạ.";
+      route = "lot_de_closing";
     } else if (!dateMatch) {
-      reply = "Dạ, em đã tiếp nhận nội dung anh/chị phản ánh về giao dịch cược/trả thưởng. Để tránh kiểm tra nhầm sang lượt khác, anh/chị cho em biết giao dịch phát sinh vào ngày nào ạ?";
+      reply = "Dạ, em đã hiểu nội dung anh/chị phản ánh. Em sẽ kiểm tra cả vé cược, kết quả mở thưởng và lịch sử thanh toán để xác định nguyên nhân. Anh/chị cho em biết giao dịch phát sinh ngày nào ạ?";
       route = "lot_de_ask_date";
     } else if (!knownId) {
-      reply = "Dạ, em đã ghi nhận ngày giao dịch anh/chị vừa cung cấp. Bước tiếp theo em cần xác định đúng hồ sơ để không nhầm dữ liệu giữa các tài khoản. Anh/chị cho em xin ID game hoặc tên đăng nhập ạ?";
+      reply = "Dạ, em đã ghi nhận ngày giao dịch. Anh/chị cho em xin ID game hoặc tên đăng nhập để em xác định đúng tài khoản cần kiểm tra ạ.";
       route = "lot_de_ask_account";
     } else if (!typeKnown) {
-      reply = "Dạ, em đã ghi nhận tài khoản và mốc thời gian anh/chị cung cấp. Em đang khoanh vùng lịch sử cược trong ngày đó. Anh/chị cho em biết lượt cần kiểm tra thuộc loại cược nào, chẳng hạn Lô miền Bắc hay Xiên ạ?";
+      reply = "Dạ, em đã nhận được ID. Em sẽ kiểm tra lịch sử giao dịch trong khoảng thời gian anh/chị phản ánh, trước tiên là các lượt cược và giao dịch thanh toán liên quan ạ.\n\nDạ, anh/chị nhớ lượt cược đang thắc mắc thuộc loại Lô miền Bắc hay loại cược khác không ạ?";
       route = "lot_de_ask_bet_type";
     } else if (!numbersKnown) {
-      reply = "Dạ, em đã ghi nhận loại cược. Để đối chiếu đúng vé, anh/chị nhớ những con số đã đặt trong lượt này là số nào không ạ?";
+      reply = "Dạ, em đã ghi nhận. Anh/chị nhớ mình đã đặt những con số nào trong lượt này không ạ?";
       route = "lot_de_ask_numbers";
     } else if (!stakeKnown) {
-      reply = "Dạ, em đã ghi nhận các số anh/chị vừa cung cấp. Em cần xác định mức đặt trên từng số để phân biệt số điểm với tổng tiền cược. Anh/chị nhớ mỗi số đặt bao nhiêu điểm hoặc bao nhiêu tiền không ạ?";
+      reply = "Dạ, em đã ghi nhận hai số anh/chị cung cấp. Anh/chị cho em hỏi mỗi số mình đặt bao nhiêu điểm ạ?";
       route = "lot_de_ask_stake";
     } else if (!saysHasTicket && !saysNoTicket) {
-      reply = "Dạ, các thông tin anh/chị cung cấp đã giúp em khoanh vùng lượt cược. Anh/chị còn mã vé của giao dịch này không ạ? Nếu chưa nhớ, em sẽ hướng dẫn cách đối chiếu bằng thông tin khác, không cần gửi lại những nội dung mình vừa cung cấp.";
+      reply = "Dạ, em đã ghi nhận mức cược. Anh/chị còn lưu mã vé hoặc ảnh lịch sử đặt cược không ạ? Em cần đối chiếu đúng vé trước khi xác định khoản trả thưởng.";
       route = "lot_de_ask_ticket";
-    } else if (saysNoTicket && !/ảnh|chụp màn hình|screenshot/i.test(compact)) {
-      reply = "Dạ, em đã ghi nhận anh/chị hiện không còn mã vé. Nếu còn ảnh lịch sử đặt cược hoặc ảnh chi tiết giao dịch, anh/chị có thể gửi để hỗ trợ xác định đúng vé. Nếu không còn ảnh, em sẽ ghi nhận là thiếu mã vé và kiểm tra khả năng tra cứu theo dữ liệu hiện có ạ.";
-      route = "lot_de_no_ticket";
+    } else if (saysNoTicket) {
+      reply = "Dạ, không sao ạ. Em sẽ kiểm tra khả năng truy xuất vé theo tài khoản, ngày giao dịch và nội dung cược. Anh/chị chưa cần cung cấp lại những thông tin vừa rồi.\n\nDạ, em cần kiểm tra thêm trạng thái kiểm soát giao dịch để xác định có phát sinh yêu cầu rà soát nào liên quan đến khoản thưởng này hay không ạ.";
+      route = "lot_de_no_ticket_and_control_check";
     } else if (saysHasTicket) {
       const ticket = (currentTicket || knownTicket)[0].toUpperCase();
-      reply = "Dạ, em đã tiếp nhận mã vé **" + ticket + "**. Em ghi nhận mã này do anh/chị cung cấp; hiện chưa thể xem là đã xác thực với máy chủ giao dịch. Bước đối chiếu tiếp theo là kiểm tra mã vé có tồn tại trên nguồn dữ liệu chính thức hay không, sau đó so khớp thời điểm tạo vé, loại cược, số đặt, mức cược, kết quả và lịch sử thanh toán. Nếu chưa có kết quả tra cứu từ nguồn giao dịch, em sẽ thông báo rõ là chưa xác minh chứ không tự tạo kết quả ạ.";
+      reply = "Dạ, em đã tiếp nhận mã vé " + ticket + ". Em sẽ đối chiếu mã vé với lịch sử giao dịch, kết quả mở thưởng và thanh toán từ nguồn dữ liệu chính thức trước khi thông báo kết quả ạ.";
       route = "lot_de_ticket_received";
-    } else if (amountKnown) {
-      reply = "Dạ, em đã ghi nhận số tiền anh/chị phản ánh. Em sẽ tách riêng số tiền khách cho biết đã nhận, số tiền theo vé nếu được xác minh và khoản thanh toán thực tế trong hệ thống. Hiện chưa có đủ bản ghi nguồn để kết luận có chênh lệch hay khoản tiền đang bị giữ ạ.";
-      route = "lot_de_amount_recorded";
     } else {
-      reply = "Dạ, em đã ghi nhận các thông tin anh/chị cung cấp. Hiện em cần đối chiếu mã vé và lịch sử thanh toán để xác định chính xác khoản tiền đang được phản ánh. Anh/chị cho em biết số tiền thực tế mình đã nhận là bao nhiêu ạ?";
-      route = "lot_de_ask_paid_amount";
+      reply = "Dạ, em đã ghi nhận thông tin anh/chị cung cấp. Em sẽ tiếp tục đối chiếu lịch sử giao dịch và trạng thái thanh toán để xác định nguyên nhân thiếu tiền trả thưởng ạ.";
+      route = "lot_de_investigation_recorded";
     }
-  } else if (/xin chào|chào|hello|hi\b/i.test(latest)) {
+  } else if (/xin chào|chào|hello|hi\\b/i.test(latest)) {
     reply = "Xin chào! Em có thể hỗ trợ anh/chị tiếp nhận yêu cầu và hướng dẫn tra cứu thông tin ạ.";
   } else if (/nhân viên|người thật|hỗ trợ trực tiếp/i.test(latest)) {
     reply = "Dạ anh/chị có thể chọn yêu cầu hỗ trợ trực tiếp để được đưa vào hàng chờ nhân viên ạ.";
