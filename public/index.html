@@ -839,7 +839,7 @@ function showTyping(status){
 }
 function removeTyping(){clearInterval(typingStageTimer);typingStageTimer=null;const el=document.getElementById('withdrawal-typing');if(el)el.remove()}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-function humanTypingDelay(message){const words=String(message||'').trim().split(/\s+/).filter(Boolean).length;return Math.min(12000,Math.max(900,words*230))}
+function humanTypingDelay(message){const text=String(message||'').trim();const words=text.split(/\s+/).filter(Boolean).length;const sentences=(text.match(/[.!?…](?:\s|$)/g)||[]).length;const base=950+words*68+sentences*260;return Math.min(7800,Math.max(1200,Math.round(base+(Math.random()*650))))}
 async function typeBotMessage(message,delay){showTyping();await wait(delay||humanTypingDelay(message));removeTyping();if(sessionId)localMessage(message)}
 async function botTypes(message,delay){if(!withdrawalConversationActive)return;await typeBotMessage(message,delay||humanTypingDelay(message))}
 async function withdrawalStart(){
@@ -1132,7 +1132,8 @@ async function handleLotDeDemoReply(value,processingSessionId){
  const expected=turn?normalizeLotDePrompt(turn.visitor):'';
  const received=normalizeLotDePrompt(value);
  await api('/api/session/'+processingSessionId+'/events',{method:'POST',body:JSON.stringify({eventId:crypto.randomUUID(),sender:'visitor',body:value})});
- showTyping();await wait(700);removeTyping();
+ // Hiển thị trạng thái đang nhập trong mỗi lượt, kể cả khi nhân viên gửi nhiều tin liên tiếp.
+ showTyping();await wait(Math.min(6200,Math.max(1150,turn?humanTypingDelay(turn.agent):1600)));removeTyping();
  if(!turn){
   localMessage('Kịch bản mô phỏng đã kết thúc. Anh/Chị có thể tạo phiên chat mới để chạy lại từ đầu ạ.');
   return;
@@ -1142,6 +1143,7 @@ async function handleLotDeDemoReply(value,processingSessionId){
   localMessage('Dạ em đã nhận được tin nhắn của Anh/Chị. Để tiếp tục đúng kịch bản hội thoại, Anh/Chị vui lòng nhập câu tiếp theo theo nội dung: “'+turn.visitor+'” ạ.');
   return;
  }
+ // Mỗi câu trả lời là một lượt riêng; giữ nhịp nghỉ ngắn trước khi nhân viên nhập tiếp.
  localMessage(turn.agent);
  lotDeDemoStage++;
  if(lotDeDemoStage===scenario.turns.length){
