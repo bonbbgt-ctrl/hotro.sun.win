@@ -14,3 +14,4 @@ database_name = "hotro-sun-win"
 database_id = "70f5c10b-a3d8-4183-afb5-7df1ac553d96"
 migrations_dir = "migrations"
 
+# Trigger fresh Cloudflare build
