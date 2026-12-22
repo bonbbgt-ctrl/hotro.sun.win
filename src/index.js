@@ -383,7 +383,10 @@ async function handleCodeChat(request, env, sessionId) {
   const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest);
   const saysHasTicket = Boolean(currentTicket || knownTicket);
   const shortConfirm = /^(dạ|da|vâng|vang|đúng|ok|oke|chính xác|đúng rồi)[.! ]*(ạ)?$/i.test(message);
-  const questionAboutHold = /giữ tiền|giữ thưởng|tạm giữ|không hoàn|hoàn lại|trả lại|gian lận|cảnh báo/i.test(latest);
+  const questionAboutTicket = /(?:sao|tại sao|vì sao|lý do gì|để làm gì|cần gì).*?(?:mã vé|mã cược|kiểm tra|đối chiếu)|(?:mã vé|mã cược).*?(?:để làm gì|có cần|tại sao|vì sao)/i.test(latest);
+  // Chỉ coi là câu hỏi về trạng thái giữ tiền khi khách hỏi trực tiếp trạng thái đó.
+  // Từ "gian lận" xuất hiện trong câu phủ nhận/đặt câu hỏi không được tự kích hoạt kết luận rủi ro.
+  const questionAboutHold = /(?:có|đang|bị|đã)\s*(?:bị\s*)?(?:giữ tiền|giữ thưởng|tạm giữ|khóa tài khoản)|(?:tiền|thưởng).*?(?:có được|khi nào|bao giờ).*?(?:hoàn|trả)|(?:cảnh báo|thông báo)\s*(?:giữ tiền|tạm giữ)/i.test(latest);
   const genericOpening = /^(?:cho\s+e\s+hỏi|cho\s+em\s+hỏi|em\s+hỏi\s+chút|anh\s+hỏi\s+chút|chị\s+hỏi\s+chút|xin\s+hỏi|alo|a\s+lô|hello|hi|chào(?:\s+ad|\s+shop)?)[.!?,\sạ]*$/i.test(message);
 
   let reply;
@@ -396,9 +399,15 @@ async function handleCodeChat(request, env, sessionId) {
     if (genericOpening) {
       reply = "Dạ, em Hoàng chào anh/chị ạ. Anh/chị cứ trao đổi ngắn gọn vấn đề đang gặp phải, em sẽ ghi nhận từng ý và hướng dẫn kiểm tra lần lượt. Anh/chị đang cần hỗ trợ nội dung gì về Lô Đề ạ?";
       route = "lot_de_opening";
+    } else if (questionAboutTicket) {
+      reply = "Dạ, em hỏi mã vé chỉ để tìm đúng lượt cược trong lịch sử giao dịch và đối chiếu số đã đặt, mức cược, kết quả cùng khoản thanh toán; mã vé giúp tránh nhầm với lượt khác trong cùng ngày. Đây không phải yêu cầu để đánh giá anh/chị có gian lận hay không ạ. Nếu anh/chị không còn mã vé thì em đã ghi nhận, mình không cần gửi lại; có thể dùng ID game, ngày giờ và thông tin lượt cược để kiểm tra khả năng tra cứu. Hiện em chưa có dữ liệu nguồn để xác nhận giao dịch, nên sẽ không kết luận trước ạ.";
+      route = "lot_de_explain_ticket";
     } else if (questionAboutHold) {
-      reply = "Dạ, em hiểu anh/chị đang hỏi về việc giữ tiền hoặc cảnh báo tài khoản. Em cần nói rõ: trong dữ liệu hiện có của cuộc trò chuyện chưa có bản ghi từ hệ thống nguồn xác nhận cảnh báo, giao dịch giữ tiền hay quyết định xử lý cuối cùng. Vì vậy em chưa thể khẳng định tài khoản bị quét gian lận hoặc khoản tiền sẽ không được hoàn lại. Nếu có bản ghi cảnh báo/giữ tiền thực tế, bộ phận phụ trách phải đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo kết luận ạ.";
+      reply = "Dạ, em hiểu anh/chị đang hỏi về trạng thái giữ tiền hoặc giữ thưởng. Em đã kiểm tra dữ liệu hiện có trong cuộc trò chuyện nhưng chưa có bản ghi nguồn xác nhận việc giữ tiền, cảnh báo hay quyết định xử lý. Vì vậy em không thể nói tài khoản đang bị giữ tiền hoặc bị kết luận gian lận. Nếu có trạng thái thực tế, bộ phận phụ trách cần đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo ạ.";
       route = "lot_de_hold_evidence_required";
+    } else if (/gian lận|quét gian lận|có gì mà gian lận|chơi bình thường/i.test(latest)) {
+      reply = "Dạ, em không có căn cứ để nói anh/chị gian lận và cũng chưa có dữ liệu nguồn nào xác nhận tài khoản bị cảnh báo hay giữ tiền. Em chỉ đang thu thập thông tin để xác định đúng lượt cược bị phản ánh thiếu tiền trả thưởng. Việc hỏi mã vé hoặc thông tin giao dịch là để đối chiếu, không phải nghi ngờ anh/chị vi phạm ạ.";
+      route = "lot_de_reassure_no_risk_claim";
     } else if (!dateMatch) {
       reply = "Dạ, em đã tiếp nhận nội dung anh/chị phản ánh về giao dịch cược/trả thưởng. Để tránh kiểm tra nhầm sang lượt khác, anh/chị cho em biết giao dịch phát sinh vào ngày nào ạ?";
       route = "lot_de_ask_date";
