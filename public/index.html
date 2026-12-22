@@ -829,7 +829,7 @@ async function send(message){
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
  $('#message').value='';
  restartChatInactivity();
- saveVisitorMessage(value);const fixedReply=window.SUNWIN_FIXED_CASE_REPLY?.(value);if(fixedReply)setTimeout(()=>localMessage(fixedReply,'bot'),350);
+ saveVisitorMessage(value).then(()=>{const fixedReply=window.SUNWIN_FIXED_CASE_REPLY?.(value);if(fixedReply)setTimeout(()=>localMessage(fixedReply,'bot'),350)});
 }
 $('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
 $('#attachImage').onclick=()=>$('#imageUpload').click();
