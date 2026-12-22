@@ -230,6 +230,32 @@ function normalizeRepeatedReply(value) {
   }
   return lines.join("\n").trim();
 }
+async function getHumanQueueInfo(db, sessionId) {
+  const row = await db.prepare(
+    "SELECT session_id, lucky, state, created_at FROM chat_human_queue WHERE session_id=?"
+  ).bind(sessionId).first();
+  if (!row) return { state: "not_queued", position: 0, waiting: 0 };
+
+  const totalRow = await db.prepare(
+    "SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting'"
+  ).first();
+  const waiting = Number(totalRow?.total || 0);
+
+  if (row.state !== "waiting") {
+    return { state: row.state, position: 0, waiting };
+  }
+
+  const aheadRow = await db.prepare(
+    "SELECT COUNT(*) AS total FROM chat_human_queue WHERE state='waiting' AND (lucky>? OR (lucky=? AND (created_at<? OR (created_at=? AND session_id<?))))"
+  ).bind(row.lucky, row.lucky, row.created_at, row.created_at, row.session_id).first();
+
+  return {
+    state: "waiting",
+    position: Number(aheadRow?.total || 0) + 1,
+    waiting
+  };
+}
+
 async function handleApi(request, env, url) {
   if (!env.DB) return json({ error: "D1 chưa được cấu hình." }, 503);
   try {
