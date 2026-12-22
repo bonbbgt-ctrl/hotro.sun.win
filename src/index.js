@@ -380,7 +380,13 @@ async function handleCodeChat(request, env, sessionId) {
     : "";
   const numbersCaptured = numbersReply.match(/\b\d{2}\b/g) || [];
   const numbersLabel = numbersCaptured.slice(0, 2).join(" và ");
-  const numbersKnown = /\b\d{2}\b/.test(numbersReply) || /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(allVisitorText) || /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(allVisitorText);
+  // Chỉ nhận số cược từ tin nhắn khách; loại ngày giao dịch để 18/12/2026
+  // không bị hiểu nhầm thành cặp số 18-12 và làm bỏ qua câu hỏi số đã đặt.
+  const numberEvidenceText = visitorRows.map(row => String(row.body || "")).join(" ")
+    .replace(/\b[0-3]?\d[\/.-][01]?\d[\/.-](?:20)?\d{2,4}\b/g, " ");
+  const numbersKnown = /\b\d{2}\b/.test(numbersReply) ||
+    /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(numberEvidenceText) ||
+    /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(numberEvidenceText);
   const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
   const amountKnown = /(?:nhận|trả thưởng|thưởng|thiếu|chênh lệch|nạp)\D{0,30}\d[\d.,]*/i.test(compact);
   const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest);
