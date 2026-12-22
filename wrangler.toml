@@ -11,7 +11,7 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "hotro-sun-win"
-database_id = "70f5c10b-a3d8-4183-afb5-7df1ac553d96"
+database_id = "580f52b6-9b17-4aaa-8d97-180b18292e1a"
 migrations_dir = "migrations"
 
 # Trigger fresh Cloudflare build
