@@ -38,6 +38,7 @@
     ["Dạ, em cảm ơn anh/chị đã phối hợp. Em đã ghi nhận hai nội dung cần xác minh: vé Lô Đề ngày 18/12/2026 và phiên Tài Xỉu #3217493 ngày 17/12/2026. Hai giao dịch sẽ được đối chiếu theo dữ liệu thực tế. Bên em cần thông báo rõ căn cứ, trạng thái khoản thưởng và kết quả xử lý khi có xác nhận chính thức ạ.", /được rồi|kiểm tra kỹ/i]
   ];
   let step = 0, closed = false, busy = false;
+  window.SUNWIN_FIXED_CASE_RESET = () => { step = 0; closed = false; busy = false; };
   const normalize = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").toLowerCase();
   const reply = message => {
     if (closed || busy) return;
