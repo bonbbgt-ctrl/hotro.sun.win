@@ -401,7 +401,7 @@ async function handleCodeChat(request, env, sessionId) {
       const gameId = String(knownId[1] || "").trim();
       const isoDate = dateMatch
         ? (() => {
-            const m = String(dateMatch[0]).match(/(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})/);
+            const m = String(dateMatch[0]).match(/(\d{1,2})[\\/.-](\d{1,2})[\\/.-](\d{4})/);
             return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : "";
           })()
         : "";
@@ -484,7 +484,7 @@ async function handleCodeChat(request, env, sessionId) {
       reply = "Dạ, em đã ghi nhận thông tin anh/chị cung cấp. Em sẽ tiếp tục đối chiếu lịch sử giao dịch và trạng thái thanh toán để xác định nguyên nhân thiếu tiền trả thưởng ạ.";
       route = "lot_de_investigation_recorded";
     }
-  } else if (/xin chào|chào|hello|hi\\b/i.test(latest)) {
+  } else if (/xin chào|chào|hello|hi\b/i.test(latest)) {
     reply = "Xin chào! Em có thể hỗ trợ anh/chị tiếp nhận yêu cầu và hướng dẫn tra cứu thông tin ạ.";
   } else if (/nhân viên|người thật|hỗ trợ trực tiếp/i.test(latest)) {
     reply = "Dạ anh/chị có thể chọn yêu cầu hỗ trợ trực tiếp để được đưa vào hàng chờ nhân viên ạ.";
@@ -648,7 +648,7 @@ async function handleApi(request, env, url) {
     if(!session)return json({error:'Không tìm thấy cuộc trò chuyện.'},404);
     const files=await env.DB.prepare("SELECT id,file_name,mime_type,data_url,created_at FROM chat_attachments WHERE session_id=? ORDER BY id ASC").bind(sid).all();
     const chatMessages=await messages(env.DB,sid);
-    const actualGameId=(chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*(\\d{6,15})/i)||chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:^|\\n)(\\d{6,15})(?:\\s|$)/m))?.[1]||"Chưa xác định";
+    const actualGameId=(chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*(\d{6,15})/i)||chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:^|\\n)(\d{6,15})(?:\\s|$)/m))?.[1]||"Chưa xác định";
     const staffReview=null;
     /* Risk review is populated only from verified account-linked source events, never from a hardcoded customer identity. */
     const unusedLegacyStaffReview=staffReview?{
