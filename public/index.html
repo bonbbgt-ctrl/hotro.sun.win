@@ -803,87 +803,11 @@ function flowChoices(items){showQuick(items.map(item=>[item[0],item[1],async()=>
 
 let withdrawalConversationActive=false;
 let withdrawalTypingTimer=null;
-let typingStageTimer=null;
 let withdrawalReplyBusy=false;
 let withdrawalReplyQueue=[];
-let withdrawalReplyIndex=0;
-function typingStatusFor(message){
- const q=keyOf(message||'');
- if(withdrawalConversationActive&&/(lo |diem|c uoc|cuoc|tra thuong|nhan duoc|2475|4950|99 000|ve cuoc)/.test(q))return 'Đang rà soát thông tin khiếu nại';
- if(withdrawalConversationActive&&/(rut tien|rut|ngan hang|vi|giao dich|chuyen khoan)/.test(q))return 'Đang xem thông tin yêu cầu rút tiền';
- if(withdrawalConversationActive)return 'Đang xem nội dung Anh/Chị cung cấp';
- return currentAgent.name+' đang nhập';
-}
-function showTyping(status){
- removeTyping();
- const row=document.createElement('div');row.className='message-row bot typing-row';row.id='withdrawal-typing';
- const avatar=document.createElement('img');avatar.className='message-avatar';avatar.src=currentAgent.avatar;avatar.alt='Ảnh đại diện '+currentAgent.name;
- const bubble=document.createElement('div');bubble.className='typing-bubble';bubble.innerHTML='<span></span><span></span><span></span><small></small>';bubble.querySelector('small').textContent=status||currentAgent.name+' đang nhập';
- row.append(avatar,bubble);$('#thread').append(row);$('#content').scrollTop=$('#content').scrollHeight;
-}
-function removeTyping(){clearInterval(typingStageTimer);typingStageTimer=null;const el=document.getElementById('withdrawal-typing');if(el)el.remove()}
-function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-function humanTypingDelay(message){const text=String(message||'').trim();const words=text.split(/\s+/).filter(Boolean).length;const sentences=(text.match(/[.!?…](?:\s|$)/g)||[]).length;const base=950+words*68+sentences*260;return Math.min(7800,Math.max(1200,Math.round(base+(Math.random()*650))))}
-async function typeBotMessage(message,delay){showTyping();await wait(delay||humanTypingDelay(message));removeTyping();if(sessionId)localMessage(message)}
-async function botTypes(message,delay){if(!withdrawalConversationActive)return;await typeBotMessage(message,delay||humanTypingDelay(message))}
-async function withdrawalStart(){
- withdrawalConversationActive=true;clearTimeout(quickIdleTimer);
- withdrawalReplyQueue=[];withdrawalReplyBusy=false;withdrawalReplyIndex=0;
- clearTimeout(withdrawalTypingTimer);$('#quick').innerHTML='';
- await botTypes('Em '+currentAgent.name+' đang tiếp nhận yêu cầu rút tiền của Anh/Chị. Mình đang vướng ở bước nào hoặc màn hình đang báo nội dung gì ạ?',850);
-}
-function withdrawalBuildReply(userText){
- const q=String(userText||'').toLowerCase();
- let replies;
- if(/ip|địa chỉ mạng|đổi mạng/.test(q))replies=[
- 'Dạ, IP có thể thay đổi khi chuyển Wi-Fi/4G hoặc do nhà mạng cấp lại. Chỉ riêng việc đổi IP không đủ để kết luận gian lận. Anh/Chị có nhận ra lần đăng nhập hoặc thời điểm thay đổi mạng đó không ạ?',
- 'Em hiểu nội dung về IP. Muốn đánh giá bất thường cần đối chiếu nhật ký đăng nhập, thời điểm và thiết bị; hiện trợ lý không có quyền xem các nhật ký này. Anh/Chị đang hỏi về IP lạ hay chỉ thường xuyên đổi mạng ạ?'
- ];
- else if(/vpn|proxy|mạng trung gian/.test(q))replies=[
- 'Dạ, VPN/Proxy có thể làm vị trí mạng hiển thị khác đi, nhưng không tự động chứng minh hành vi gian lận. Anh/Chị có đang bật VPN/Proxy khi đăng nhập hoặc gửi yêu cầu rút tiền không ạ?',
- 'Em ghi nhận câu hỏi về VPN. Cần xem xét cùng lịch sử đăng nhập và quy định dịch vụ; chỉ việc sử dụng VPN chưa đủ để kết luận vi phạm. Anh/Chị có thể cho biết cảnh báo nào xuất hiện không ạ?'
- ];
- else if(/phần mềm|app|ứng dụng|bot|tool|bên thứ ba/.test(q))replies=[
- 'Dạ, ứng dụng không rõ nguồn gốc hoặc công cụ tự động có thể tạo rủi ro bảo mật. Anh/Chị nên gỡ ứng dụng không tin cậy và kiểm tra quyền truy cập thiết bị. Anh/Chị đang hỏi về một ứng dụng cụ thể hay thấy thông báo cảnh báo ạ?',
- 'Em đã ghi nhận nội dung về phần mềm bên thứ ba. Muốn xác minh phải có nhật ký kỹ thuật thực tế; trợ lý không thể quét thiết bị hoặc khẳng định tài khoản đã dùng công cụ đó. Anh/Chị có biết tên ứng dụng hoặc nội dung cảnh báo không ạ?'
- ];
- else if(/thiết bị|điện thoại|máy tính|đăng nhập/.test(q))replies=[
- 'Dạ, đăng nhập từ thiết bị mới có thể yêu cầu xác minh bổ sung. Nếu thấy phiên đăng nhập lạ, Anh/Chị nên đổi mật khẩu từ thiết bị an toàn và đăng xuất phiên không nhận ra. Anh/Chị có nhận ra thiết bị đang được nhắc đến không ạ?',
- 'Thông tin thiết bị cần được đối chiếu với lịch sử đăng nhập và thời điểm phát sinh. Hiện trợ lý không xem được danh sách thiết bị của tài khoản. Anh/Chị đang dùng thiết bị mới hay nghi có người khác đăng nhập ạ?'
- ];
- else if(/bao lâu|khi nào|tiền đâu|chưa nhận|rút tiền|trạng thái/.test(q))replies=[
- 'Dạ, em hiểu Anh/Chị đang muốn biết trạng thái nhận tiền. Trợ lý không truy cập được dữ liệu giao dịch nên chưa thể xác nhận lệnh đang ở bước nào. Anh/Chị có thấy mã tham chiếu hoặc thông báo trạng thái trong lịch sử giao dịch không ạ?',
- 'Em chưa có dữ liệu để xác nhận thời điểm hoàn tất. Anh/Chị vui lòng kiểm tra lịch sử giao dịch trong tài khoản chính thức và tránh tạo lệnh trùng khi chưa rõ trạng thái. Màn hình hiện đang ghi trạng thái gì ạ?'
- ];
- else if(/dinh van thuy|0934270620/.test(q))replies=[
- 'Dạ, tên hiển thị hoặc số điện thoại được nhập trong tin nhắn không đủ để xác định một người có hành vi gian lận. Việc đưa tài khoản vào diện hạn chế cần dựa trên dữ liệu xác minh được, lý do cụ thể và quy trình rà soát. Anh/Chị đang cung cấp thông tin để yêu cầu kiểm tra hay đang gặp cảnh báo liên quan ạ?'
- ];
- else replies=[
- 'Dạ, em đã đọc nội dung Anh/Chị vừa gửi. Để tránh kết luận sai, em cần biết thông báo cụ thể hoặc thao tác xảy ra ngay trước khi yêu cầu rút tiền bị gián đoạn. Anh/Chị có thể mô tả thêm không ạ?',
- 'Em đã ghi nhận thông tin. Trợ lý chỉ hướng dẫn dựa trên nội dung Anh/Chị cung cấp, không tự xem được tài khoản, IP hay lịch sử thiết bị. Anh/Chị đang gặp lỗi trên màn hình hay muốn hỏi về quy trình xác minh ạ?'
- ];
- const answer=replies[withdrawalReplyIndex%replies.length];
- withdrawalReplyIndex++;
- return answer;
-}
-async function processWithdrawalQueue(){
- if(withdrawalReplyBusy||!withdrawalConversationActive)return;
- withdrawalReplyBusy=true;
- try{
-  while(withdrawalReplyQueue.length&&withdrawalConversationActive){
-   const userText=withdrawalReplyQueue.shift();
-   await botTypes(withdrawalBuildReply(userText),1050+Math.floor(Math.random()*500));
-  }
- }finally{withdrawalReplyBusy=false}
-}
-function withdrawalAutoReply(userText){
- queueAIReply(userText);
-}
-
-function handleQuick(label,skipEcho=false){
- queueAIReply(label);
- showMainQuick();
-}
+function removeTyping(){const el=document.getElementById('withdrawal-typing');if(el)el.remove();}
+async function typeBotMessage(){return;}
+async function botTypes(){return;}
 async function queueAIReply(value,image=null){
  const text=String(value||'').trim();
  if(!sessionId||!text)return;
