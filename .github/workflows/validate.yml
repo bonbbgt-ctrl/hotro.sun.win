@@ -33,46 +33,34 @@ jobs:
             console.log('Inline script', index + 1, 'syntax OK');
           }
           NODE
-      - name: Check ticket and XSMB regression rules
+      - name: Check legacy chat scripts are removed and preserved app surfaces remain
         run: |
           node <<'NODE'
           const fs = require('node:fs');
           const backend = fs.readFileSync('src/index.js', 'utf8');
-          const frontend = fs.readFileSync('public/index.html', 'utf8');
+          const admin = fs.readFileSync('public/admin.html', 'utf8');
           const tests = [
-            ['session-scoped generic ticket capture', backend.includes('ticketReferenceMatches = [...visitorCaseText.matchAll') && backend.includes('strictTicketMatches')],
-            ['Lô Đề requires an explicit game ID/account name before any case check and does not trust the chat display name', backend.includes('lot_de_require_game_id_before_check') && backend.includes('Tên hiển thị lúc mở chat không được xem là ID tài khoản đã xác minh.')],
-            ['numeric game ID 353867322 triggers review immediately in Lô Đề flow', backend.includes('digits.includes("353867322")') && backend.includes('const reviewReply = await handleReviewConversation(env, sessionId, message, matchesReviewIdentity(message), requestId);') && backend.indexOf('const reviewReply = await handleReviewConversation') < backend.indexOf('if (lotDeMode && !knownGameId)')],
-            ['Lô Đề topic is restored from the same session when topicMode is omitted', backend.includes('priorTopicText') && backend.includes('lotDeMode = /(?:đã gửi|tiếp nhận)')],
-            ['two-digit lotto selection regex', /selectedTwoDigitLotto = \/\^\(\?:lô\\s\*/.test(backend)],
-            ['no hardcoded historical draw prompt', !backend.includes('KẾT QUẢ XSMB NGÀY 18/12/2026')],
-            ['new session data sourced from its own visitor messages', backend.includes('WHERE session_id=? ORDER BY id DESC LIMIT 200')],
-            ['betting case memory is persisted with session_id, never display_name', backend.includes('FROM chat_case_memory WHERE account_key=?') && backend.includes('.bind(sessionId,JSON.stringify(mergedCaseMemory))')],
-            ['session memory retains ticket, date, time, lotto number and points', backend.includes('ticketCode: foundTicket || savedCaseMemory.ticketCode') && backend.includes('betDate: foundFullDate || (foundShortDate ? (savedCaseMemory.betDate && savedCaseMemory.betDate.startsWith(foundShortDate) ? savedCaseMemory.betDate : foundShortDate) : (savedCaseMemory.betDate || ""))') && backend.includes('betTime: foundTime || savedCaseMemory.betTime') && backend.includes('lottoNumber: foundLotto || savedCaseMemory.lottoNumber') && backend.includes('points: foundPoints || savedCaseMemory.points')],
-            ['stored case facts are restored into the current session context to prevent repeat questions', backend.includes('HỒ SƠ ĐÃ GHI NHỚ RIÊNG PHIÊN NÀY') && backend.includes('dữ liệu khách đã cung cấp, không hỏi lại')],
-            ['short what-is-needed route', backend.includes('lot_de_what_is_needed_with_ticket')],
-            ['half-payout complaint remains active across messages in the same session', backend.includes('payoutComplaintInSession')],
-            ['latest explicitly labelled ticket code replaces an earlier false match', backend.includes('ticketReferenceMatches.length - 1')],
-            ['ticket code must contain both letters and digits when unlabelled', backend.includes('(?=[A-Z0-9_-]*[A-Z])(?=[A-Z0-9_-]*\\d)')],
-            ['17h15 bet time is recognized', backend.includes('const timeMatch = visitorCaseText.match') && backend.includes('complaintTime')],
-            ['complaint does not assume 50 points or a fixed payout amount', !backend.includes('Số điểm: 50 điểm') && !backend.includes('2.475.000đ trả thiếu')],
-            ['result query accepts date and XSMB', backend.includes('(?:ngày|xsmb|đâu|ở đâu')],
-            ['date-only draw lookup', backend.includes('if (lotteryDate) {')],
-            ['full draw table without lotto number', backend.includes('Chưa có số lô cụ thể trong tin nhắn để đếm số lần xuất hiện.')],
-            ['XSMB card date matcher', frontend.includes('18\\s*[/.-]\\s*12')],
-            ['XSMB result comparison footer', frontend.includes('Chưa có số lô cụ thể')],
-            ['visitor message persisted before OCR/AI processing', backend.indexOf('const visitorInsert = await env.DB.prepare') < backend.indexOf('if (imageData) {')],
-            ['OCR updates the original visitor row instead of duplicating it', backend.includes("UPDATE chat_messages SET body=? WHERE id=? AND session_id=? AND sender='visitor'")],
-            ['complete ticket details trigger deterministic draw lookup', backend.includes('lot_de_complete_ticket_result_check') && backend.includes('completeTicketDate') && backend.includes('completeTicketNumber') && backend.includes('completeTicketPoints')],
-            ['frontend sends visitor message immediately without artificial pre-send delay', frontend.includes('Gửi lên máy chủ ngay để lưu bền vững') && !frontend.includes('await wait(1800+Math.floor(Math.random()*4201))')],
-            ['complete ticket date parser uses valid regex escapes', backend.includes(String.raw`visitorCaseText.match(/(?:ngày\s*)?(\d{1,2})[\\/.-](\d{1,2})[\\/.-](\d{4})/i)`) ],
-            ['complete ticket lotto parser uses valid regex escapes', backend.includes(String.raw`visitorCaseText.match(/(?:lô(?:\s*con)?|số)\s*[:：-]?\s*(\d{2})\b/i)`) ],
-            ['complete ticket points parser uses valid regex escapes', backend.includes(String.raw`visitorCaseText.match(/\b(\d+(?:[.,]\d+)?)\s*điểm\b/i)`) ],
-            ['follow-up result response suppresses a previously sent XSMB table', backend.includes('hasSentXSMBDrawTable ? "Bảng kết quả đã gửi ở tin nhắn trước; em không lặp lại bảng.')]
+            ['legacy code-chat dispatcher removed', !backend.includes('handleCodeChat')],
+            ['legacy Lô Đề branches removed', !/lot_de_(?:opening|ask_ticket|security_explanation|payment_status)/.test(backend)],
+            ['legacy script API removed', !backend.includes('/api/scripts/lot-de')],
+            ['legacy canned-text APIs removed', !backend.includes('/api/texts')],
+            ['legacy prompt is not recreated', !/INSERT[^\n]*staff_reply_prompt|UPDATE[^\n]*staff_reply_prompt/i.test(backend)],
+            ['legacy prompt is deleted from D1', backend.includes("DELETE FROM chat_settings WHERE key='staff_reply_prompt'")],
+            ['legacy canned texts are cleared from D1', backend.includes('DELETE FROM chat_texts')],
+            ['chat settings remain available', backend.includes('/api/admin/settings')],
+            ['admin queue remains available', backend.includes('/api/admin/queue')],
+            ['internal business records remain available', backend.includes('/api/admin/internal/')],
+            ['admin no longer exposes old prompt editor', !admin.includes('staff_reply_prompt')],
+            ['admin no longer exposes canned ticket reply', !admin.includes('insertTicketReply')]
           ];
           for (const [name, ok] of tests) {
             console.log((ok ? 'PASS ' : 'FAIL ') + name);
             if (!ok) process.exitCode = 1;
+          }
+          const scripts = [...admin.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+          for (const [index, match] of scripts.entries()) {
+            new Function(match[1]);
+            console.log('Admin inline script', index + 1, 'syntax OK');
           }
           NODE
       - name: Wrangler dry-run build
