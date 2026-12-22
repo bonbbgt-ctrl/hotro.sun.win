@@ -808,7 +808,7 @@ let withdrawalReplyQueue=[];
 function removeTyping(){const el=document.getElementById('withdrawal-typing');if(el)el.remove();}
 async function typeBotMessage(){return;}
 async function botTypes(){return;}
-async function queueAIReply(value,image=null){
+async function saveVisitorMessage(value,image=null){
  const text=String(value||'').trim();
  if(!sessionId||!text)return;
  const visitorRow=addMessage({sender:'visitor',body:text,receipt:'Đã gửi'});
@@ -829,7 +829,7 @@ async function send(message){
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
  $('#message').value='';
  restartChatInactivity();
- queueAIReply(value);
+ saveVisitorMessage(value);
 }
 $('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
 $('#attachImage').onclick=()=>$('#imageUpload').click();
@@ -863,7 +863,7 @@ $('#imageUpload').addEventListener('change',async e=>{
  if(!sessionId||chatEnded)return;
  restartChatInactivity();
  const reader=new FileReader();
- reader.onload=async()=>{try{const source=String(reader.result||'');const image=new Image();image.onload=async()=>{try{const scale=Math.min(1,1200/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL('image/jpeg',.68);await api('/api/session/'+sessionId+'/attachments',{method:'POST',body:JSON.stringify({fileName:file.name,mimeType:'image/jpeg',dataUrl})});const caption=$('#message').value.trim();$('#message').value='';queueAIReply((caption?caption+' · ':'')+'📎 Đã gửi ảnh chứng từ: '+file.name,dataUrl);}catch(err){alert('Không lưu được ảnh chứng từ: '+err.message)}};image.onerror=()=>alert('Không đọc được ảnh.');image.src=source;}catch(err){alert(err.message)}};
+ reader.onload=async()=>{try{const source=String(reader.result||'');const image=new Image();image.onload=async()=>{try{const scale=Math.min(1,1200/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);const dataUrl=canvas.toDataURL('image/jpeg',.68);await api('/api/session/'+sessionId+'/attachments',{method:'POST',body:JSON.stringify({fileName:file.name,mimeType:'image/jpeg',dataUrl})});const caption=$('#message').value.trim();$('#message').value='';saveVisitorMessage((caption?caption+' · ':'')+'📎 Đã gửi ảnh chứng từ: '+file.name,dataUrl);}catch(err){alert('Không lưu được ảnh chứng từ: '+err.message)}};image.onerror=()=>alert('Không đọc được ảnh.');image.src=source;}catch(err){alert(err.message)}};
  reader.onerror=()=>alert('Không đọc được tệp ảnh. Vui lòng thử lại.');
  reader.readAsDataURL(file);
 });
