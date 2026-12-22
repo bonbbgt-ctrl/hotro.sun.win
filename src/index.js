@@ -384,6 +384,7 @@ async function handleCodeChat(request, env, sessionId) {
   const saysHasTicket = Boolean(currentTicket || knownTicket);
   const shortConfirm = /^(dạ|da|vâng|vang|đúng|ok|oke|chính xác|đúng rồi)[.! ]*(ạ)?$/i.test(message);
   const questionAboutHold = /giữ tiền|giữ thưởng|tạm giữ|không hoàn|hoàn lại|trả lại|gian lận|cảnh báo/i.test(latest);
+  const genericOpening = /^(?:cho\s+e\s+hỏi|cho\s+em\s+hỏi|em\s+hỏi\s+chút|anh\s+hỏi\s+chút|chị\s+hỏi\s+chút|xin\s+hỏi|alo|a\s+lô|hello|hi|chào(?:\s+ad|\s+shop)?)[.!?,\sạ]*$/i.test(message);
 
   let reply;
   let route = "code_rules";
@@ -392,7 +393,10 @@ async function handleCodeChat(request, env, sessionId) {
     route = "code_image_received";
   } else if (isLotTopic) {
     route = "lot_de_investigation";
-    if (questionAboutHold) {
+    if (genericOpening) {
+      reply = "Dạ, em Hoàng chào anh/chị ạ. Anh/chị cứ trao đổi ngắn gọn vấn đề đang gặp phải, em sẽ ghi nhận từng ý và hướng dẫn kiểm tra lần lượt. Anh/chị đang cần hỗ trợ nội dung gì về Lô Đề ạ?";
+      route = "lot_de_opening";
+    } else if (questionAboutHold) {
       reply = "Dạ, em hiểu anh/chị đang hỏi về việc giữ tiền hoặc cảnh báo tài khoản. Em cần nói rõ: trong dữ liệu hiện có của cuộc trò chuyện chưa có bản ghi từ hệ thống nguồn xác nhận cảnh báo, giao dịch giữ tiền hay quyết định xử lý cuối cùng. Vì vậy em chưa thể khẳng định tài khoản bị quét gian lận hoặc khoản tiền sẽ không được hoàn lại. Nếu có bản ghi cảnh báo/giữ tiền thực tế, bộ phận phụ trách phải đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo kết luận ạ.";
       route = "lot_de_hold_evidence_required";
     } else if (!dateMatch) {
