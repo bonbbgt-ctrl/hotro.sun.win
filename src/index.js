@@ -442,7 +442,17 @@ async function handleCodeChat(request, env, sessionId) {
     {
       when: () => isLotTopic && questionAboutTicket,
       route: "lot_de_explain_control_status",
-      reply: () => "Dạ, vì ngoài việc xác định vé cược có kết quả như thế nào, bên em còn phải kiểm tra trạng thái thanh toán. Nếu có cảnh báo kiểm soát hoặc giao dịch tạm giữ thì cần xác minh riêng căn cứ và trạng thái xử lý, tránh nhầm khoản thưởng đang chờ xác minh với khoản đã được thanh toán ạ."
+      reply: () => {
+        const base = "Dạ, ngoài việc xác định vé cược và kết quả mở thưởng, bộ phận kỹ thuật còn phải đối chiếu trạng thái thanh toán cùng nhật ký kiểm soát của phiên liên quan. Việc kiểm tra này nhằm xác định khoản thưởng đã được thanh toán, đang chờ xử lý hay có sự kiện cần rà soát; không mặc định tài khoản có vi phạm hoặc khoản tiền đang bị giữ ạ.";
+        if (!verifiedRiskRecord) return base + " Hiện chưa có bản ghi kỹ thuật từ nguồn xác thực đủ căn cứ để thông báo tài khoản có tín hiệu sử dụng phần mềm bên thứ ba hoặc can thiệp trò chơi.";
+        let details = {};
+        try { details = JSON.parse(verifiedRiskRecord.payload_json || "{}"); } catch (_) {}
+        const game = String(details.gameName || details.game || details.game_type || "trò chơi chưa được phân loại").slice(0,80);
+        const session = String(details.sessionId || details.session_id || details.roundId || details.round_id || verifiedRiskRecord.reference || "").slice(0,80);
+        const signal = String(details.signalName || details.signal_type || details.detection || details.reason || "tín hiệu cần rà soát").slice(0,160);
+        const sessionText = session ? " tại phiên " + session : "";
+        return base + " Cụ thể, bản ghi " + verifiedRiskRecord.source_event_id + " từ " + verifiedRiskRecord.source_name + " vào " + verifiedRiskRecord.occurred_at + " ghi nhận " + signal + " liên quan " + game + sessionText + ". Đây là thông tin ghi nhận để rà soát, chưa phải kết luận vi phạm ạ.";
+      }
     },
     {
       when: () => isLotTopic && (questionAboutHold || /thế tiền.*(?:trả lại|hoàn lại)|tiền.*(?:được trả|được hoàn)|bao giờ.*(?:nhận|trả)/i.test(latest)),
