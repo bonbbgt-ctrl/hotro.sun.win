@@ -361,7 +361,7 @@ let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
 let seenConversationMessageIds=new Set();
 let queueDisplayRemaining=null,queueDisplayTimer=null,queueLastPosition=null,queueDisplayTotal=0;
 function stopQueueDisplay(){clearTimeout(queueDisplayTimer);queueDisplayTimer=null;queueDisplayRemaining=null;queueLastPosition=null;queueDisplayTotal=0;}
-function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('#quickTitle');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);if(lotDeModeActive){quick?.classList.add('quick-idle-hidden');quickTitle?.classList.add('quick-idle-hidden','hidden');}else{quick?.classList.remove('hidden');quickTitle?.classList.remove('hidden');}}
+function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('#quickTitle');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);quick?.classList.remove('hidden');quickTitle?.classList.remove('hidden');}
 function scheduleQueueCountdown(){clearTimeout(queueDisplayTimer);if(queueDisplayRemaining===null||queueDisplayRemaining<=0)return;queueDisplayTimer=setTimeout(()=>{if(queueDisplayRemaining>0){queueDisplayRemaining=Math.max(0,queueDisplayRemaining-(Math.random()<.28?2:1));const box=$('#queue');if(queueDisplayRemaining<=0){setQueueWaitingView(false);box.textContent='🎟️ Đang chờ nhân viên xác nhận lượt · Bạn vẫn có thể nhắn tin.';queueDisplayTimer=null;return;}box.textContent='🎟️ Hàng chờ · '+queueDisplayRemaining+'/'+queueDisplayTotal+' người';scheduleQueueCountdown();}},3500+Math.floor(Math.random()*4500));}
 function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;stopQueueDisplay();}
 async function refreshHumanQueue(){if(!sessionId)return;try{const q=await api('/api/session/'+sessionId+'/queue');const box=$('#queue');if(q.state==='waiting'){const actual=Math.max(0,Number(q.position||1)-1);queueDisplayTotal=Math.max(Number(q.waiting||0),Number(q.position||0),1);box.classList.remove('hidden');box.classList.add('queue-waiting');if(queueLastPosition===null||actual<queueLastPosition){queueLastPosition=actual;queueDisplayRemaining=actual;}else if(actual>queueLastPosition){queueLastPosition=actual;queueDisplayRemaining=Math.max(queueDisplayRemaining,actual);}const keepComposerHidden=actual>0&&queueDisplayRemaining>0;setQueueWaitingView(keepComposerHidden);if(actual===0){stopQueueDisplay();box.textContent='🎟️ Bạn đã đến đầu hàng chờ · Có thể tiếp tục nhắn tin trong lúc chờ nhân viên.';}else if(queueDisplayRemaining>0){box.textContent='🎟️ Hàng chờ · '+queueDisplayRemaining+'/'+queueDisplayTotal+' người';if(queueDisplayTimer===null)scheduleQueueCountdown();}else{box.textContent='🎟️ Đang chờ nhân viên xác nhận lượt · Bạn vẫn có thể nhắn tin.';}}else{stopQueueDisplay();setQueueWaitingView(false);box.classList.remove('queue-waiting');if(q.state==='assigned'){box.classList.remove('hidden');box.textContent='🎉 Đã đến lượt của bạn · Cuộc trò chuyện đang được mở.';}else if(q.state==='closed'){box.classList.remove('hidden');box.textContent='Phiên chờ hỗ trợ đã kết thúc.';}else{box.classList.add('hidden');}}}catch(e){console.warn('[SUNWIN_QUEUE]',e.message);}}
@@ -774,7 +774,7 @@ function showMainQuick(){
 }
 function restartQuickIdle(){
  clearTimeout(quickIdleTimer);
- if(withdrawalConversationActive||lotDeModeActive){$('#quick').classList.add('quick-idle-hidden');$('#quickTitle')?.classList.add('quick-idle-hidden','hidden');return;}
+ if(withdrawalConversationActive){$('#quick').classList.add('quick-idle-hidden');$('#quickTitle')?.classList.add('quick-idle-hidden','hidden');return;}
  if(!sessionId||!$('#chat').classList.contains('show'))return;
  // Ẩn menu ngay khi khách bắt đầu thao tác; chỉ hiện lại sau 3 phút 30 giây yên lặng.
  $('#quick').classList.add('quick-idle-hidden');
@@ -805,7 +805,6 @@ function flowChoices(items){showQuick(items.map(item=>[item[0],item[1],async()=>
 
 
 let withdrawalConversationActive=false;
-let lotDeModeActive=false;
 let withdrawalTypingTimer=null;
 let typingStageTimer=null;
 let withdrawalReplyBusy=false;
@@ -890,16 +889,6 @@ function showInfoCategory(title,description,choices){
 }
 function handleQuick(label,skipEcho=false){
  const key=keyOf(label);
- if(key==='lo de'||key.startsWith('lo de ')||key.includes('lo de')){
-  lotDeModeActive=true;withdrawalConversationActive=false;
-  $('#quickTitle')?.classList.add('hidden');
-  if(!skipEcho)localMessage(label,'visitor');
-  localMessage('Em '+currentAgent.name+' đang tiếp nhận hỗ trợ mục Lô Đề. Anh/Chị có thể chọn lô 2 số, lô xiên hoặc đối chiếu vé cược. Với khiếu nại trả thưởng, em sẽ ghi nhận nội dung và phân biệt rõ thông tin đã nhận với kết quả cần xác minh; không yêu cầu Anh/Chị tự cung cấp quy tắc trả thưởng.');
-  showQuick([['🎯','Lô 2 số',()=>queueAIReply('Tôi cần hỗ trợ về lô 2 số.')],['🔗','Lô xiên',()=>queueAIReply('Tôi cần hỗ trợ về lô xiên.')],['🧾','Đối chiếu vé cược',()=>queueAIReply('Tôi cần đối chiếu chi tiết vé cược và số tiền hiển thị.')],['🧮','Tính điểm và tiền',()=>queueAIReply('Tôi cần tính điểm và tiền theo dữ liệu tôi cung cấp.')],['🏠','Về danh sách chủ đề',()=>{lotDeModeActive=false;showMainQuick()}]]);
-  return;
- }
- lotDeModeActive=false;
- if(!skipEcho)localMessage(label,'visitor');
  if(key==='game bai'){
   showInfoCategory('Game bài','Game bài gồm Tiến Lên Miền Nam, Xì Dách, Mậu Binh, Poker, Catte và Liêng. Anh/Chị có thể chọn tên trò chơi để xem thông tin giới thiệu hoặc hỏi cách tìm trò chơi trong sảnh. Kết quả và luật áp dụng cần xem trong game thực tế; không có bảo đảm thắng.',[
    ['🃏','Tiến Lên Miền Nam','Tiến Lên Miền Nam là trò chơi bài theo lượt. Anh/Chị muốn xem luật cơ bản hay cách tìm bàn chơi trong sảnh?'],
@@ -1038,15 +1027,13 @@ $('#start').onclick=async()=>{
  $('#start').disabled=true;
  try{
   const d=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
-  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;lotDeModeActive=complaintLike;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
+  sessionId=d.sessionId;startQueuePolling();chatEnded=false;$('#message').disabled=false;$('#message').readOnly=false;$('#attachImage').disabled=false;clearChatInactivity();aiReplyQueue=[];withdrawalConversationActive=false;withdrawalReplyQueue=[];withdrawalReplyBusy=false;clearTimeout(quickIdleTimer);removeTyping();$('#welcome').classList.add('hidden');$('#chat').classList.add('show');$('#composer').classList.add('show');$('#queue').classList.remove('hidden');
   const existingMessages=d.messages||[];seenConversationMessageIds=new Set(existingMessages.map(m=>String(m.id)));renderMessages(existingMessages);$('#content').scrollTop=$('#content').scrollHeight;
   if(existingMessages.length){
    await addWelcomeImageMessage('https://cdn.files-text.com/us-south1/api/lc/att/14834214/9d7a3d7a08e6d7085badb0c9b36c688b/T5qie4MQj4mE0QwL.png?impolicy=thumbnail','💥 SUN.WIN - Cổng game giải trí Hot nhất hiện nay.');
   }
   if(complaintLike){
-   const visitorRow=addMessage({sender:'visitor',body:entered,receipt:'Đã gửi'});
-   $('#content').scrollTop=$('#content').scrollHeight;
-   queueAIReply(entered,null,'lot_de');
+   queueAIReply(entered);
   }else{
    const visitorCard=document.createElement('div');visitorCard.className='visitor-card';visitorCard.textContent='Tên hiển thị tài khoản cần hỗ trợ: ';const visitorName=document.createElement('strong');visitorName.textContent=name;visitorCard.append(visitorName);$('#thread').prepend(visitorCard);
    showMainQuick();
@@ -1058,7 +1045,6 @@ $('#start').onclick=async()=>{
 function detectTopic(value){
  const k=keyOf(value);
  const rules=[
-  [['lo de'],'Lô Đề'],
   [['nap tien','nap the','nap vao','gui tien','thanh toan','nicepay','nap coin'],'Nạp Tiền'],
   [['rut tien','rut ve','nhan tien','khong rut','rut bi loi'],'Rút Tiền'],
   [['the cao','ma the','serial','card'],'Thẻ Cào'],
@@ -1080,56 +1066,19 @@ function detectTopic(value){
  for(const [words,label] of rules) if(words.some(w=>k.includes(keyOf(w)))) return label;
  return null;
 }
-async function recoverAIRequest(sid,requestId){const deadline=Date.now()+120000;while(Date.now()<deadline&&sessionId===sid){await wait(2000);try{const state=await api('/api/session/'+sid+'/chat-status/'+encodeURIComponent(requestId));if(state.status==='completed'&&state.reply)return {reply:state.reply,route:state.route||'recovered'};if(state.status==='failed')throw Error('Yêu cầu chưa xử lý được. Anh/Chị vui lòng thử lại sau ít phút ạ.');}catch(error){if(error.name!=='AbortError'&&!/404|not found/i.test(error.message||''))throw error;}}throw Error('Kết nối đang chậm nên chưa nhận được kết quả. Anh/Chị vui lòng đợi một chút rồi nhắn tiếp; không cần tải lại ảnh đã gửi.');}
-async function processAIQueue(){
- if(aiReplyBusy||!sessionId)return;
- aiReplyBusy=true;
- const processingSessionId=sessionId;
+async function queueAIReply(value,image=null){
+ const text=String(value||'').trim();
+ if(!sessionId||!text)return;
+ const visitorRow=addMessage({sender:'visitor',body:text,receipt:'Đã gửi'});
+ $('#content').scrollTop=$('#content').scrollHeight;
  try{
-  while(aiReplyQueue.length&&sessionId===processingSessionId){
-   const queued=aiReplyQueue.shift();
-   const value=queued.text;
-   const visitorRow=addMessage({sender:'visitor',body:value,receipt:'Đã gửi'});
-   $('#content').scrollTop=$('#content').scrollHeight;
-   // Gửi lên máy chủ ngay để lưu bền vững; không để nội dung chỉ nằm trên giao diện
-   // trong 5–10 giây chờ hiệu ứng "đã đọc".
-    const ticketCandidate=String(value||'').normalize('NFKC').trim();
-    const ticketCodeMatch=lotDeModeActive&&!/^(?:id\s*game\s*[:：]?\s*)?\d{6,15}[.!]?$/i.test(ticketCandidate)?ticketCandidate.match(/(?:^|\s)([A-Z][A-Z0-9]{5,15})(?:$|\s)/i):null;
-   const isTicketCodeStep=!!ticketCodeMatch;
-   showTyping(typingStatusFor(value));
-   try{
-    let d;try{d=await api('/api/session/'+processingSessionId+'/chat',{method:'POST',body:JSON.stringify({requestId:queued.requestId,message:value,agentName:currentAgent.name,image:queued.image||undefined,topicMode:queued.topicMode||'general'})});}catch(requestError){if(requestError.name!=='AbortError'&&requestError.name!=='TypeError')throw requestError;d=await recoverAIRequest(processingSessionId,queued.requestId);}
-    if(sessionId!==processingSessionId)break;
-    if(visitorRow._receipt){visitorRow._receipt.textContent='Đã đọc';visitorRow._receipt.classList.add('read')}
-    $('#content').scrollTop=$('#content').scrollHeight;
-    let answer='';
-    // Chỉ hiển thị phản hồi do API trả về; không tự phát timeline hoặc dữ liệu cược demo.
-    const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
-    answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
-    if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
-
-    await wait(humanTypingDelay(answer));
-    removeTyping();
-    if(sessionId!==processingSessionId)break;
-    addMessage({sender:'bot',body:answer});
-    if(isTicketCodeStep){const ticketCode=ticketCodeMatch[1].toUpperCase();addMessage({sender:'bot',body:'Mã vé cược: '+ticketCode+'\\nTrạng thái: Đã tiếp nhận từ khách; chưa xác thực với máy chủ giao dịch.'});}
-
-   }catch(error){
-    removeTyping();
-    if(sessionId!==processingSessionId)break;
-    addMessage({sender:'bot',body:error.message||'Trợ lý hỗ trợ đang tạm gián đoạn. Anh/Chị vui lòng thử lại sau ít phút ạ.'});
-   }
-   $('#content').scrollTop=$('#content').scrollHeight;
-  }
- }finally{
-  removeTyping();
-  aiReplyBusy=false;
-  if(aiReplyQueue.length&&sessionId)processAIQueue();
-  else restartChatInactivity();
+  await api('/api/session/'+sessionId+'/events',{method:'POST',body:JSON.stringify({sender:'visitor',body:text,eventId:crypto.randomUUID()})});
+  if(visitorRow._receipt)visitorRow._receipt.textContent='Đã gửi';
+ }catch(error){
+  if(visitorRow._receipt)visitorRow._receipt.textContent='Chưa gửi được';
+  showToast(error.message||'Không thể lưu tin nhắn. Vui lòng thử lại.');
  }
 }
-let lastQueuedSignature='',lastQueuedAt=0;
-function queueAIReply(value,image=null,topicMode=lotDeModeActive?'lot_de':'general'){const text=String(value||'');const signature=(sessionId||'')+'|'+text.toLocaleLowerCase()+'|'+(topicMode||'general')+'|'+(image?'image':'text');const now=Date.now();if(signature===lastQueuedSignature&&now-lastQueuedAt<5000)return;lastQueuedSignature=signature;lastQueuedAt=now;restartChatInactivity();aiReplyQueue.push({requestId:crypto.randomUUID(),text,image,topicMode});processAIQueue()}
 let lastSubmitSignature='';let lastSubmitAt=0;
 async function send(message){
  if(!sessionId||chatEnded)return;
@@ -1138,12 +1087,10 @@ async function send(message){
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
  $('#message').value='';
  restartChatInactivity();
- // Một bản tường trình đủ trường không phải yêu cầu mở lại menu "Tài khoản".
- const structuredBetCase=/ngày cược\s*[:：]/i.test(value)&&/giờ cược\s*[:：]/i.test(value)&&/(?:lô|số cược)\s*[:：]/i.test(value)&&/(?:số điểm|điểm cược)\s*[:：]/i.test(value)&&/mã vé\s*[:：]/i.test(value);
- const topic=structuredBetCase?null:detectTopic(value);
+ const topic=detectTopic(value);
  if(topic){localMessage(value,'visitor');if(topic!=='Rút Tiền')withdrawalConversationActive=false;handleQuick(topic,true);return}
- if(withdrawalConversationActive&&!structuredBetCase){withdrawalAutoReply(value);return}
- queueAIReply(value,null,structuredBetCase?'lot_de':undefined);
+ if(withdrawalConversationActive){withdrawalAutoReply(value);return}
+ queueAIReply(value);
 }
 $('#composer').addEventListener('submit',e=>{e.preventDefault();send($('#message').value)});
 $('#attachImage').onclick=()=>$('#imageUpload').click();
