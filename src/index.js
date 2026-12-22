@@ -164,47 +164,6 @@ async function ensureSchema(db) {
   return schemaReady;
 }
 
-// Kịch bản Lô Đề do chủ dự án cung cấp. Toàn bộ dữ liệu giao dịch/cảnh báo/IP
-// trong kịch bản này chỉ là nội dung DEMO, không phải dữ liệu tài khoản thực.
-const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
-  id: "lot-de-investigation-v2",
-  mode: "evidence_required",
-  loading: [
-    "Đang check ID game...",
-    "Đang kiểm tra lịch sử nạp...",
-    "Đang kiểm tra logs đăng nhập...",
-    "Đang kiểm tra số tiền hợp lệ...",
-    "Đang kiểm tra đặt cược...",
-    "Đang kiểm tra số đặt cược...",
-    "Đang kiểm tra số tiền cược..."
-  ],
-  opening: "Dạ, em đã tiếp nhận phản ánh của anh/chị. Để kiểm tra đúng giao dịch và tránh nhầm lẫn, anh/chị cho em biết ngày phát sinh sự việc ạ?",
-  requestId: "",
-  afterId: "Dạ em đã ghi nhận thông tin tài khoản. Em sẽ tiếp tục xác định loại giao dịch và đối chiếu dữ liệu còn thiếu ạ.",
-  timeline: [],
-  resultDelayMs: 5000,
-  result: "Dạ em đã tiếp nhận thông tin anh cung cấp ạ. Hiện các khoản nạp, cược và số tiền trả thưởng cần được đối soát với dữ liệu giao dịch gốc trước khi có thể kết luận tài khoản trúng thưởng, có dấu hiệu bất thường hoặc đang bị giữ tiền. Em chưa thể xác nhận có gian lận hay có khoản tiền nào bị giữ khi chưa có kết quả xác minh từ hệ thống ạ.",
-  turns: [
-    { visitor: "Dạ em chơi bình thường, sao tiền thưởng của em chưa đủ ạ?", agent: "Dạ em hiểu anh/chị đang thắc mắc về khoản tiền thực nhận 2.475.000đ so với kết quả cược ngày 18/12/2026. Em sẽ đối chiếu riêng từng phần: vé cược đã ghi nhận, kết quả kỳ quay và giao dịch trả thưởng. Hiện em chưa kết luận có giữ thưởng hay sai lệch cho đến khi khớp đủ dữ liệu ạ." },
-    { visitor: "Dạ em cần cung cấp gì không ạ?", agent: "Dạ trước mắt anh/chị gửi giúp em mã vé của lượt Lô miền Bắc ngày 18/12/2026 ạ. Mã vé sẽ giúp em đối chiếu chính xác số cược và giao dịch thanh toán." },
-    { visitor: "Dạ em gửi mã vé ngay ạ.", agent: "Dạ em cảm ơn anh/chị. Em sẽ dùng mã vé này để kiểm tra thời điểm tạo vé, bộ số 02–09, mức cược, trạng thái vé và khoản trả thưởng tương ứng. Nếu dữ liệu vé đã có trên hệ thống, anh/chị không cần cung cấp lại các thông tin đó ạ." },
-    { visitor: "Dạ bao giờ có kết quả ạ?", agent: "Dạ thời gian hoàn tất phụ thuộc vào việc bộ phận đối soát xác nhận được bản ghi vé và giao dịch trả thưởng. Hiện em chưa có ETA được xác nhận nên không muốn báo sai thời gian. Khi có kết quả, em sẽ thông báo rõ mục đã khớp, mục còn chênh lệch và hướng xử lý tiếp theo ạ." }
-  ],
-  promotion: [
-    "☀️ SUN.WIN – Game bài chính hãng, an toàn & bảo mật ✅",
-    "📱 Cài đặt ứng dụng 1.1.1.1 để truy cập SUN.WIN và nhận link chính thức mới nhất: SUNWIN.SUPPLIES",
-    "➡️ Chỉ SUNWIN.SUPPLIES có hỗ trợ LiveChat 24/7",
-    "📛 Website giả mạo/phishing sẽ KHÔNG có hệ thống LiveChat chính hãng",
-    "🔥 Game mới SUN LÂN: Dễ chơi – dễ trúng, giao diện đẹp mắt, nổ hũ cực đã!"
-  ],
-  links: {
-    sunwin: "https://sun.win/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com",
-    cloudflareOne: "https://one.one.one.one/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com",
-    officialLink: "https://sunwin.supplies/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com"
-  },
-  disclosure: "Lưu ý: các thông tin trong cuộc trao đổi là nội dung được cung cấp và chưa được đối soát với nguồn giao dịch gốc. Chưa xác nhận kết quả trả thưởng, trạng thái giữ tiền, dấu hiệu gian lận hoặc dữ liệu IP."
-});
-
 async function settings(db) {
   const rows = await db.prepare("SELECT key,value FROM chat_settings").all();
   return Object.fromEntries((rows.results || []).map(x => [x.key, x.value]));
