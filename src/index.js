@@ -388,7 +388,6 @@ async function handleCodeChat(request, env, sessionId) {
     /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(numberEvidenceText);
   const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
   const amountKnown = /(?:nhận|trả thưởng|thưởng|thiếu|chênh lệch|nạp)\D{0,30}\d[\d.,]*/i.test(compact);
-  const ticketPromptIndex = rows.findIndex(row => row.sender === "bot" && /mã vé|mã cược/i.test(String(row.body || "")));
   const ticketAnswerRows = ticketPromptIndex >= 0
     ? rows.slice(ticketPromptIndex + 1).filter(row => row.sender === "visitor")
     : [];
