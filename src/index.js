@@ -152,6 +152,9 @@ async function ensureSchema(db) {
       for (const [key,value] of defaults) {
         await db.prepare('INSERT OR IGNORE INTO chat_settings(key,value) VALUES(?,?)').bind(key,value).run();
       }
+      await db.prepare("UPDATE chat_settings SET value=? WHERE key='staff_reply_prompt'").bind(
+        "PROMPT CỨNG SUN.WIN: Hỏi lần lượt một dữ kiện còn thiếu: ngày giao dịch, ID/tên đăng nhập, loại cược, số đã đặt, mức cược, mã vé/ảnh vé, số tiền thực nhận. Không tự điền hoặc mặc định dữ kiện; bỏ qua bước đã được khách cung cấp và không hỏi lại. Khách trả lời ngắn, nhân viên giải thích rõ đang xác minh gì và vì sao cần thông tin đó. Mã vé khách gửi chỉ là thông tin do khách cung cấp, chưa xác thực cho đến khi tra cứu nguồn giao dịch. Chỉ thông báo cảnh báo, tiền tạm giữ, IP, thiết bị, lịch sử đăng nhập, khoản thưởng hoặc kết luận vi phạm khi có bản ghi nguồn kiểm chứng được. Cảnh báo tự động không phải kết luận gian lận; tạm giữ không đồng nghĩa tịch thu hoặc từ chối hoàn trả. Không bịa dữ liệu, không hứa thời hạn, không yêu cầu mật khẩu/OTP. Phân biệt dữ liệu API nguồn, bản ghi nhân viên nhập và thông tin khách tự khai. Kết thúc bằng nội dung đã xác minh, phần còn thiếu và bước tiếp theo."
+      ).run();
     })().catch(error => {
       schemaReadyByDb.delete(db);
       throw error;
@@ -416,9 +419,17 @@ async function handleCodeChat(request, env, sessionId) {
     || (idReply ? String(idReply.body).trim().match(/^([a-z0-9_.-]{4,40})$/i) : null);
   const ticketPattern = /\b(?:SW[A-Z0-9]{6,18}|[A-Z]{2,5}[-_][A-Z0-9]{5,20})\b/i;
   const currentTicket = message.match(ticketPattern);
-  const knownTicket = allVisitorText.match(ticketPattern);
+  const ticketPromptIndex = rows.findIndex(row => row.sender === "bot" && /mã vé|mã cược/i.test(String(row.body || "")));
+  const ticketReply = ticketPromptIndex >= 0
+    ? rows.slice(ticketPromptIndex + 1).find(row => row.sender === "visitor" && /^\s*[A-Z0-9_-]{5,30}\s*$/i.test(String(row.body || "")))
+    : null;
+  const knownTicket = allVisitorText.match(ticketPattern) || (ticketReply ? String(ticketReply.body).trim().match(/^([A-Z0-9_-]{5,30})$/i) : null);
   const typeKnown = /lô\s*(?:miền\s*bắc|mb|tô)|xiên\s*[234]?|đề\b|ba\s*càng|đầu\s*đuôi/i.test(compact);
-  const numbersKnown = /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(compact) || /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(compact);
+  const numbersPromptIndex = rows.findIndex(row => row.sender === "bot" && /những con số|số nào|các số.*đặt/i.test(String(row.body || "")));
+  const numbersReply = numbersPromptIndex >= 0
+    ? rows.slice(numbersPromptIndex + 1).filter(row => row.sender === "visitor").map(row => String(row.body || "")).join(" ")
+    : "";
+  const numbersKnown = /\b\d{2}\b/.test(numbersReply) || /(?:số|con|bộ số|cặp số)\s*(?:là|:)?\s*\d{2}/i.test(allVisitorText) || /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(allVisitorText);
   const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
   const amountKnown = /(?:nhận|trả thưởng|thưởng|thiếu|chênh lệch|nạp)\D{0,30}\d[\d.,]*/i.test(compact);
   const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest);
