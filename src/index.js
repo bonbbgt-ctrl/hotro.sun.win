@@ -388,7 +388,12 @@ async function handleCodeChat(request, env, sessionId) {
     /\b\d{2}\s*[-,–/]\s*\d{2}\b/.test(numberEvidenceText);
   const stakeKnown = /\b\d+(?:[.,]\d+)?\s*(?:điểm|đ|đồng|k|nghìn|triệu)\b/i.test(compact) || /mỗi\s*(?:con|số)\s*\d+/i.test(compact);
   const amountKnown = /(?:nhận|trả thưởng|thưởng|thiếu|chênh lệch|nạp)\D{0,30}\d[\d.,]*/i.test(compact);
-  const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest);
+  const ticketPromptIndex = rows.findIndex(row => row.sender === "bot" && /mã vé|mã cược/i.test(String(row.body || "")));
+  const ticketAnswerRows = ticketPromptIndex >= 0
+    ? rows.slice(ticketPromptIndex + 1).filter(row => row.sender === "visitor")
+    : [];
+  const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest) ||
+    ticketAnswerRows.some(row => /không nhớ|không có|không còn|mất mã|không lưu/i.test(String(row.body || "")));
   const saysHasTicket = Boolean(currentTicket || knownTicket);
   const shortConfirm = /^(dạ|da|vâng|vang|đúng|ok|oke|chính xác|đúng rồi)[.! ]*(ạ)?$/i.test(message);
   const questionAboutTicket = /(?:sao|tại sao|vì sao|lý do gì|để làm gì|cần gì).*?(?:mã vé|mã cược|kiểm tra|đối chiếu)|(?:mã vé|mã cược).*?(?:để làm gì|có cần|tại sao|vì sao)/i.test(latest);
@@ -513,7 +518,7 @@ async function handleCodeChat(request, env, sessionId) {
       reply: () => "Dạ, em đã ghi nhận hai số " + (numbersLabel || "anh/chị cung cấp") + ". Anh/chị cho em hỏi mỗi số mình đặt bao nhiêu điểm ạ?"
     },
     {
-      when: () => isLotTopic && !saysHasTicket && !saysNoTicket,
+      when: () => isLotTopic && !saysHasTicket && !saysNoTicket && !ticketAnswerRows.length,
       route: "lot_de_ask_ticket",
       reply: () => "Dạ, em đã ghi nhận mức cược. Anh/chị còn lưu mã vé hoặc ảnh lịch sử đặt cược không ạ? Em cần đối chiếu đúng vé trước khi xác định khoản trả thưởng."
     },
