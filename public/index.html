@@ -305,61 +305,6 @@
 .typing-bubble span{background:var(--sun-blue)}
 @media(prefers-reduced-motion:reduce){.message-row{animation:none!important}.quick button,.start,.send,.new-chat-action{transition:none!important}}
 
-/* SUN.WIN mobile refresh: blue support header, clean chat surface and category tiles */
-:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#14213d;background:#eef3ff}
-body{background:radial-gradient(ellipse at 50% 0%,#dceaff 0%,#f5f7ff 58%,#edf2ff 100%)}
-.widget{background:#f7f9ff;border:1px solid #dbe5fb;box-shadow:0 18px 55px rgba(27,65,130,.16)}
-.topbar{height:86px;grid-template-columns:38px minmax(0,1fr) 38px;gap:8px;padding:0 13px;background:linear-gradient(135deg,#0757d9 0%,#1677f5 55%,#0750c6 100%);color:#fff;box-shadow:0 5px 18px rgba(13,82,190,.2);z-index:2}
-.topbar #more{display:none}
-.topbar .round{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.18)}
-.topbar .agent{grid-column:2;justify-self:start;min-width:0;max-width:100%;padding:4px 8px 4px 5px;gap:9px;background:transparent;border:0;box-shadow:none;color:#fff}
-.topbar .agent img{width:45px;height:45px;border:2px solid rgba(255,255,255,.9);border-radius:13px}
-.topbar .agent-identity{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.topbar .agent-identity strong{font-size:18px;line-height:1.15;color:#fff}
-.topbar .agent-identity:after{content:"HỖ TRỢ SUN.WIN · ONLINE 24/7";font-size:10px;line-height:1.25;font-weight:650;letter-spacing:.025em;color:#e5efff}
-.topbar .agent-verified{width:18px;height:18px}
-.topbar .agent-dot{background:#22c55e}
-.topbar .close{grid-column:3}
-.content{background:linear-gradient(180deg,#f5f8ff 0%,#f8faff 100%);padding-top:13px}
-.chat{gap:11px}
-.chat-brand{display:none}
-.warning-top{max-width:100%;margin:0 0 5px;padding:12px 14px;border:1px solid #c9dcff;background:linear-gradient(110deg,#e8f1ff,#f5f8ff);border-radius:15px;color:#173b78;font-size:12px;font-weight:650;line-height:1.5;box-shadow:0 4px 14px rgba(37,99,235,.06)}
-.visitor-card,.message{border:1px solid #e2e9f7;border-radius:18px;background:#fff;box-shadow:0 5px 16px rgba(30,64,120,.055);color:#17233c}
-.visitor-card{margin-left:34px;width:calc(100% - 34px);max-width:calc(100% - 34px);font-size:13px}
-.visitor-card strong{color:#1764d9;font-weight:750}
-.message-row{gap:8px}
-.message-avatar{width:31px;height:31px;border:1px solid #dbe7ff;background:#fff}
-.message.bot{border-top-left-radius:7px}
-.message.user{background:#eaf2ff;border-color:#cfe0ff;color:#163d7a;border-top-right-radius:7px}
-.message{font-size:14px;line-height:1.52}
-.chat-banner{width:calc(100% - 34px);max-width:calc(100% - 34px);margin-left:34px;border-radius:16px;border:1px solid #d8e5ff;background:linear-gradient(135deg,#fff,#eef5ff);box-shadow:0 7px 18px rgba(37,99,235,.09)}
-.quick-title{color:#6680a8;font-size:11px;letter-spacing:.045em;margin:8px 2px 1px}
-.quick.flow-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 1px 10px}
-.quick.flow-tabs button,.quick button{width:100%;min-width:0;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border:1px solid #e1e9f8;border-radius:14px;background:#fff;color:#155bd1;text-align:center;font-size:11px;font-weight:750;line-height:1.25;box-shadow:0 4px 12px rgba(27,65,130,.055)}
-.quick.flow-tabs button:active,.quick button:active{background:#eaf2ff;border-color:#9fc2ff}
-.composer{gap:9px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e0e9fb;box-shadow:0 -5px 18px rgba(25,65,130,.045)}
-.plus{width:42px;height:42px;background:#eaf2ff;color:#1764d9;border:1px solid #d5e4ff}
-.composer textarea{height:48px;min-height:48px;border:1px solid #d8e2f5;background:#f7f9ff;color:#17233c;border-radius:25px}
-.composer textarea::placeholder{color:#8492aa}
-.send{width:44px;height:44px;background:linear-gradient(145deg,#2580ff,#0755d8);box-shadow:0 4px 12px rgba(22,101,220,.22)}
-.footer{background:#f7f9ff;color:#8a9ab5}
-.start{background:linear-gradient(135deg,#2580ff,#0755d8);box-shadow:0 5px 14px rgba(37,99,235,.2)}
-.name-area input{border-color:#d6e2f6;background:#fff}
-.name-area input:focus{border-color:#3982ee;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
-@media(max-width:480px){
- .topbar{height:92px;padding:0 12px}
- .topbar .agent img{width:49px;height:49px}
- .topbar .agent-identity strong{font-size:19px}
- .topbar .agent-identity:after{font-size:11px}
- .content{padding:12px 13px 14px}
- .warning-top{font-size:13px;padding:13px 14px}
- .message{font-size:15px;line-height:1.52}
- .quick.flow-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
- .quick.flow-tabs button,.quick button{min-height:66px;padding:7px 3px;font-size:11.5px;border-radius:13px}
- .composer{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
-}
-@media(max-width:360px){.quick.flow-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar .agent-identity:after{font-size:9px}}
-
 </style></head>
 <body><main class="widget">
 <header class="topbar">
@@ -407,10 +352,10 @@ let sessionId=null,config={},queuePollTimer=null;
 const agentProfiles=[
  {name:'Ngọc',avatar:'https://tse1.explicit.bing.net/th/id/OIP.k7lNFG4cdHoqKEfYMqj3ggHaFj?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'},
  {name:'Minh Anh',avatar:'https://photo-baomoi.bmcdn.me/w700_r1/2024_05_08_180_49042189/b1b750ec9ba072fe2bb1.jpg'},
- {name:'Hoàng',avatar:'https://cdn.livechat-files.com/api/file/lc/img/14834214/d707be9b583c3ef817aad738cc65eb87.jpeg'},
+ {name:'Hoàng',avatar:'https://tse2.mm.bing.net/th/id/OIP.sBDad-k6sBU82O85arVURwHaJQ?r=0&w=1080&h=1350&rs=1&pid=ImgDetMain&o=7&rm=3'},
  {name:'Lan',avatar:'https://static.thairath.co.th/media/Dtbezn3nNUxytg04ayx5qwUilW78QRgvq6rD5RCItYET4C.jpg'}
 ];
-let currentAgent=agentProfiles.find(x=>x.name==='Hoàng')||agentProfiles[0];
+let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
 let seenConversationMessageIds=new Set();
 let queueDisplayRemaining=null,queueDisplayTimer=null,queueLastPosition=null,queueDisplayTotal=0;
 function stopQueueDisplay(){clearTimeout(queueDisplayTimer);queueDisplayTimer=null;queueDisplayRemaining=null;queueLastPosition=null;queueDisplayTotal=0;}
