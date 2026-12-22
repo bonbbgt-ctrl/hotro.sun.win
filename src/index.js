@@ -185,10 +185,10 @@ const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
     "18/12/2026 ║ Lô xiên 2 · 17:27:12 ║ 09-02 ║ 150.000 / số ║ 300.000 ║ Chưa xác minh"
   ],
   resultDelayMs: 5000,
-  result: "KỊCH BẢN MÔ PHỎNG: Kết quả XSMB ngày 18/12/2026 Có 09 và tài khoản của anh là dinhvanthuy có trúng thưởng, nhưng hệ thống chúng tôi phát hiện 1 số bất thường nên đã giam lại 1 nửa số tiền trúng thưởng để check lại (Tài khoản được cho là gian lận) Số tiền sẽ được trả cho anh sau khi chúng tôi điều tra mà không phát hiện gian lận (hack, phá tài khoản) chúng tôi sẽ trả lại tài khoản đúng số tiền đã giữ. Nội dung này chỉ là lời thoại giả lập, không phải kết quả kiểm tra hoặc thông báo giữ tiền thật.",
+  result: "Dạ em đã tiếp nhận thông tin anh cung cấp ạ. Hiện các khoản nạp, cược và số tiền trả thưởng cần được đối soát với dữ liệu giao dịch gốc trước khi có thể kết luận tài khoản trúng thưởng, có dấu hiệu bất thường hoặc đang bị giữ tiền. Em chưa thể xác nhận có gian lận hay có khoản tiền nào bị giữ khi chưa có kết quả xác minh từ hệ thống ạ.",
   turns: [
-    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ em rất hiểu cảm xúc của anh ạ , nhưng hệ thống quét và báo cáo những tài khoản bị hack , phá, hoặc gian lận tương tự rất nhiều , đây không phải ngẫu nhiên mà là có lý do ạ (lời thoại mô phỏng, không phải kết luận thật)." },
-    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ bên em đã có đầy đủ ip đăng nhập của tài khoản này nên tạm thời chưa cần ạ (lời thoại mô phỏng; hệ thống không xác nhận đang có dữ liệu IP)." },
+    { visitor: "dạ em chơi bình thường có gì mà gian lận ạ", agent: "Dạ em rất hiểu cảm xúc của anh ạ , nhưng hệ thống quét và báo cáo những tài khoản bị hack , phá, hoặc gian lận tương tự rất nhiều , đây không phải ngẫu nhiên mà là có lý do ạ ." },
+    { visitor: "dạ vâng ạ thế em có phải cung cấp gì không ạ", agent: "Dạ bên em đã có đầy đủ ip đăng nhập của tài khoản này nên tạm thời chưa cần ạ ." },
     { visitor: "dạ vâng thế bao giờ thì xong ạ", agent: "Dạ vâng ạ rất cám ơn anh đã dành thời gian trò chuyện ạ" }
   ],
   promotion: [
@@ -203,7 +203,7 @@ const LOT_DE_COMPLAINT_SCRIPT = Object.freeze({
     cloudflareOne: "https://one.one.one.one/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com",
     officialLink: "https://sunwin.supplies/?utm_medium=chat&utm_campaign=link-shared-in-chat&utm_source=livechat.com&utm_content=secure.livechatinc.com"
   },
-  disclosure: "⚠️ KỊCH BẢN MÔ PHỎNG – KHÔNG PHẢI DỮ LIỆU GIAO DỊCH THẬT. Các số tiền, lịch sử nạp/cược, kết quả đối chiếu và trạng thái xử lý chỉ là dữ liệu minh họa; không xác nhận gian lận, giữ thưởng, IP hay nghĩa vụ chi trả."
+  disclosure: "Lưu ý: các thông tin trong cuộc trao đổi là nội dung được cung cấp và chưa được đối soát với nguồn giao dịch gốc. Chưa xác nhận kết quả trả thưởng, trạng thái giữ tiền, dấu hiệu gian lận hoặc dữ liệu IP."
 });
 
 async function settings(db) {
