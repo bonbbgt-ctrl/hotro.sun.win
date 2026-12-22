@@ -414,10 +414,11 @@ async function handleCodeChat(request, env, sessionId) {
           })()
         : "";
       const evidence = await env.DB.prepare(
-        "SELECT event_type,status,source_name,occurred_at FROM transaction_events WHERE account_id=? AND event_type IN ('risk','prize_hold','prize_release') AND (?='' OR substr(occurred_at,1,10)=?) ORDER BY occurred_at DESC LIMIT 100"
+        "SELECT source_event_id,event_type,status,source_name,occurred_at,reference,payload_json FROM transaction_events WHERE account_id=? AND event_type IN ('risk','prize_hold','prize_release') AND (?='' OR substr(occurred_at,1,10)=?) ORDER BY occurred_at DESC LIMIT 100"
       ).bind(gameId, isoDate, isoDate).all();
       const events = evidence.results || [];
       verifiedRisk = events.some(e => e.event_type === "risk" && String(e.source_name || "").trim());
+      var verifiedRiskRecord = events.find(e => e.event_type === "risk" && String(e.source_name || "").trim()) || null;
       verifiedHold = events.some(e => e.event_type === "prize_hold" && String(e.source_name || "").trim() && !/released|paid|completed|đã trả|đã giải phóng/i.test(String(e.status || "")));
       verifiedRelease = events.some(e => e.event_type === "prize_release" && String(e.source_name || "").trim());
     } catch (error) {
@@ -455,9 +456,16 @@ async function handleCodeChat(request, env, sessionId) {
     {
       when: () => isLotTopic && /gian lận|quét gian lận|có gì mà gian lận|chơi bình thường/i.test(latest),
       route: "lot_de_reassure_no_risk_claim",
-      reply: () => verifiedRisk && verifiedHold
-        ? "Dạ, em hiểu ý kiến của anh/chị. Cảnh báo tự động không đồng nghĩa với việc tài khoản đã được xác định gian lận. Bộ phận kỹ thuật cần kiểm tra dữ liệu liên quan và đưa ra kết luận chính thức trước khi quyết định hướng xử lý khoản tiền đang tạm giữ ạ."
-        : "Dạ, em hiểu ý kiến của anh/chị ạ. Việc có cảnh báo tự động (nếu có) không đồng nghĩa với việc tài khoản đã được xác định gian lận. Bộ phận phụ trách chỉ có thể kết luận sau khi kiểm tra dữ liệu liên quan ạ."
+      reply: () => {
+        if (!verifiedRiskRecord) return "Dạ, em hiểu ý kiến của anh/chị ạ. Hiện chưa có bản ghi kỹ thuật từ nguồn xác thực đủ căn cứ để xác nhận tài khoản sử dụng phần mềm bên thứ ba hoặc can thiệp trò chơi. Bộ phận kỹ thuật chỉ kết luận sau khi đối chiếu dữ liệu phiên chơi và nhật ký hệ thống ạ.";
+        let details = {};
+        try { details = JSON.parse(verifiedRiskRecord.payload_json || "{}"); } catch (_) {}
+        const game = String(details.gameName || details.game || details.game_type || "trò chơi liên quan").slice(0,80);
+        const session = String(details.sessionId || details.session_id || details.roundId || details.round_id || verifiedRiskRecord.reference || "").slice(0,80);
+        const signal = String(details.signalName || details.signal_type || details.detection || details.reason || "tín hiệu cần rà soát").slice(0,160);
+        const sessionText = session ? " của phiên " + session : "";
+        return "Dạ, em hiểu ý kiến của anh/chị. Bản ghi kỹ thuật " + verifiedRiskRecord.source_event_id + " từ " + verifiedRiskRecord.source_name + " vào " + verifiedRiskRecord.occurred_at + " ghi nhận " + signal + " trên tài khoản " + (knownId ? knownId[1] : "") + ", liên quan " + game + sessionText + ". Đây là tín hiệu được ghi nhận để bộ phận chuyên trách rà soát, chưa tự động đồng nghĩa với kết luận gian lận hoặc xác nhận có phần mềm can thiệp. Kết luận chỉ được thông báo sau khi đối chiếu log gốc và hoàn tất đánh giá ạ.";
+      }
     },
     {
       when: () => isLotTopic && /bao giờ|khi nào|mất bao lâu|thời gian.*xử lý|bao lâu.*xong/i.test(latest) && /kết quả|xong|xử lý/i.test(latest),
