@@ -435,12 +435,9 @@ async function handleCodeChat(request, env, sessionId) {
       reply = "Dạ, em chào anh/chị ạ. Anh/chị đang gặp vấn đề gì cần hỗ trợ để em tiếp nhận và kiểm tra giúp mình ạ?";
       route = "lot_de_opening";
     } else if (questionAboutTicket) {
+      // Trả lời đúng nguyên văn kịch bản đã duyệt; không tự nối thêm diễn giải/trạng thái.
+      // Kết quả kiểm tra cảnh báo và tạm giữ chỉ được thông báo ở lượt hỏi trạng thái tương ứng.
       reply = "Dạ, vì ngoài việc xác định vé cược có kết quả như thế nào, bên em còn phải kiểm tra trạng thái thanh toán. Nếu có cảnh báo kiểm soát hoặc giao dịch tạm giữ thì cần xác minh riêng căn cứ và trạng thái xử lý, tránh nhầm khoản thưởng đang chờ xác minh với khoản đã được thanh toán ạ.";
-      if (verifiedRisk && verifiedHold) {
-        reply += "\n\nDạ, dữ liệu sự kiện từ nguồn giao dịch hiện ghi nhận cảnh báo kiểm soát và khoản tiền đang ở trạng thái tạm giữ để xác minh. Đây là trạng thái rà soát, chưa phải kết luận cuối cùng về hành vi vi phạm ạ.";
-      } else {
-        reply += "\n\nHiện chưa có sự kiện nguồn đủ điều kiện xác nhận cảnh báo kiểm soát hoặc trạng thái tạm giữ cho tài khoản này, nên em chưa thể thông báo rằng khoản thưởng đang bị giữ ạ.";
-      }
       route = "lot_de_explain_control_status";
     } else if (questionAboutHold || /thế tiền.*(?:trả lại|hoàn lại)|tiền.*(?:được trả|được hoàn)|bao giờ.*(?:nhận|trả)/i.test(latest)) {
       if (verifiedHold && !verifiedRelease) {
