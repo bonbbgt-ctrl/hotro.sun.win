@@ -516,7 +516,7 @@ async function handleCodeChat(request, env, sessionId) {
       reply: () => "Dạ, em đã ghi nhận thông tin anh/chị cung cấp. Em sẽ tiếp tục đối chiếu lịch sử giao dịch và trạng thái thanh toán để xác định nguyên nhân thiếu tiền trả thưởng ạ."
     },
     {
-      when: () => /xin chào|chào|hello|hi\\b/i.test(latest),
+      when: () => /xin chào|chào|hello|hi\b/i.test(latest),
       route: "general_greeting",
       reply: () => "Xin chào! Em có thể hỗ trợ anh/chị tiếp nhận yêu cầu và hướng dẫn tra cứu thông tin ạ."
     },
