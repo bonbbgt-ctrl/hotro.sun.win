@@ -901,12 +901,12 @@ async function startNewChat(){
  try{
   const data=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
   if(!data.sessionId)throw new Error('Máy chủ chưa trả mã phiên chat.');
-  sessionId=data.sessionId;chatEnded=false;seenConversationMessageIds=new Set();
+  sessionId=data.sessionId;chatEnded=false;window.SUNWIN_FIXED_CASE_RESET?.();seenConversationMessageIds=new Set();
   $('#welcome').classList.add('hidden');
   $('#chat').classList.add('show');
   $('#composer').classList.add('show');
   renderMessages(data.messages||[]);
-  showMainQuick();
+  $('#quick').innerHTML='';$('#quickTitle')?.classList.add('hidden');
   startQueuePolling();
   refreshHumanQueue();
   $('#content').scrollTop=$('#content').scrollHeight;
