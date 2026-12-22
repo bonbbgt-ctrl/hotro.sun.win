@@ -391,7 +391,8 @@ async function handleCodeChat(request, env, sessionId) {
   const ticketAnswerRows = ticketPromptIndex >= 0
     ? rows.slice(ticketPromptIndex + 1).filter(row => row.sender === "visitor")
     : [];
-  const saysNoTicket = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest) ||
+  const saysNoTicketNow = /không nhớ|không có|không còn|mất mã|không lưu/i.test(latest);
+  const saysNoTicket = saysNoTicketNow ||
     ticketAnswerRows.some(row => /không nhớ|không có|không còn|mất mã|không lưu/i.test(String(row.body || "")));
   const saysHasTicket = Boolean(currentTicket || knownTicket);
   const shortConfirm = /^(dạ|da|vâng|vang|đúng|ok|oke|chính xác|đúng rồi)[.! ]*(ạ)?$/i.test(message);
@@ -522,7 +523,7 @@ async function handleCodeChat(request, env, sessionId) {
       reply: () => "Dạ, em đã ghi nhận mức cược. Anh/chị còn lưu mã vé hoặc ảnh lịch sử đặt cược không ạ? Em cần đối chiếu đúng vé trước khi xác định khoản trả thưởng."
     },
     {
-      when: () => isLotTopic && saysNoTicket,
+      when: () => isLotTopic && saysNoTicketNow,
       route: "lot_de_no_ticket_and_control_check",
       reply: () => "Dạ, không sao ạ. Em sẽ kiểm tra khả năng truy xuất vé theo tài khoản, ngày giao dịch và nội dung cược. Anh/chị chưa cần cung cấp lại những thông tin vừa rồi.\n\nDạ, em cần kiểm tra thêm trạng thái kiểm soát giao dịch để xác định có phát sinh yêu cầu rà soát nào liên quan đến khoản thưởng này hay không ạ."
     },
