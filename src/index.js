@@ -405,11 +405,15 @@ async function handleCodeChat(request, env, sessionId) {
 
   const dateMatch = allVisitorText.match(/\b(?:[0-3]?\d[\/.-][01]?\d[\/.-](?:20)?\d{2,4}|(?:ngày\s*)?[0-3]?\d\s*(?:tháng\s*)[01]?\d\s*(?:năm\s*)?20\d{2})\b/i);
   const explicitId = message.match(/(?:id\s*(?:game|tài khoản)?|mã\s*(?:game|tài khoản)|username|tên đăng nhập)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i);
-  const idWasRequested = /id game|id tài khoản|mã tài khoản|tên đăng nhập/i.test(latestBot);
+  const idWasRequested = rows.some((row,index) => row.sender === "bot" && /id game|id tài khoản|mã tài khoản|tên đăng nhập/i.test(String(row.body || "")) && rows.slice(index + 1).some(later => later.sender === "visitor"));
   const numericReply = idWasRequested ? message.match(/^\s*([a-z0-9_.-]{4,40})\s*$/i) : null;
   const idMatch = explicitId || numericReply;
+  const idPromptIndex = rows.findIndex(row => row.sender === "bot" && /id game|id tài khoản|mã tài khoản|tên đăng nhập/i.test(String(row.body || "")));
+  const idReply = idPromptIndex >= 0
+    ? rows.slice(idPromptIndex + 1).find(row => row.sender === "visitor" && /^\s*[a-z0-9_.-]{4,40}\s*$/i.test(String(row.body || "")))
+    : null;
   const knownId = allVisitorText.match(/(?:id\s*(?:game|tài khoản)?|mã\s*(?:game|tài khoản)|username|tên đăng nhập)\s*(?:là|:)?\s*([a-z0-9_.-]{4,40})/i)
-    || (idWasRequested && numericReply ? numericReply : null);
+    || (idReply ? String(idReply.body).trim().match(/^([a-z0-9_.-]{4,40})$/i) : null);
   const ticketPattern = /\b(?:SW[A-Z0-9]{6,18}|[A-Z]{2,5}[-_][A-Z0-9]{5,20})\b/i;
   const currentTicket = message.match(ticketPattern);
   const knownTicket = allVisitorText.match(ticketPattern);
@@ -429,7 +433,10 @@ async function handleCodeChat(request, env, sessionId) {
     route = "code_image_received";
   } else if (isLotTopic) {
     route = "lot_de_investigation";
-    if (!dateMatch) {
+    if (questionAboutHold) {
+      reply = "Dạ, em hiểu anh/chị đang hỏi về việc giữ tiền hoặc cảnh báo tài khoản. Em cần nói rõ: trong dữ liệu hiện có của cuộc trò chuyện chưa có bản ghi từ hệ thống nguồn xác nhận cảnh báo, giao dịch giữ tiền hay quyết định xử lý cuối cùng. Vì vậy em chưa thể khẳng định tài khoản bị quét gian lận hoặc khoản tiền sẽ không được hoàn lại. Nếu có bản ghi cảnh báo/giữ tiền thực tế, bộ phận phụ trách phải đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo kết luận ạ.";
+      route = "lot_de_hold_evidence_required";
+    } else if (!dateMatch) {
       reply = "Dạ, em đã tiếp nhận nội dung anh/chị phản ánh về giao dịch cược/trả thưởng. Để tránh kiểm tra nhầm sang lượt khác, anh/chị cho em biết giao dịch phát sinh vào ngày nào ạ?";
       route = "lot_de_ask_date";
     } else if (!knownId) {
@@ -450,9 +457,6 @@ async function handleCodeChat(request, env, sessionId) {
     } else if (saysNoTicket && !/ảnh|chụp màn hình|screenshot/i.test(compact)) {
       reply = "Dạ, em đã ghi nhận anh/chị hiện không còn mã vé. Nếu còn ảnh lịch sử đặt cược hoặc ảnh chi tiết giao dịch, anh/chị có thể gửi để hỗ trợ xác định đúng vé. Nếu không còn ảnh, em sẽ ghi nhận là thiếu mã vé và kiểm tra khả năng tra cứu theo dữ liệu hiện có ạ.";
       route = "lot_de_no_ticket";
-    } else if (questionAboutHold) {
-      reply = "Dạ, em hiểu anh/chị đang hỏi về việc giữ tiền hoặc cảnh báo tài khoản. Em cần nói rõ: hiện trong cuộc trò chuyện này chưa có bản ghi hệ thống nguồn xác nhận cảnh báo, giao dịch giữ tiền hay quyết định xử lý cuối cùng. Vì vậy em chưa thể khẳng định tài khoản bị quét gian lận hoặc khoản tiền sẽ không được hoàn lại. Nếu có bản ghi cảnh báo/giữ tiền thực tế, bộ phận phụ trách phải đối chiếu mã sự kiện, thời điểm, số tiền, trạng thái và căn cứ xử lý trước khi thông báo kết luận ạ.";
-      route = "lot_de_hold_evidence_required";
     } else if (saysHasTicket) {
       const ticket = (currentTicket || knownTicket)[0].toUpperCase();
       reply = "Dạ, em đã tiếp nhận mã vé **" + ticket + "**. Em ghi nhận mã này do anh/chị cung cấp; hiện chưa thể xem là đã xác thực với máy chủ giao dịch. Bước đối chiếu tiếp theo là kiểm tra mã vé có tồn tại trên nguồn dữ liệu chính thức hay không, sau đó so khớp thời điểm tạo vé, loại cược, số đặt, mức cược, kết quả và lịch sử thanh toán. Nếu chưa có kết quả tra cứu từ nguồn giao dịch, em sẽ thông báo rõ là chưa xác minh chứ không tự tạo kết quả ạ.";
