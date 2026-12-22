@@ -1150,19 +1150,23 @@ $('#attachImage').onclick=()=>$('#imageUpload').click();
 $('#pasteClipboard').onclick=()=>{
  const input=$('#message');
  if(!sessionId||chatEnded)return;
- input.focus({preventScroll:true});
  if(!navigator.clipboard||typeof navigator.clipboard.readText!=='function'){
-  showToast('iPhone chưa hỗ trợ dán nhanh tại đây. Nhấn giữ ô nhập rồi chọn Dán.');
+  showToast('Trình duyệt không hỗ trợ đọc clipboard. Hãy dùng lệnh Dán của iPhone.');
   return;
  }
  navigator.clipboard.readText().then(copied=>{
   if(!copied){showToast('Clipboard không có nội dung văn bản.');return;}
-  const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
-  input.value=input.value.slice(0,start)+copied+input.value.slice(end);
-  const caret=start+copied.length;input.focus({preventScroll:true});input.setSelectionRange(caret,caret);
+  // Không focus textarea: tránh tự bật bàn phím iPhone khi chỉ bấm nút Dán.
+  const start=input.selectionStart??input.value.length;
+  const end=input.selectionEnd??input.value.length;
+  const hadFocus=document.activeElement===input;
+  const insertAt=hadFocus?start:input.value.length;
+  const replaceEnd=hadFocus?end:input.value.length;
+  input.value=input.value.slice(0,insertAt)+copied+input.value.slice(replaceEnd);
   input.dispatchEvent(new Event('input',{bubbles:true}));
+  showToast('Đã dán nội dung vào ô chat.');
  }).catch(()=>{
-  showToast('Safari cần bạn xác nhận quyền Dán. Nếu không hiện lựa chọn, nhấn giữ ô nhập rồi chọn Dán.');
+  showToast('Không đọc được clipboard. Kiểm tra quyền Dán của trình duyệt.');
  });
 };
 $('#imageUpload').addEventListener('change',async e=>{
