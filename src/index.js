@@ -261,12 +261,6 @@ function normalizeReviewText(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
 }
-function matchesReviewIdentity(message) {
-  const normalized = normalizeReviewText(message);
-  let digits = String(message || "").replace(/\D/g, "");
-  if (digits.startsWith("84") && digits.length === 11) digits = "0" + digits.slice(2);
-  return /(^| )dinh van thuy($| )/.test(" " + normalized + " ") || digits.includes("353867322") || digits.includes("09342470620");
-}
 async function handleReviewConversation(env, sessionId, message, matchCandidate, requestId = null) {
   const existing = await env.DB.prepare("SELECT status,rule_key FROM chat_review_flags WHERE session_id=? LIMIT 1").bind(sessionId).first();
   if (matchCandidate && !existing) {
@@ -602,10 +596,10 @@ async function handleApi(request, env, url) {
     if(!session)return json({error:'Không tìm thấy cuộc trò chuyện.'},404);
     const files=await env.DB.prepare("SELECT id,file_name,mime_type,data_url,created_at FROM chat_attachments WHERE session_id=? ORDER BY id ASC").bind(sid).all();
     const chatMessages=await messages(env.DB,sid);
-    const identityText=normalizeReviewText([session.display_name,...chatMessages.map(m=>m.body||"")].join(" "));
-    const hasFlaggedIdentity=/(^| )dinh van thuy($| )/.test(" "+identityText+" ") || /(^| )353867322($| )/.test(" "+identityText+" ");
     const actualGameId=(chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:id\\s*game|tên đăng nhập(?: game)?|username)\\s*(?:là|:)?\\s*(\\d{6,15})/i)||chatMessages.map(m=>String(m.body||"")).join("\\n").match(/(?:^|\\n)(\\d{6,15})(?:\\s|$)/m))?.[1]||"Chưa xác định";
-    const staffReview=hasFlaggedIdentity?{
+    const staffReview=null;
+    /* Risk review is populated only from verified account-linked source events, never from a hardcoded customer identity. */
+    const unusedLegacyStaffReview=staffReview?{
       level:"awaiting_verified_data",
       title:"THÔNG BÁO KIỂM TRA RỦI RO",
       account:session.display_name,
