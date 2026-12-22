@@ -1272,37 +1272,22 @@ async function processAIQueue(){
     $('#content').scrollTop=$('#content').scrollHeight;
     let answer='';
     let lotDeScenarioForReply=null;
-    if(d.route==='lot_de_demo_start'){
-     // Khóa phiên vào đúng chế độ Lô Đề cho cả các lượt trả lời tiếp theo.
-     lotDeModeActive=true;
-     // Kịch bản demo: chỉ chạy sau khi khách cung cấp ID game.
-     removeTyping();
-     answer=normalizeRepeatedMessage(String(d.reply||'Dạ vâng ạ anh chờ trong giây lát hệ thống đang kiểm tra'));
-     addMessage({sender:'bot',body:answer});
-     // Khóa nhập trong lúc chạy tuần tự: lời khách không được làm nhảy lượt khi đang kiểm tra.
-     lotDeDemoActive=false;
-     lotDeDemoPending=false;
-     $('#message').disabled=true;
-     $('#attachImage').disabled=true;
-     const scenario=await getLotDeScenario();
-     const check=showCaseCheckLoading();
-     await check.done;
-     if(sessionId!==processingSessionId||chatEnded)continue;
-     // Hai phần này là hai bong bóng riêng, hiển thị và lưu lần lượt sau 7 bước kiểm tra.
-     localMessage('THÔNG TIN ĐỐI CHIẾU');
-     await wait(450);
-     if(sessionId!==processingSessionId||chatEnded)continue;
-     localMessage('THÔNG TIN GIAO DỊCH ĐƯỢC CUNG CẤP\n'+scenario.timeline.join('\n'));
-     await localEventWriteQueue;
-     lotDeDemoPending=true;
-     startLotDeDemoSequence();
-     $('#content').scrollTop=$('#content').scrollHeight;
-     continue;
-    }else{
+    {
+     // Không chạy kịch bản demo/đối chiếu giả lập ở frontend; chỉ hiển thị nội dung API trả về.
      const rawReply=typeof d.reply==='string'?d.reply:(typeof d.reply?.text==='string'?d.reply.text:typeof d.reply?.content==='string'?d.reply.content:'');
      answer=normalizeRepeatedMessage(rawReply)||'Em chưa nhận được nội dung phản hồi. Anh/Chị vui lòng thử lại ạ.';
-     if(rawReply!==answer)console.warn('[SUNWIN_CHAT] API reply đã được chuẩn hóa trước khi hiển thị',{rawLength:rawReply.length,displayLength:answer.length});
     }
+    /* legacy demo branch removed */
+    if(false){
+     const rawReply='';
+     answer=rawReply;
+    }
+    /* end legacy demo branch */
+    if(false){
+     const rawReply='';
+     answer=rawReply;
+    }
+    
     if(caseLoading)await caseLoading.done;
     await wait(humanTypingDelay(answer));
     lotDeReviewActive=false;lotDeReviewStage=0;
