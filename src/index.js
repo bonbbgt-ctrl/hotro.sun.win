@@ -3,13 +3,10 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 const id = () => crypto.randomUUID();
 
-// Cache schema initialization per D1 binding within each warm Worker isolate.
-// A WeakMap avoids reusing a promise if the binding instance ever changes.
-const schemaReadyByDb = new WeakMap();
+// Do not cache an in-flight D1 promise across Worker requests.
+// Cloudflare requires a request's D1 work to settle within that same request.
 async function ensureSchema(db) {
-  let schemaReady = schemaReadyByDb.get(db);
-  if (!schemaReady) {
-    schemaReady = (async () => {
+  const schemaReady = (async () => {
       await db.prepare(`CREATE TABLE IF NOT EXISTS chat_sessions (
         id TEXT PRIMARY KEY, display_name TEXT NOT NULL, queue_number INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'automated',
@@ -140,7 +137,7 @@ async function ensureSchema(db) {
             "https://vtcnews.vn/xsmb-18-12-xo-so-mien-bac-hom-nay-18-12-2026-ar1058268.html",
             "https://www.m.kqxs.vn/mien-bac/ngay-18-12-2026",
             "2026-12-18T18:30:00+07:00",xsmbDrawId).run();
-        await db.prepare("INSERT INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_official_v1','1')").run();
+        await db.prepare("INSERT OR IGNORE INTO chat_settings(key,value) VALUES('xsmb_2026_12_18_official_v1','1')").run();
       }
       const defaults = [
         ['brand','SUN.WIN'],
@@ -156,12 +153,9 @@ async function ensureSchema(db) {
       await db.prepare("UPDATE chat_settings SET value=? WHERE key='staff_reply_prompt'").bind(
         "PROMPT CỨNG SUN.WIN: Hỏi lần lượt một dữ kiện còn thiếu: ngày giao dịch, ID/tên đăng nhập, loại cược, số đã đặt, mức cược, mã vé/ảnh vé, số tiền thực nhận. Không tự điền hoặc mặc định dữ kiện; bỏ qua bước đã được khách cung cấp và không hỏi lại. Khách trả lời ngắn, nhân viên giải thích rõ đang xác minh gì và vì sao cần thông tin đó. Mã vé khách gửi chỉ là thông tin do khách cung cấp, chưa xác thực cho đến khi tra cứu nguồn giao dịch. Chỉ thông báo cảnh báo, tiền tạm giữ, IP, thiết bị, lịch sử đăng nhập, khoản thưởng hoặc kết luận vi phạm khi có bản ghi nguồn kiểm chứng được. Cảnh báo tự động không phải kết luận gian lận; tạm giữ không đồng nghĩa tịch thu hoặc từ chối hoàn trả. Không bịa dữ liệu, không hứa thời hạn, không yêu cầu mật khẩu/OTP. Phân biệt dữ liệu API nguồn, bản ghi nhân viên nhập và thông tin khách tự khai. Kết thúc bằng nội dung đã xác minh, phần còn thiếu và bước tiếp theo."
       ).run();
-    })().catch(error => {
-      schemaReadyByDb.delete(db);
-      throw error;
-    });
-    schemaReadyByDb.set(db, schemaReady);
-  }
+  })().catch(error => {
+    throw error;
+  });
   return schemaReady;
 }
 
