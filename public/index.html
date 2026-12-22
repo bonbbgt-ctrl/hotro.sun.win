@@ -884,6 +884,41 @@ function resizeMessageInput(){const el=$('#message');if(!el)return;el.style.heig
  $('#message').addEventListener('focus',resizeMessageInput);
 $('#message').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#composer').requestSubmit()}});
 $('#message').addEventListener('keydown',restartQuickIdle);
+async function boot(){
+ try{
+  const data=await api('/api/config');
+  if(data.brand)document.title=data.brand+' · Hỗ trợ';
+  if(data.agentName)currentAgent.name=data.agentName;
+  if(data.notice)$('#notice').textContent=data.notice;
+  applyAgent();
+ }catch(error){console.warn('[SUNWIN_BOOT_CONFIG]',error.message)}
+}
+async function startNewChat(){
+ const button=$('#start'),name=$('#visitor').value.trim();
+ if(!name){$('#visitor').focus();showToast('Vui lòng nhập tên hiển thị tài khoản cần hỗ trợ.');return}
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Đang kết nối…';
+ try{
+  const data=await api('/api/session',{method:'POST',body:JSON.stringify({name})});
+  if(!data.sessionId)throw new Error('Máy chủ chưa trả mã phiên chat.');
+  sessionId=data.sessionId;chatEnded=false;seenConversationMessageIds=new Set();
+  $('#welcome').classList.add('hidden');
+  $('#chat').classList.add('show');
+  $('#composer').classList.add('show');
+  renderMessages(data.messages||[]);
+  showMainQuick();
+  startQueuePolling();
+  refreshHumanQueue();
+  $('#content').scrollTop=$('#content').scrollHeight;
+ }catch(error){
+  showToast(error.message||'Không thể bắt đầu chat. Vui lòng thử lại.');
+ }finally{
+  button.disabled=false;button.textContent='Bắt đầu chat';
+ }
+}
+$('#start').addEventListener('click',startNewChat);
+$('#visitor').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();startNewChat()}});
+
 $('#back').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else history.back()};
 $('#more').onclick=()=>alert(currentAgent.name+' · Trợ lý AI SUN.WIN. Cuộc trò chuyện được hỗ trợ tự động, không phải nhân viên trực tiếp.');
 $('#close').onclick=()=>{clearTimeout(quickIdleTimer);clearChatInactivity();chatEnded=false;withdrawalConversationActive=false;withdrawalReplyQueue=[];removeTyping();if(sessionId){$('#chat').classList.remove('show');$('#composer').classList.remove('show');$('#welcome').classList.remove('hidden');stopQueuePolling();sessionId=null}else{$('#welcome').classList.remove('hidden')}};
