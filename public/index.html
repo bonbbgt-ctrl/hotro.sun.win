@@ -71,7 +71,7 @@
 .thread{display:flex;flex-direction:column;gap:9px}
 .new-chat-action{align-self:center;margin:12px auto 8px;padding:12px 18px;border:0;border-radius:12px;background:#ed7612;color:#fff;font:700 13px Arial,Helvetica,sans-serif;box-shadow:0 3px 10px #ed761233;cursor:pointer}.new-chat-action:disabled{opacity:.6;cursor:wait}
 .composer{display:none;position:relative;z-index:20;flex:none;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fafafa;pointer-events:auto;isolation:isolate}
-.composer.show{display:flex;pointer-events:auto}.composer textarea{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;cursor:text}.composer button{position:relative;z-index:21;pointer-events:auto}.plus{width:34px;height:34px;border:0;border-radius:50%;background:#eee;font-size:23px;color:#333;flex:none}.paste{width:34px;height:34px;flex:none;border:1px solid #e8e8e8;border-radius:50%;background:#fff;color:#555;font-size:18px;display:grid;place-items:center;cursor:pointer}.paste:active{background:#fff0e2;border-color:#ed7612}@media(max-width:480px){.paste{width:42px;height:42px;font-size:20px}}
+.composer.show{display:flex;pointer-events:auto}.composer.queue-composer-hidden{display:none!important;pointer-events:none!important}.thread.queue-thread-hidden{display:none!important}.composer textarea{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;cursor:text}.composer button{position:relative;z-index:21;pointer-events:auto}.plus{width:34px;height:34px;border:0;border-radius:50%;background:#eee;font-size:23px;color:#333;flex:none}.paste{width:34px;height:34px;flex:none;border:1px solid #e8e8e8;border-radius:50%;background:#fff;color:#555;font-size:18px;display:grid;place-items:center;cursor:pointer}.paste:active{background:#fff0e2;border-color:#ed7612}@media(max-width:480px){.paste{width:42px;height:42px;font-size:20px}}
 .composer textarea{display:block;appearance:none;-webkit-appearance:none;height:64px;min-height:64px;max-height:112px;min-width:0;flex:1;box-sizing:border-box;resize:none;overflow-y:auto;overflow-wrap:anywhere;border:1px solid #e0a36d;border-radius:25px;background:#fff;padding:9px 15px;font-family:inherit;font-size:16px;line-height:22px;outline:none}
 .send{width:34px;height:34px;border:0;border-radius:50%;background:#ed7914;color:white;font-size:17px;flex:none;cursor:pointer}
 .composer textarea::placeholder{white-space:nowrap;font-size:14px;letter-spacing:-.35px;opacity:1;color:#aaa}
@@ -366,11 +366,12 @@ const agentProfiles=agentNames.map(name=>({name,avatar:sunwinDefaultAvatar}));
 let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
 let seenConversationMessageIds=new Set();
 function stopQueueDisplay(){if(queueDisplayTimer){clearInterval(queueDisplayTimer);queueDisplayTimer=null;}}
-function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('#quickTitle');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);quick?.classList.remove('hidden');quickTitle?.classList.remove('hidden');}
+function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('.quick-title');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);if(quick)quick.classList.toggle('hidden',waiting);if(quickTitle)quickTitle.classList.toggle('hidden',waiting);$('#message').disabled=waiting;$('#attachImage').disabled=waiting;$('#pasteClipboard').disabled=waiting;}
 function formatQueueCount(n){return Math.max(0,Number(n)||0).toLocaleString('vi-VN');}
 function renderQueueCard(box,position,waiting){
  const p=formatQueueCount(position),w=formatQueueCount(waiting);
- box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">Vị trí ước tính</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>';
+ const label=position<=1?'Đã đến lượt của bạn':'Đang chờ đến lượt';
+ box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">'+label+'</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>';
 }
 function scheduleQueueStep(){
  let nextChangeAt=Date.now()+7000+Math.floor(Math.random()*11000);
@@ -384,6 +385,7 @@ function scheduleQueueStep(){
    queueDisplayPosition=Math.max(1,queueDisplayPosition-actualDrop);
    queueDisplayTotal=Math.max(queueDisplayPosition,queueDisplayTotal-actualDrop);
    const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
+   if(queueDisplayPosition<=1){setQueueWaitingView(false);box?.classList.remove('queue-waiting');}
   }
   if(queueDisplayPosition<=1){stopQueueDisplay();return;}
   nextChangeAt=Date.now()+7000+Math.floor(Math.random()*11000);
@@ -862,6 +864,7 @@ async function saveVisitorMessage(value,image=null){
 let lastSubmitSignature='';let lastSubmitAt=0;
 async function send(message){
  if(!sessionId||chatEnded)return;
+ if(queueDisplayPosition>1){showToast('Vui lòng chờ đến lượt để bắt đầu nhắn tin.');return;}
  const value=String(message||$('#message').value).trim();
  if(!value)return;
  const signature=sessionId+'|'+value.toLocaleLowerCase();const now=Date.now();if(signature===lastSubmitSignature&&now-lastSubmitAt<4000)return;lastSubmitSignature=signature;lastSubmitAt=now;
