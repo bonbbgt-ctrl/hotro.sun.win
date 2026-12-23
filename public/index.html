@@ -404,8 +404,8 @@ async function refreshAgentMessages(){if(!sessionId||chatEnded)return;try{const 
 function startQueuePolling(){stopQueuePolling();seenConversationMessageIds=new Set();refreshAgentMessages();startIndependentQueueDisplay();queuePollTimer=setInterval(()=>{refreshAgentMessages();},5000);}
 function applyAgent(){
  $('#agentName').textContent=currentAgent.name;
- document.querySelectorAll('.agent img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện mẫu '+currentAgent.name;});
- const presence=document.querySelector('#presence');if(presence){presence.classList.remove('away');presence.textContent='Trợ lý tự động đang hoạt động · Hàng chờ nhân viên cập nhật theo phiên thực tế';}
+ document.querySelectorAll('.agent img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Avatar SUN.WIN';});
+ const presence=document.querySelector('#presence');if(presence){presence.classList.remove('away');presence.textContent='Hỗ trợ SUN.WIN';}
 }
 async function api(path,opts={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);try{const r=await fetch(path,{...opts,signal:controller.signal,headers:{'content-type':'application/json',...(opts.headers||{})}});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ'}));if(!r.ok)throw Error([d.error,d.code,d.stage,d.diagnostic].filter(Boolean).join(' | ')||'Có lỗi xảy ra');return d}catch(error){throw error}finally{clearTimeout(timeout)}}
 function renderBetHistory(body,container){
@@ -926,7 +926,7 @@ async function boot(){
  try{
   const data=await api('/api/config');
   if(data.brand)document.title=data.brand+' · Hỗ trợ';
-  if(data.agentName)currentAgent.name=data.agentName;
+  // Tên hiển thị lấy từ hồ sơ mẫu ngẫu nhiên ở frontend, không ghi đè bằng agentName trong cấu hình D1.
   if(data.notice)$('#notice').textContent=data.notice;
   applyAgent();
  }catch(error){console.warn('[SUNWIN_BOOT_CONFIG]',error.message)}
