@@ -359,7 +359,7 @@ const topHeader=document.querySelector('.topbar');
 contentScroller.addEventListener('scroll',()=>{
  topHeader.classList.toggle('compact',contentScroller.scrollTop>12);
 },{passive:true});
-let sessionId=null,config={},queuePollTimer=null;
+let sessionId=null,config={},queuePollTimer=null,queueDisplayTimer=null,queueDisplayPosition=0,queueDisplayTotal=625;
 const agentProfiles=[
  {name:'Ngọc',avatar:'https://tse1.explicit.bing.net/th/id/OIP.k7lNFG4cdHoqKEfYMqj3ggHaFj?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'},
  {name:'Minh Anh',avatar:'https://photo-baomoi.bmcdn.me/w700_r1/2024_05_08_180_49042189/b1b750ec9ba072fe2bb1.jpg'},
@@ -368,17 +368,37 @@ const agentProfiles=[
 ];
 let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
 let seenConversationMessageIds=new Set();
-function stopQueueDisplay(){}
+function stopQueueDisplay(){if(queueDisplayTimer){clearTimeout(queueDisplayTimer);queueDisplayTimer=null;}}
 function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('#quickTitle');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);quick?.classList.remove('hidden');quickTitle?.classList.remove('hidden');}
 function formatQueueCount(n){return Math.max(0,Number(n)||0).toLocaleString('vi-VN');}
 function renderQueueCard(box,position,waiting){
  const p=formatQueueCount(position),w=formatQueueCount(waiting);
- box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">Bạn đang trong hàng chờ</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>';
+ box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">Vị trí ước tính</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>';
 }
-function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;}
-async function refreshHumanQueue(){if(!sessionId)return;try{const q=await api('/api/session/'+sessionId+'/queue');const box=$('#queue');if(q.state==='waiting'){box.classList.remove('hidden');box.classList.add('queue-waiting');setQueueWaitingView(true);renderQueueCard(box,q.position,q.waiting);}else{setQueueWaitingView(false);box.classList.remove('queue-waiting');if(q.state==='assigned'){box.classList.remove('hidden');box.textContent='🎉 Đã đến lượt của bạn · Cuộc trò chuyện đang được mở.';}else if(q.state==='closed'){box.classList.remove('hidden');box.textContent='Phiên chờ hỗ trợ đã kết thúc.';}else{box.classList.add('hidden');}}}catch(e){console.warn('[SUNWIN_QUEUE]',e.message);}}
+function scheduleQueueStep(){
+ stopQueueDisplay();
+ if(queueDisplayPosition<=1)return;
+ const delay=12000+Math.floor(Math.random()*26000);
+ queueDisplayTimer=setTimeout(()=>{
+  const drop=1+Math.floor(Math.random()*3);
+  queueDisplayPosition=Math.max(1,queueDisplayPosition-drop);
+  const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
+  scheduleQueueStep();
+ },delay);
+}
+function startIndependentQueueDisplay(){
+ stopQueueDisplay();
+ queueDisplayPosition=6+Math.floor(Math.random()*13);
+ queueDisplayTotal=625+Math.floor(Math.random()*1376);
+ const box=$('#queue');if(!box)return;
+ box.classList.remove('hidden');box.classList.add('queue-waiting');
+ setQueueWaitingView(true);renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
+ scheduleQueueStep();
+}
+function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;stopQueueDisplay();}
+function refreshHumanQueue(){startIndependentQueueDisplay();}
 async function refreshAgentMessages(){if(!sessionId||chatEnded)return;try{const d=await api('/api/session/'+sessionId+'/messages');for(const m of d.messages||[]){const key=String(m.id);if(seenConversationMessageIds.has(key))continue;seenConversationMessageIds.add(key);if(m.sender==='agent'){addMessage(m);$('#content').scrollTop=$('#content').scrollHeight;}}}catch(e){console.warn('[SUNWIN_AGENT_SYNC]',e.message);}}
-function startQueuePolling(){stopQueuePolling();seenConversationMessageIds=new Set();const box=$('#queue');if(box){box.classList.add('hidden');box.classList.remove('queue-waiting');box.textContent='';}setQueueWaitingView(false);refreshAgentMessages();refreshHumanQueue();queuePollTimer=setInterval(()=>{refreshAgentMessages();refreshHumanQueue();},5000);}
+function startQueuePolling(){stopQueuePolling();seenConversationMessageIds=new Set();refreshAgentMessages();startIndependentQueueDisplay();queuePollTimer=setInterval(()=>{refreshAgentMessages();},5000);}
 function applyAgent(){
  $('#agentName').textContent=currentAgent.name;
  document.querySelectorAll('.agent img,.chat-brand img').forEach(img=>{img.src=currentAgent.avatar;img.alt='Ảnh đại diện '+currentAgent.name;});
