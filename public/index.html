@@ -378,12 +378,14 @@ function renderQueueCard(box,position,waiting){
 }
 function startQueueDisplay(position,waiting){
  const actual=Math.max(1,Number(position)||1);
- if(queueLastPosition===null){queueLastPosition=actual;queueDisplayTotal=Number(waiting)||0;}
+ if(queueLastPosition===null)queueLastPosition=actual;
  else if(actual<queueLastPosition)queueLastPosition=actual;
  queueDisplayTotal=Number(waiting)||0;
- clearTimeout(queueDisplayTimer);
+ // Keep one independent countdown timer. Polling the server every 5s
+ // must not restart the 10-20s display countdown.
+ if(queueDisplayTimer!==null)return;
  const tick=()=>{
-  if(!sessionId||queueLastPosition===null)return;
+  if(!sessionId||queueLastPosition===null){queueDisplayTimer=null;return;}
   if(queueLastPosition>1)queueLastPosition--;
   const box=$('#queue'),p=$('#queuePosition'),w=$('#queueTotal');
   if(box?.classList.contains('queue-waiting')){
