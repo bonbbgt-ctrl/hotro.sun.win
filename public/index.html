@@ -359,7 +359,7 @@ const topHeader=document.querySelector('.topbar');
 contentScroller.addEventListener('scroll',()=>{
  topHeader.classList.toggle('compact',contentScroller.scrollTop>12);
 },{passive:true});
-let sessionId=null,config={},queuePollTimer=null;
+let sessionId=null,config={},queuePollTimer=null,queueDisplayTimer=null;
 const agentProfiles=[
  {name:'Ngọc',avatar:'https://tse1.explicit.bing.net/th/id/OIP.k7lNFG4cdHoqKEfYMqj3ggHaFj?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'},
  {name:'Minh Anh',avatar:'https://photo-baomoi.bmcdn.me/w700_r1/2024_05_08_180_49042189/b1b750ec9ba072fe2bb1.jpg'},
@@ -369,15 +369,33 @@ const agentProfiles=[
 let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
 let seenConversationMessageIds=new Set();
 let queueLastPosition=null,queueDisplayTotal=0;
-function stopQueueDisplay(){queueLastPosition=null;queueDisplayTotal=0;}
+function stopQueueDisplay(){clearTimeout(queueDisplayTimer);queueDisplayTimer=null;queueLastPosition=null;queueDisplayTotal=0;}
 function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('#quickTitle');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);quick?.classList.remove('hidden');quickTitle?.classList.remove('hidden');}
 function formatQueueCount(n){return Math.max(0,Number(n)||0).toLocaleString('vi-VN');}
 function renderQueueCard(box,position,waiting){
  const p=formatQueueCount(position),w=formatQueueCount(waiting);
- box.innerHTML='<div class="queue-panel-head"><div class="queue-label"><i class="queue-live-dot"></i>HÀNG CHỜ HỖ TRỢ</div><span class="queue-live-caption">Dữ liệu trực tiếp</span></div><div class="queue-stats"><div class="queue-number-wrap"><span class="queue-number-caption">Vị trí của bạn</span><div class="queue-number"><span id="queuePosition">'+p+'</span><span class="slash">/</span><span id="queueTotal">'+w+'</span></div><span class="queue-total-caption">Tổng lượt đang chờ nhân viên</span></div></div><div class="queue-foot"><span>Cập nhật tự động từ hệ thống hàng chờ</span></div>';
+ box.innerHTML='<div class="queue-panel-head"><div class="queue-label"><i class="queue-live-dot"></i>HÀNG CHỜ HỖ TRỢ</div><span class="queue-live-caption">Đang cập nhật</span></div><div class="queue-stats"><div class="queue-number-wrap"><span class="queue-number-caption">Vị trí dự kiến</span><div class="queue-number"><span id="queuePosition">'+p+'</span><span class="slash">/</span><span id="queueTotal">'+w+'</span></div><span class="queue-total-caption">Tổng lượt đang chờ trong hệ thống</span></div></div><div class="queue-foot"><span>Vị trí dự kiến tự điều chỉnh; trạng thái hàng chờ được đồng bộ từ hệ thống</span></div>';
+}
+function startQueueDisplay(position,waiting){
+ const actual=Math.max(1,Number(position)||1);
+ if(queueLastPosition===null){queueLastPosition=actual;queueDisplayTotal=Number(waiting)||0;}
+ else if(actual<queueLastPosition)queueLastPosition=actual;
+ queueDisplayTotal=Number(waiting)||0;
+ clearTimeout(queueDisplayTimer);
+ const tick=()=>{
+  if(!sessionId||queueLastPosition===null)return;
+  if(queueLastPosition>1)queueLastPosition--;
+  const box=$('#queue'),p=$('#queuePosition'),w=$('#queueTotal');
+  if(box?.classList.contains('queue-waiting')){
+   if(p)p.textContent=formatQueueCount(queueLastPosition);
+   if(w)w.textContent=formatQueueCount(queueDisplayTotal);
+  }
+  queueDisplayTimer=setTimeout(tick,10000+Math.floor(Math.random()*10001));
+ };
+ queueDisplayTimer=setTimeout(tick,10000+Math.floor(Math.random()*10001));
 }
 function stopQueuePolling(){clearInterval(queuePollTimer);queuePollTimer=null;stopQueueDisplay();}
-async function refreshHumanQueue(){if(!sessionId)return;try{const q=await api('/api/session/'+sessionId+'/queue');const box=$('#queue');if(q.state==='waiting'){box.classList.remove('hidden');box.classList.add('queue-waiting');setQueueWaitingView(true);renderQueueCard(box,q.position,q.waiting);}else{stopQueueDisplay();setQueueWaitingView(false);box.classList.remove('queue-waiting');if(q.state==='assigned'){box.classList.remove('hidden');box.textContent='🎉 Đã đến lượt của bạn · Cuộc trò chuyện đang được mở.';}else if(q.state==='closed'){box.classList.remove('hidden');box.textContent='Phiên chờ hỗ trợ đã kết thúc.';}else{box.classList.add('hidden');}}}catch(e){console.warn('[SUNWIN_QUEUE]',e.message);}}
+async function refreshHumanQueue(){if(!sessionId)return;try{const q=await api('/api/session/'+sessionId+'/queue');const box=$('#queue');if(q.state==='waiting'){box.classList.remove('hidden');box.classList.add('queue-waiting');setQueueWaitingView(true);startQueueDisplay(q.position,q.waiting);renderQueueCard(box,queueLastPosition,q.waiting);}else{stopQueueDisplay();setQueueWaitingView(false);box.classList.remove('queue-waiting');if(q.state==='assigned'){box.classList.remove('hidden');box.textContent='🎉 Đã đến lượt của bạn · Cuộc trò chuyện đang được mở.';}else if(q.state==='closed'){box.classList.remove('hidden');box.textContent='Phiên chờ hỗ trợ đã kết thúc.';}else{box.classList.add('hidden');}}}catch(e){console.warn('[SUNWIN_QUEUE]',e.message);}}
 async function refreshAgentMessages(){if(!sessionId||chatEnded)return;try{const d=await api('/api/session/'+sessionId+'/messages');for(const m of d.messages||[]){const key=String(m.id);if(seenConversationMessageIds.has(key))continue;seenConversationMessageIds.add(key);if(m.sender==='agent'){addMessage(m);$('#content').scrollTop=$('#content').scrollHeight;}}}catch(e){console.warn('[SUNWIN_AGENT_SYNC]',e.message);}}
 function startQueuePolling(){stopQueuePolling();seenConversationMessageIds=new Set();const box=$('#queue');if(box){box.classList.add('hidden');box.classList.remove('queue-waiting');box.textContent='';}setQueueWaitingView(false);refreshAgentMessages();refreshHumanQueue();queuePollTimer=setInterval(()=>{refreshAgentMessages();refreshHumanQueue();},5000);}
 function applyAgent(){
