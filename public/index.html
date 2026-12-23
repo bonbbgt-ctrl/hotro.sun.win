@@ -392,7 +392,7 @@ function scheduleQueueStep(){
 function startIndependentQueueDisplay(){
  stopQueueDisplay();
  queueDisplayPosition=6+Math.floor(Math.random()*13);
- queueDisplayTotal=625+Math.floor(Math.random()*1376);
+ queueDisplayTotal=1600+Math.floor(Math.random()*3401);
  const box=$('#queue');if(!box)return;
  box.classList.remove('hidden');box.classList.add('queue-waiting');
  setQueueWaitingView(true);renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
