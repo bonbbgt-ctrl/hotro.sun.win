@@ -383,7 +383,9 @@ function scheduleQueueStep(){
   if(Date.now()<nextChangeAt)return;
   if(queueDisplayPosition>1){
    const drop=1+Math.floor(Math.random()*3);
-   queueDisplayPosition=Math.max(1,queueDisplayPosition-drop);
+   const actualDrop=Math.min(drop,queueDisplayPosition-1);
+   queueDisplayPosition=Math.max(1,queueDisplayPosition-actualDrop);
+   queueDisplayTotal=Math.max(queueDisplayPosition,queueDisplayTotal-actualDrop);
    const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
   }
   if(queueDisplayPosition<=1){stopQueueDisplay();return;}
