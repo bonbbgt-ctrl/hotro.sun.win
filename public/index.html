@@ -381,7 +381,7 @@ function scheduleQueueStep(){
    const drop=1+Math.floor(Math.random()*3);
    const actualDrop=Math.min(drop,queueDisplayPosition-1);
    queueDisplayPosition=Math.max(1,queueDisplayPosition-actualDrop);
-   queueDisplayTotal=Math.max(queueDisplayPosition,queueDisplayTotal-actualDrop);
+   queueDisplayTotal=Math.max(301,queueDisplayTotal-actualDrop);
    const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
    if(queueDisplayPosition<=1){setQueueWaitingView(false);box?.classList.remove('queue-waiting');}
   }
