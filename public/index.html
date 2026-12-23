@@ -368,7 +368,7 @@ const agentProfiles=[
 ];
 let currentAgent=agentProfiles[Math.floor(Math.random()*agentProfiles.length)];
 let seenConversationMessageIds=new Set();
-function stopQueueDisplay(){if(queueDisplayTimer){clearTimeout(queueDisplayTimer);queueDisplayTimer=null;}}
+function stopQueueDisplay(){if(queueDisplayTimer){clearInterval(queueDisplayTimer);queueDisplayTimer=null;}}
 function setQueueWaitingView(waiting){const thread=$('#thread'),composer=$('#composer'),quick=$('#quick'),quickTitle=$('#quickTitle');thread?.classList.toggle('queue-thread-hidden',waiting);composer?.classList.toggle('queue-composer-hidden',waiting);quick?.classList.remove('hidden');quickTitle?.classList.remove('hidden');}
 function formatQueueCount(n){return Math.max(0,Number(n)||0).toLocaleString('vi-VN');}
 function renderQueueCard(box,position,waiting){
@@ -376,15 +376,19 @@ function renderQueueCard(box,position,waiting){
  box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">Vị trí ước tính</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>';
 }
 function scheduleQueueStep(){
+ let nextChangeAt=Date.now()+7000+Math.floor(Math.random()*11000);
  stopQueueDisplay();
- if(queueDisplayPosition<=1)return;
- const delay=12000+Math.floor(Math.random()*26000);
- queueDisplayTimer=setTimeout(()=>{
-  const drop=1+Math.floor(Math.random()*3);
-  queueDisplayPosition=Math.max(1,queueDisplayPosition-drop);
-  const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
-  scheduleQueueStep();
- },delay);
+ queueDisplayTimer=setInterval(()=>{
+  if(document.visibilityState==='hidden')return;
+  if(Date.now()<nextChangeAt)return;
+  if(queueDisplayPosition>1){
+   const drop=1+Math.floor(Math.random()*3);
+   queueDisplayPosition=Math.max(1,queueDisplayPosition-drop);
+   const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
+  }
+  if(queueDisplayPosition<=1){stopQueueDisplay();return;}
+  nextChangeAt=Date.now()+7000+Math.floor(Math.random()*11000);
+ },1000);
 }
 function startIndependentQueueDisplay(){
  stopQueueDisplay();
@@ -943,7 +947,6 @@ async function startNewChat(){
   renderMessages(data.messages||[]);
   $('#quick').innerHTML='';$('#quickTitle')?.classList.add('hidden');
   startQueuePolling();
-  refreshHumanQueue();
   $('#content').scrollTop=$('#content').scrollHeight;
  }catch(error){
   showToast(error.message||'Không thể bắt đầu chat. Vui lòng thử lại.');
