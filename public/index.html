@@ -391,8 +391,8 @@ function scheduleQueueStep(){
 }
 function startIndependentQueueDisplay(){
  stopQueueDisplay();
- queueDisplayPosition=6+Math.floor(Math.random()*13);
- queueDisplayTotal=queueDisplayPosition+101+Math.floor(Math.random()*250);
+ queueDisplayPosition=101+Math.floor(Math.random()*150);
+ queueDisplayTotal=650+Math.floor(Math.random()*501);
  const box=$('#queue');if(!box)return;
  box.classList.remove('hidden');box.classList.add('queue-waiting');
  setQueueWaitingView(true);renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
