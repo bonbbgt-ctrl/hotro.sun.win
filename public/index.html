@@ -60,7 +60,7 @@
 @keyframes typingPulse{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .message.user{align-self:flex-end;background:#fff0e2;border-color:#ffdfc1;border-top-right-radius:5px}
 .game-id-alert{display:inline-flex;vertical-align:middle;align-items:center;gap:8px;margin:3px 3px;padding:7px 11px;border:1px solid #bfdbfe;border-radius:12px;background:linear-gradient(135deg,#fff 0%,#eff6ff 100%);color:#1e3a8a;box-shadow:0 2px 8px rgba(37,99,235,.09),inset 0 1px 0 #fff;font-size:.92em;line-height:1.25;white-space:normal;animation:gameIdCleanPulse 2.4s ease-in-out infinite}.game-id-alert strong{font-weight:800;letter-spacing:.035em;color:#1d4ed8}.game-id-alert small{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #dbeafe;border-radius:7px;background:#dbeafe;color:#1e40af;font-size:9px;font-weight:850;letter-spacing:.015em;white-space:nowrap}.game-id-alert small:before{content:'';width:6px;height:6px;border-radius:50%;background:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12);animation:gameIdCleanDot 1.3s ease-in-out infinite}@keyframes gameIdCleanPulse{0%,100%{box-shadow:0 2px 8px rgba(37,99,235,.08),inset 0 1px 0 #fff}50%{box-shadow:0 3px 13px rgba(37,99,235,.17),0 0 0 3px rgba(59,130,246,.07),inset 0 1px 0 #fff}}@keyframes gameIdCleanDot{50%{opacity:.45;box-shadow:0 0 0 4px rgba(37,99,235,.07)}}@media(prefers-reduced-motion:reduce){.game-id-alert,.game-id-alert small:before{animation:none}}@media(max-width:480px){.game-id-alert{gap:6px;padding:6px 9px;border-radius:10px}.game-id-alert small{font-size:8px;padding:4px 6px}}
-.queue{display:block;width:100%;max-width:100%;padding:12px 14px;border:1px solid #e1e8f0;border-radius:12px;background:#fff;color:#243b5a;box-shadow:0 2px 8px rgba(15,23,42,.04);overflow:hidden}.queue.queue-waiting{min-height:0}.queue-simple-line{display:flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:flex-start;gap:8px;min-height:28px;width:100%;white-space:nowrap;overflow:hidden}.queue-simple-label{display:inline-block;flex:0 0 auto;font-size:13px;font-weight:650;color:#526176;white-space:nowrap}.queue-simple-count{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;white-space:nowrap;font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;color:#243b5a}.queue-simple-count i{display:inline-block;flex:none;font-size:14px;color:#71839a}.queue-simple-separator{color:#aab4c1;font-weight:400}@media(max-width:480px){.queue{padding:11px 10px}.queue-simple-line{gap:6px}.queue-simple-label{font-size:12px}.queue-simple-count{font-size:14px;gap:5px}}
+.queue{display:block;width:100%;max-width:100%;padding:12px 14px;border:1px solid #e1e8f0;border-radius:12px;background:#fff;color:#243b5a;box-shadow:0 2px 8px rgba(15,23,42,.04);overflow:hidden}.queue.queue-waiting{min-height:0}.queue-simple-line{display:flex!important;flex-flow:row nowrap!important;align-items:center;justify-content:flex-start;gap:8px;min-height:28px;width:100%;white-space:nowrap;overflow:hidden}.queue-simple-label{display:inline-block;flex:0 0 auto;font-size:13px;font-weight:650;color:#526176;white-space:nowrap}.queue-simple-count{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;white-space:nowrap;font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;color:#243b5a}.queue-simple-count i{display:inline-block;flex:none;font-size:14px;color:#71839a}.queue-simple-separator{color:#aab4c1;font-weight:400}.queue-load-tip{margin-top:7px;padding:6px 8px;border-radius:7px;background:#fff7e8;color:#9a5b12;font-size:10px;line-height:1.35;border:1px solid #f3dfb9}@media(max-width:480px){.queue{padding:11px 10px}.queue-simple-line{gap:6px}.queue-simple-label{font-size:12px}.queue-simple-count{font-size:14px;gap:5px}}
 .quick-title{font-size:10px;color:#9a9a9a;font-weight:800;letter-spacing:.07em;margin:3px 4px 0}
 .quick{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:2px 4px 8px;width:100%;max-width:100%;min-width:0;overflow:hidden}
 .quick.quick-idle-hidden,.quick-title.quick-idle-hidden{display:none!important}
@@ -369,30 +369,29 @@ function formatQueueCount(n){return Math.max(0,Number(n)||0).toLocaleString('vi-
 function renderQueueCard(box,position,waiting){
  const p=formatQueueCount(position),w=formatQueueCount(waiting);
  const label=position<=1?'Đã đến lượt của bạn':'Đang chờ đến lượt';
- box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">'+label+'</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>';
+ const tip=position<=50?'<div class="queue-load-tip">Hệ thống đang quá tải, thời gian chờ có thể lâu hơn dự kiến.</div>':'';
+ box.innerHTML='<div class="queue-simple-line"><span class="queue-simple-label">'+label+'</span><span class="queue-simple-count"><i class="fi fi-ss-user" aria-hidden="true"></i> '+p+' <span class="queue-simple-separator">/</span> '+w+' <i class="fi fi-sr-users" aria-hidden="true"></i></span></div>'+tip;
 }
 function scheduleQueueStep(){
- let nextChangeAt=Date.now()+7000+Math.floor(Math.random()*11000);
+ let nextChangeAt=Date.now()+190000+Math.floor(Math.random()*170001);
  stopQueueDisplay();
  queueDisplayTimer=setInterval(()=>{
   if(document.visibilityState==='hidden')return;
   if(Date.now()<nextChangeAt)return;
   if(queueDisplayPosition>1){
-   const drop=1+Math.floor(Math.random()*3);
-   const actualDrop=Math.min(drop,queueDisplayPosition-1);
-   queueDisplayPosition=Math.max(1,queueDisplayPosition-actualDrop);
-   queueDisplayTotal=Math.max(queueDisplayPosition+101,queueDisplayTotal-actualDrop);
+   queueDisplayPosition=Math.max(1,queueDisplayPosition-1);
+   queueDisplayTotal=Math.max(queueDisplayPosition+101,queueDisplayTotal-1);
    const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
    if(queueDisplayPosition<=1){setQueueWaitingView(false);box?.classList.remove('queue-waiting');}
   }
   if(queueDisplayPosition<=1){stopQueueDisplay();return;}
-  nextChangeAt=Date.now()+7000+Math.floor(Math.random()*11000);
+  nextChangeAt=Date.now()+190000+Math.floor(Math.random()*170001);
  },1000);
 }
 function startIndependentQueueDisplay(){
  stopQueueDisplay();
- queueDisplayPosition=101+Math.floor(Math.random()*150);
- queueDisplayTotal=650+Math.floor(Math.random()*501);
+ queueDisplayPosition=120+Math.floor(Math.random()*70);
+ queueDisplayTotal=queueDisplayPosition+600+Math.floor(Math.random()*250);
  const box=$('#queue');if(!box)return;
  box.classList.remove('hidden');box.classList.add('queue-waiting');
  setQueueWaitingView(true);renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
