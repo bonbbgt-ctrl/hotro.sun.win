@@ -381,7 +381,7 @@ function scheduleQueueStep(){
    const drop=1+Math.floor(Math.random()*3);
    const actualDrop=Math.min(drop,queueDisplayPosition-1);
    queueDisplayPosition=Math.max(1,queueDisplayPosition-actualDrop);
-   queueDisplayTotal=Math.max(301,queueDisplayTotal-actualDrop);
+   queueDisplayTotal=Math.max(5000,queueDisplayTotal-actualDrop);
    const box=$('#queue');if(box)renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
    if(queueDisplayPosition<=1){setQueueWaitingView(false);box?.classList.remove('queue-waiting');}
   }
@@ -392,7 +392,7 @@ function scheduleQueueStep(){
 function startIndependentQueueDisplay(){
  stopQueueDisplay();
  queueDisplayPosition=6+Math.floor(Math.random()*13);
- queueDisplayTotal=1600+Math.floor(Math.random()*3401);
+ queueDisplayTotal=5000+Math.floor(Math.random()*5001);
  const box=$('#queue');if(!box)return;
  box.classList.remove('hidden');box.classList.add('queue-waiting');
  setQueueWaitingView(true);renderQueueCard(box,queueDisplayPosition,queueDisplayTotal);
