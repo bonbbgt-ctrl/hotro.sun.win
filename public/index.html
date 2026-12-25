@@ -919,25 +919,32 @@ syncChatViewport();
 window.visualViewport?.addEventListener('resize',()=>{
  syncChatViewport();
  if(document.activeElement===$('#visitor')){
-  requestAnimationFrame(()=>{
-   const scroller=$('#content'),field=$('#visitor');
-   if(!scroller||!field)return;
-   const sr=scroller.getBoundingClientRect(),fr=field.getBoundingClientRect();
-   if(fr.bottom>sr.bottom)scroller.scrollTop+=fr.bottom-sr.bottom+16;
-   else if(fr.top<sr.top)scroller.scrollTop-=sr.top-fr.top+12;
-  });
+  const revealStartButton=()=>{
+   const scroller=$('#content'),button=$('#start');
+   if(!scroller||!button)return;
+   const sr=scroller.getBoundingClientRect(),br=button.getBoundingClientRect();
+   const visibleBottom=Math.min(sr.bottom,window.visualViewport?.height||window.innerHeight)-12;
+   if(br.bottom>visibleBottom)scroller.scrollTop+=br.bottom-visibleBottom+20;
+  };
+  requestAnimationFrame(revealStartButton);
+  setTimeout(revealStartButton,120);
+  setTimeout(revealStartButton,320);
  }
 },{passive:true});
 window.visualViewport?.addEventListener('scroll',syncChatViewport,{passive:true});
 window.addEventListener('resize',syncChatViewport,{passive:true});
 $('#visitor').addEventListener('focus',()=>{
  syncChatViewport();
- setTimeout(()=>{
-  const scroller=$('#content'),field=$('#visitor');
-  if(!scroller||!field)return;
-  const sr=scroller.getBoundingClientRect(),fr=field.getBoundingClientRect();
-  if(fr.bottom>sr.bottom)scroller.scrollTop+=fr.bottom-sr.bottom+16;
- },250);
+ const revealStartButton=()=>{
+  const scroller=$('#content'),button=$('#start');
+  if(!scroller||!button)return;
+  const sr=scroller.getBoundingClientRect(),br=button.getBoundingClientRect();
+  const visibleBottom=Math.min(sr.bottom,window.visualViewport?.height||window.innerHeight)-12;
+  if(br.bottom>visibleBottom)scroller.scrollTop+=br.bottom-visibleBottom+20;
+ };
+ setTimeout(revealStartButton,120);
+ setTimeout(revealStartButton,320);
+ setTimeout(revealStartButton,550);
 });
 $('#message').addEventListener('click',()=>{if(sessionId&&!chatEnded){$('#message').disabled=false;$('#message').focus({preventScroll:true})}});
 function resizeMessageInput(){const el=$('#message');if(!el)return;el.style.height='52px';const next=Math.min(112,Math.max(52,el.scrollHeight));el.style.height=next+'px';el.style.overflowY=el.scrollHeight>112?'auto':'hidden';}
