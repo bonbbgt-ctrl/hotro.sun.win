@@ -910,12 +910,19 @@ $('#imageUpload').addEventListener('change',async e=>{
 // khi focus input; cộng offsetTop lần nữa sẽ làm toàn bộ giao diện nhảy.
 function syncChatViewport(){
  const vv=window.visualViewport;
- const h=vv&&vv.height>0?vv.height:window.innerHeight;
+ // Giữ nguyên chiều cao trang khi đang nhập tên để bàn phím iOS không làm thẻ form bị đẩy khỏi vị trí.
+ const enteringName=!$('#welcome').classList.contains('hidden')&&document.activeElement===$('#visitor');
+ const h=enteringName?window.innerHeight:(vv&&vv.height>0?vv.height:window.innerHeight);
  document.documentElement.style.setProperty('--chat-vh',Math.round(h)+'px');
 }
 syncChatViewport();
 window.visualViewport?.addEventListener('resize',syncChatViewport,{passive:true});
 window.addEventListener('resize',syncChatViewport,{passive:true});
+$('#visitor').addEventListener('focus',()=>{
+ syncChatViewport();
+ requestAnimationFrame(()=>{const scroller=$('#content');if(scroller)scroller.scrollTop=0;});
+});
+$('#visitor').addEventListener('blur',()=>requestAnimationFrame(syncChatViewport));
 $('#message').addEventListener('click',()=>{if(sessionId&&!chatEnded){$('#message').disabled=false;$('#message').focus({preventScroll:true})}});
 function resizeMessageInput(){const el=$('#message');if(!el)return;el.style.height='52px';const next=Math.min(112,Math.max(52,el.scrollHeight));el.style.height=next+'px';el.style.overflowY=el.scrollHeight>112?'auto':'hidden';}
  $('#message').addEventListener('input',()=>{resizeMessageInput();restartQuickIdle()});
